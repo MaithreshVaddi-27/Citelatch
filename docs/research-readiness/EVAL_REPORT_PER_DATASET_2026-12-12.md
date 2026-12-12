@@ -235,6 +235,33 @@ TrustRAG answer vs original RAGTruth response scored by the frozen negated-EMB d
 
 ---
 
+## 12. E0 live smoke — B1 vs T-Full fixture arms (2026-12-12, post-audit implementation pass)
+
+Identical-budget live runs on `baseline_v1` (n=27) via the new E0 arm runner
+(`experiments/scripts/run_experiment.py`), MLX Llama-3.2-3B, temp 0.0. Artifacts:
+`experiments/results/{B1,T-Full}/` + `experiments/results/e0-smoke/summary.json`.
+First B1 leg preserved as rejected evidence (finalize-recompute bug, fixed in
+`397ff39`: all-abstained artifact).
+
+| Arm | Outcome-match | Citation (existence check) | Terminal p50 |
+|---|---|---|---|
+| B1 (no verification/rerank/recovery) | 25/27 = 0.926 | 0.804 | 5.1 s |
+| T-Full (verification+rerank+recovery+temporal) | 23/27 = 0.852 | 0.767 | 10.2 s |
+
+Paired T-Full−B1 outcome-match: Δ=−0.074, 95% CI [−0.222, +0.074] (bootstrap
+B=10,000, seed 42), McNemar exact p=0.625. Per class: factual/conflicting/
+missing identical; temporal T-Full 1/3 vs B1 3/3 (false abstentions drive the
+gap). **Interpretation:** E0 harness smoke only — saturated fixture, pilot n,
+existence-check citations. No evidence T-Full beats B1 here; formal E2
+(n≥400, official ALCE + human labels) remains required. T-Full outcome-match
+0.852 exactly reproduces the prior Gate-3 MLX+rerank leg (0.8519).
+
+Also added this pass: **E4-lite WikiContradict** open-corpus retrieval
+(253 items, 233 passages, MIT frozen): EMB pair@8 0.759 vs LEX 0.739
+(Δ+0.020 [0.004, 0.040], p=0.013); top-1 is a gold side in 248/253 —
+retrieval drops one conflicting side in ~24% of items before generation.
+Artifact: `experiments/results/wikicontradict/wikicontradict-retrieval.json`.
+
 ## Cross-cutting threats to validity
 
 1. **Proxies ≠ pipeline (partially closed 2026-12-12).** Gate-3-lite pilots (§10–11) run the real
