@@ -121,6 +121,19 @@ def test_verdict_from_state_counts_unchecked_separately():
     assert result.verdict_status == VerdictStatus.FAIL
 
 
+def test_verdict_from_state_verification_disabled_trusts_raw_answer(monkeypatch):
+    """E0 arm: VERIFICATION_ENABLED=0 -> TRUSTED raw answer; refusal still abstains."""
+    monkeypatch.setenv("VERIFICATION_ENABLED", "0")
+    state = {"answer": "Raw baseline answer.", "claims": [], "chunks": [{"text": "ev"}]}
+    result = verdict_from_state(state, _THRESHOLDS)
+    assert result.reliability_status == ReliabilityStatus.TRUSTED
+    assert result.verdict_status == VerdictStatus.PASS
+
+    refused = {"answer": "ABSTAIN", "claims": [], "chunks": [{"text": "ev"}]}
+    result2 = verdict_from_state(refused, _THRESHOLDS)
+    assert result2.reliability_status == ReliabilityStatus.ABSTAINED
+
+
 def test_verdict_from_state_unchanged_when_everything_is_verified():
     """No regression for the healthy path: 2/2 supported stays TRUSTED."""
     state = {"answer": "x", "claims": [{"state": "SUPPORTED"}, {"state": "SUPPORTED"}]}

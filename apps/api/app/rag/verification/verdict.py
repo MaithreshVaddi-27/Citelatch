@@ -480,6 +480,24 @@ def verdict_from_state(
     separately and force VERIFICATION_UNAVAILABLE, so the trust decision and the
     diagnosis stay honest about what was actually verified.
     """
+    # E0 eval arm: verification disabled delivers the raw answer as TRUSTED
+    # so the grounding gate presents it (B1/B2 baselines measure the raw
+    # generator). Refusals still abstain via the normal path below.
+    try:
+        from app.config import get_model_config
+
+        verification_off = not get_model_config().verification_enabled
+    except Exception:
+        verification_off = False
+    if verification_off and state.get("answer") and not is_refusal_answer(state.get("answer")):
+        return VerdictResult(
+            verdict_status=VerdictStatus.PASS,
+            reliability_status=ReliabilityStatus.TRUSTED,
+            reliability_score=1.0,
+            diagnosis_type=DiagnosisType.NONE,
+            diagnosis_failures=["Verification disabled (VERIFICATION_ENABLED=0, eval arm)"],
+        )
+
     claims = state.get("claims", [])
     supported = sum(1 for c in claims if c.get("state") == "SUPPORTED")
     contradicted = sum(1 for c in claims if c.get("state") == "CONTRADICTED")

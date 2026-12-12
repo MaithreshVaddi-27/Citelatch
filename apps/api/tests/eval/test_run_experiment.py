@@ -55,3 +55,10 @@ def test_check_server_env_flags_mismatch():
     assert run_experiment.check_server_env("B1", env)  # mismatches reported, not silent
     full = dict(run_experiment.preset_env("B1"))
     assert run_experiment.check_server_env("B1", full) == []
+
+
+def test_redact_command_strips_secrets():
+    cmd = ["python", "runner.py", "--token", "eyJsecret", "--password=abc", "--kb-id", "kb1"]
+    red = run_experiment.redact_command(cmd)
+    assert "eyJsecret" not in red and "abc" not in " ".join(red)
+    assert red[-1] == "kb1" and "--token" in red

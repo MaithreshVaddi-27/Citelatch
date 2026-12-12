@@ -106,6 +106,23 @@ def check_server_env(arm: str, environ: dict[str, str] | None = None) -> list[st
     ]
 
 
+def redact_command(parts: list[str]) -> list[str]:
+    """Strip secret values (--token/--password) from a command for logs/manifests."""
+    out: list[str] = []
+    skip_next = False
+    for part in parts:
+        if skip_next:
+            out.append("<redacted>")
+            skip_next = False
+        elif part in ("--token", "--password"):
+            out.append(part)
+            skip_next = True
+        elif part.startswith(("--token=", "--password=")):
+            out.append(part.split("=", 1)[0] + "=<redacted>")
+        else:
+            out.append(part)
+    return out
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arm", required=True, choices=sorted(ARM_PRESETS))
@@ -133,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
             f"with these exports): {mismatches}",
             file=sys.stderr,
         )
-    print("command:", " ".join(cmd))
+    print("command:", " ".join(redact_command(cmd)))
     if args.dry_run:
         return 0
 
@@ -143,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
         "env": env,
         "shell_env_matched": not mismatches,
         "started_at": datetime.now(UTC).isoformat(),
-        "command": cmd,
+        "command": redact_command(cmd),
     }
     (out_dir / "arm-manifest.json").write_text(json.dumps(stamp, indent=2) + "\n", encoding="utf-8")
     child_env = {**os.environ, **env}
