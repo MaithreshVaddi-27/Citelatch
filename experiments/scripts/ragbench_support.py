@@ -17,18 +17,25 @@ def load(cfg, split):
     if not p.exists(): return []
     return [x["row"] for x in json.load(open(p)).get("rows", [])]
 
+def _pair_text(item):
+    # RAGBench encodes sentences as [key, text] pairs, not bare strings.
+    return str(item[1]) if isinstance(item, (list, tuple)) and len(item) >= 2 else str(item)
+
 def aligned(items):
     meta, pairs = [], []
     for cfg, row in items:
         doc_sents = []
         for doc in row.get("documents_sentences", []):
-            doc_sents.extend(doc if isinstance(doc, list) else [doc])
+            doc_sents.extend(_pair_text(x) for x in (doc if isinstance(doc, list) else [doc]))
         sup = {x["response_sentence_key"]: bool(x["fully_supported"]) for x in row.get("sentence_support_information", [])}
         for s in row.get("response_sentences", []):
-            key = s if isinstance(s, str) else str(s)
+            if isinstance(s, (list, tuple)) and len(s) >= 2:
+                key, text = str(s[0]), str(s[1])
+            else:
+                key = text = str(s)
             if key not in sup: continue
-            meta.append({"config": cfg, "sentence": key, "fully_supported": sup[key]})
-            pairs.append((key, doc_sents))
+            meta.append({"config": cfg, "sentence": text, "fully_supported": sup[key]})
+            pairs.append((text, doc_sents))
     return meta, pairs
 
 def scores(pairs):
@@ -38,7 +45,10 @@ def scores(pairs):
         key = tuple(doc_sents)
         if key not in cache: cache[key] = embed(list(doc_sents) or [sent])
         dv = cache[key]
-        out.append(float((dv @ sent_embs[idx]).max()) if len(dv) else -1.0)
+        # Unsupported direction: LESS similar to source docs = more likely unsupported.
+        # (As-run first version used raw max-cosine — AUROC 0.31, inverted; preserved
+        # as ragbench-support-detection-asrun-inverted.json. This rerun is exploratory.)
+        out.append(-float((dv @ sent_embs[idx]).max()) if len(dv) else 1.0)
     return out
 
 def run_ragbench():
