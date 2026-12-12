@@ -124,6 +124,11 @@ def extract_dates(text: str) -> tuple[datetime | None, datetime | None]:
 
 MAX_PDF_PAGES = 500
 MAX_RENDER_PIXELS = 25_000_000  # ~25MP cap per OCR render (RAM guard)
+# Bound on page-image bytes RETAINED across a whole document. Without this a
+# 500-page low-text PDF renders and holds every page PNG in RAM at once
+# (multi-GB memory-exhaustion DoS) — the per-page cap alone does not bound
+# the total. Pages past the budget keep their text; only the image chain drops.
+MAX_TOTAL_PAGE_IMAGE_BYTES = 256_000_000
 
 
 def parse_pdf(stream: BinaryIO) -> list[dict[str, Any]]:
@@ -147,6 +152,8 @@ def parse_pdf(stream: BinaryIO) -> list[dict[str, Any]]:
                     detail=f"PDF has {len(doc)} pages, limit is {MAX_PDF_PAGES}",
                 )
             pages = []
+            total_png_bytes = 0
+            image_budget_warned = False
             for i, page in enumerate(doc):
                 native_text = page.get_text().strip()
                 text, ocr_used, ocr_confidence = native_text, False, None
@@ -178,6 +185,17 @@ def parse_pdf(stream: BinaryIO) -> list[dict[str, Any]]:
                         # store_page_images) — otherwise renders cost RAM/disk
                         # for nothing. Native/fallback pages carry None.
                         page_image_png = png_bytes if cfg.ocr_store_page_images else None
+                        if page_image_png is not None:
+                            total_png_bytes += len(page_image_png)
+                            if total_png_bytes > MAX_TOTAL_PAGE_IMAGE_BYTES:
+                                page_image_png = None
+                                if not image_budget_warned:
+                                    image_budget_warned = True
+                                    logger.warning(
+                                        "Page-image retention budget exceeded; "
+                                        "later OCR pages keep text only",
+                                        limit_bytes=MAX_TOTAL_PAGE_IMAGE_BYTES,
+                                    )
 
                         logger.info(
                             "OCR fallback used for PDF page",

@@ -157,23 +157,26 @@ async def _index_parsed_chunks(
         try:
             from app.rag.ingestion import page_images as page_images_mod
 
-            seen_pages: dict[int, bytes] = {}
+            # Save + drop per chunk as we go: peak retention is one page, not
+            # every distinct page of the document held until the save loop.
+            saved_pages: set[int] = set()
             for c in chunks:
                 png = c.get("page_image_png")
-                if isinstance(png, (bytes, bytearray)) and png and c.get("page") not in seen_pages:
-                    seen_pages[c["page"]] = bytes(png)
-            for page_num, png_bytes in seen_pages.items():
-                try:
-                    page_refs[page_num] = page_images_mod.save_page_image(
-                        kb_id_str, doc_id_str, int(page_num), png_bytes
-                    )
-                except Exception as exc:
-                    logger.warning(
-                        "Page-image persist failed; chunk keeps text only",
-                        doc_id=doc_id_str,
-                        page=page_num,
-                        error=str(exc),
-                    )
+                page_num = c.get("page")
+                if isinstance(png, (bytes, bytearray)) and png and page_num not in saved_pages:
+                    saved_pages.add(page_num)
+                    try:
+                        page_refs[page_num] = page_images_mod.save_page_image(
+                            kb_id_str, doc_id_str, int(page_num), bytes(png)
+                        )
+                    except Exception as exc:
+                        logger.warning(
+                            "Page-image persist failed; chunk keeps text only",
+                            doc_id=doc_id_str,
+                            page=page_num,
+                            error=str(exc),
+                        )
+                c.pop("page_image_png", None)
         except Exception as exc:
             logger.warning("Page-image persist skipped", doc_id=doc_id_str, error=str(exc))
         # P1-9: drop in-memory PNG bytes once persisted; peak retention is one

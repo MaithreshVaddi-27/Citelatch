@@ -85,7 +85,7 @@ async def test_mcp_local_chat_rejects_cloud_provider():
     from app.mcp.server import handle_tool_call
     from app.security.security import create_service_token
 
-    token = create_service_token("test-service")
+    token = create_service_token("test-service", permissions=["llm:chat"])
     with pytest.raises(ValueError, match="local providers only"):
         await handle_tool_call(
             "local_llm_chat",
