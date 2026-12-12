@@ -131,7 +131,61 @@ def main() -> int:
             configs.append(score_config(artifact, gold, gold_snippets))
         except Exception as exc:  # runner aggregate files etc.
             print(f"skip {artifact}: {exc}")
-    summary = {"n_configs": len(configs), "configs": configs}
+    # Paired comparisons on per-query keyword-hit-any (same queries, same corpus):
+    # exact McNemar (binomial) for discordant pairs < 25, chi2-corrected otherwise.
+    paired = []
+    by_config = {}
+    for artifact in sorted(root.rglob("*.json")):
+        if artifact.name.startswith("summary") or any(
+            "rejected" in part for part in artifact.parts
+        ):
+            continue
+        try:
+            art = json.loads(artifact.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if "queries" not in art:
+            continue
+        hits = {}
+        for q in art["queries"]:
+            resp = ((q.get("evaluation_sample") or {}).get("response") or "").lower()
+            keywords = [str(k).lower() for k in gold.get(q.get("query_id"), [])]
+            hits[q.get("query_id")] = bool(resp and keywords and any(k in resp for k in keywords))
+        by_config[art.get("config_name") or artifact.parent.name] = hits
+    names = sorted(by_config)
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            a_hits, b_hits = by_config[names[i]], by_config[names[j]]
+            common = [qid for qid in a_hits if qid in b_hits]
+            a_only = sum(1 for qid in common if a_hits[qid] and not b_hits[qid])
+            b_only = sum(1 for qid in common if b_hits[qid] and not a_hits[qid])
+            discordant = a_only + b_only
+            if discordant == 0:
+                method, p_value = "exact_binomial", 1.0
+            elif discordant < 25:
+                from math import comb
+
+                k = min(a_only, b_only)
+                p_value = min(1.0, 2 * sum(comb(discordant, x) for x in range(k + 1)) / 2**discordant)
+                method = "exact_binomial"
+            else:
+                stat = (abs(a_only - b_only) - 1) ** 2 / discordant
+                p_value = math.erfc(math.sqrt(stat / 2))
+                method = "chi2_corrected"
+            paired.append(
+                {
+                    "a": names[i],
+                    "b": names[j],
+                    "metric": "keyword_hit_any",
+                    "n_common": len(common),
+                    "a_only": a_only,
+                    "b_only": b_only,
+                    "discordant": discordant,
+                    "method": method,
+                    "p_value": round(p_value, 6),
+                }
+            )
+    summary = {"n_configs": len(configs), "configs": configs, "paired_keyword_hit": paired}
     out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     for c in configs:
         print(
