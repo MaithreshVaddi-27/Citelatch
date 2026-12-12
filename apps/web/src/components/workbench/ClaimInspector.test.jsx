@@ -60,6 +60,25 @@ describe('ClaimInspector', () => {
     expect(screen.getByText('Beta claim about agents.')).toBeInTheDocument()
   })
 
+  it('filters to UNCHECKED claims via the Unverified tab', () => {
+    const withUnchecked = [
+      ...claims,
+      {
+        id: 'c3',
+        text: 'Gamma unchecked claim.',
+        state: 'UNCHECKED',
+        explanation: 'Verification skipped',
+        evidence_ids: [],
+      },
+    ]
+    render(<ClaimInspector claims={withUnchecked} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Unverified\s*1/ }))
+
+    expect(screen.getByText('Gamma unchecked claim.')).toBeInTheDocument()
+    expect(screen.queryByText('Alpha claim about RAG.')).not.toBeInTheDocument()
+  })
+
   it('copies the claim assertion via the clipboard helper', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     render(<ClaimInspector claims={claims} />)

@@ -20,7 +20,7 @@ verified); the recovery-off ablation was killed at 9/27 and is excluded.
    `experiments/scripts/score_annotations.py`). Needs 2 annotators +
    adjudicator; target n≥200, κ≥0.75.
 2. **Gate 3 full — formal B1–B5/T-Full identical-budget systems at scale**
-   with ≥3B generator, decoupled verifier, and a frontier leg. Pilots only:
+   with ≥3B generator, a different-model (decoupled) verifier, and a frontier leg. Pilots only:
    fixture n=27 ×4 legs, RAGTruth-QA n=30, ALCE n=20.
 3. **Recovery ablation rerun** — 0 and 1 attempts vs default 2
    (`RECOVERY_MAX_ATTEMPTS` toggle ready; ~10 min/leg with servers up).
@@ -28,8 +28,8 @@ verified); the recovery-off ablation was killed at 9/27 and is excluded.
 4. **Official ALCE P/R at scale** — entailment scorer; pilot used a labelled
    proxy (unsupported 0.629, alias hit 0.118), not official scores.
 5. **Span-F1-style scoring** (Gate 5) on system outputs.
-6. **WikiContradict data** — identity verified (NeurIPS 2024, arXiv:2406.13805);
-   data unlocated (GitHub/HF/arXiv checked). Next: author contact.
+6. **WikiContradict data** — sourced: `ibm/Wikipedia_contradict_benchmark`
+   (MIT, 506 rows, via arXiv:2406.13805). Next: run it (E4).
 7. **Mirror provenance audits** — licences identified (TimeQA bsd-3-clause-clear;
    FEVER mirror cc-by-sa-3.0+gpl-3.0 dual; HotpotQA mirror untagged);
    content diffs vs official releases unaudited. FreshQA canonical sheet

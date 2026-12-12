@@ -43,7 +43,7 @@ FastAPI (Python 3.11+, Default Port 8000)
     │                      server-side Qdrant Modifier.IDF) + Reciprocal Rank Fusion
     │                      (RRF, fusion_top_k enforced); recreate-on-mismatch for
     │                      pre-IDF collections; ONNX cross-encoder reranker
-    │                      (batched, early termination, result cache, RRF fallback)
+    │                      (batched, early termination, RRF fallback; no result cache)
 ├─── app/mcp/          Model Context Protocol (MCP) Server & Dispatcher
 │       ├── trustrag_search     → Search a knowledge base (primary KB tool)
 │       ├── trustrag_verify_claim → Verify a claim against evidence

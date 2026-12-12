@@ -22,7 +22,10 @@ async def audit_evidence_integrity(chunks: list[dict[str, Any]]) -> list[dict[st
     """
     Audit retrieved segments by comparing their hashes with MongoDB definitions.
 
-    Sets 'integrity_status' parameter to 'VERIFIED' or 'CORRUPTED'.
+    Sets 'integrity_status' to VERIFIED (hash match), CORRUPTED (hash mismatch
+    or missing record), UNVERIFIED (record present but no reference hash), or
+    EXTERNAL_UNAUDITED (web chunk with no MongoDB reference). An absent hash
+    must never read as verified.
     """
     if not chunks:
         return []
@@ -85,6 +88,15 @@ async def audit_evidence_integrity(chunks: list[dict[str, Any]]) -> list[dict[st
                         expected=ref_hash,
                     )
                     retrieved_chunk["integrity_status"] = "CORRUPTED"
+            elif retrieved_chunk:
+                # Record exists but carries no reference hash: nothing to
+                # compare against. Label UNVERIFIED, never VERIFIED/CORRUPTED.
+                logger.warning(
+                    "Integrity audit skipped: reference chunk has no text_hash",
+                    document_id=doc_id_str,
+                    chunk_index=chunk_idx,
+                )
+                retrieved_chunk["integrity_status"] = "UNVERIFIED"
 
     # Ensure any chunk that didn't get verified is marked corrupted
     for c in chunks:

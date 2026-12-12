@@ -298,7 +298,7 @@ When `AI_PROVIDER=auto` (default), TrustRAG selects **MLX** on native Apple Sili
 | **mlx** | `mlx-community/Llama-3.2-3B-Instruct-4bit` (default), `Llama-3.2-1B-4bit`, `LFM2.5-1.2B-4bit`, `Qwen3-1.7B-8bit` | `8080` | Apple Silicon only (`start_mlx_server.sh`) |
 | **llama_cpp** | `LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M` (default), `Granite-4.2-3B`, `Granite-4.0-H-1B`, `SmolLM3-3B` | `9931` | Default outside Apple Silicon; KV `q8_0` + flash-attn |
 | **ollama** | `gemma3:1b` (default), `granite4.2:3b`, `qwen3:1.7b` (gated behind `DEEP_REASONING_MODE=true`) | `11434` | Set `AI_PROVIDER=ollama`; `ollama pull gemma3:1b` |
-| **gemini** | `gemini-4-hydrogen` (free tier), `gemini-4-carbon`, `gemini-4-neon` | — | Opt-in (`[cloud]` extra + `GEMINI_API_KEY`) |
+| **gemini** | `gemini-4-hydrogen` (default; verify availability for your key/region), `gemini-4-carbon`, `gemini-4-neon` | — | Opt-in (`[cloud]` extra + `GEMINI_API_KEY`) |
 
 Small models (≤3B) automatically receive compact CRAFT prompts, two-step decompose → NLI verification, and `lean_tier` caps (5 claims / 3 chunks); larger models and Gemini use fused verification and `balanced_tier` / `cloud_tier` (8 / 8).
 

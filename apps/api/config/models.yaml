@@ -67,15 +67,16 @@ llm:
   model_standard_llamacpp: ibm-granite/granite-4.2-3b-GGUF:Q4_K_M
 
   # Gemini (cloud) default model — override with LLM_MODEL env or this key.
-  # Gemini 4 family. On the Free tier only gemini-4-hydrogen is available;
-  # gemini-4-carbon and gemini-4-neon require a paid key, and gemini-4-argon is
-  # deprecated (redirects to Carbon on 2026-12-15).
+  # Gemini 4 family IDs verified against official Google model docs
+  # (ai.google.dev/gemini-api/docs/models, checked 2026-12-12), incl.
+  # gemini-4-argon deprecation effective 2026-12-15 (routes to Carbon).
+  # Tier/region availability is NOT asserted here — verify for your API key.
   model_gemini: gemini-4-hydrogen
   # Cloud allowlists: the ONLY models API callers may select per provider.
   # Single source of truth — app/api/v1/schemas/analysis.py reads these.
   # Adding a newly-released model is a config change here, not a code change.
-  # Free-tier users can only select gemini-4-hydrogen; add paid models here when
-  # billing is enabled.
+  # Only gemini-4-hydrogen is allowlisted by default; add models here only
+  # after verifying availability for the target keys/tiers.
   supported_models_gemini:
     - gemini-4-hydrogen
 

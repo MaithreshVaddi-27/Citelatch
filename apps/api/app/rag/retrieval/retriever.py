@@ -343,7 +343,16 @@ async def apply_temporal_filtering(
     # Extract unique document IDs from results
     doc_ids = list({x["document_id"] for x in results if x["document_id"]})
     if not doc_ids:
-        return results
+        # KB points must carry a document_id; null-doc points are legacy/corrupt
+        # vectors that cannot be temporally judged — fail closed (P0-6). Web
+        # chunks never enter this function (merged later, labelled external).
+        logger.debug("Dropping all points: none carries a document_id")
+        return []
+
+    try:
+        temporal_enabled = get_model_config().temporal_filter_enabled
+    except Exception:
+        temporal_enabled = True
 
     # Fetch document metadata records from MongoDB (batched)
     doc_coll = get_collection(Collections.DOCUMENTS)
@@ -382,8 +391,9 @@ async def apply_temporal_filtering(
             continue
 
         if not doc_meta:
-            # No document_id at all: unjudgeable legacy point — fail open.
-            filtered_results.append(r)
+            # No document_id at all: unjudgeable legacy point — fail closed
+            # (P0-6). Serving it would bypass every temporal/provenance check.
+            logger.debug("Dropping point with no document_id (fail-closed)")
             continue
 
         eff_from = doc_meta.get("effective_from")
@@ -403,10 +413,12 @@ async def apply_temporal_filtering(
             eff_from = eff_from.replace(tzinfo=UTC)
         if eff_until and getattr(eff_until, "tzinfo", None) is None:
             eff_until = eff_until.replace(tzinfo=UTC)
-        if eff_from and ref_time < eff_from:
+        # E0 arm switch: TEMPORAL_FILTER_ENABLED=0 keeps out-of-window chunks
+        # (metadata enrichment above still applies; orphan-drop guard stays).
+        if temporal_enabled and eff_from and ref_time < eff_from:
             logger.debug("Filtered chunk due to effective_from window limit", doc_id=doc_id_str)
             continue
-        if eff_until and ref_time > eff_until:
+        if temporal_enabled and eff_until and ref_time > eff_until:
             logger.debug("Filtered chunk due to effective_until window limit", doc_id=doc_id_str)
             continue
 
