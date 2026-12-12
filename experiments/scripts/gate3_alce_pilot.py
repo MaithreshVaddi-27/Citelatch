@@ -30,7 +30,7 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import embed, split_sentences  # noqa: E402
+from _common import embed, split_sentences
 
 BASE = "http://127.0.0.1:8000/api/v1"
 HERE = Path(__file__).resolve().parent
@@ -48,14 +48,14 @@ TERMINAL = {"completed", "abstained", "failed"}
 
 def call(method, path, token=None, body=None, raw=None, ctype=None, timeout=180):
     data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-    req = urllib.request.Request(BASE + path, data=data, method=method)
+    req = urllib.request.Request(BASE + path, data=data, method=method)  # noqa: S310 — loopback BASE constant
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     if body is not None:
         req.add_header("Content-Type", "application/json")
     if ctype:
         req.add_header("Content-Type", ctype)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 — loopback BASE constant
         return json.loads(resp.read().decode())
 
 
@@ -172,7 +172,7 @@ def run_item(token, item):
                 or analysis.get("answer")
                 or ""
             )
-        except Exception as exc:  # noqa: BLE001 - record and continue the pilot
+        except Exception as exc:  # record and continue the pilot
             print(f"[{sample_id}] detail fetch failed: {exc}")
     threshold = json.loads(THRESHOLD_FILE.read_text(encoding="utf-8"))["detector"][
         "threshold_negated_emb"
@@ -244,7 +244,10 @@ def main() -> int:
             f"{N_ITEMS} deterministic ASQA items (sorted sample_id), top-{TOP_DOCS} docs/item, "
             f"{PROVIDER}/{MODEL} identical budgets"
         ),
-        "scoring": "PROXY (negated-EMB detector frozen from RAGTruth train-QA; short-answer alias hit) — not official ALCE P/R",
+        "scoring": (
+            "PROXY (negated-EMB detector frozen from RAGTruth train-QA; "
+            "short-answer alias hit) — not official ALCE P/R"
+        ),
         "n_items": len(records),
         "status_counts": {s: sum(1 for r in ok if r.get("status") == s) for s in TERMINAL},
         "mean_unsupported_proxy": mean(["unsupported", "unsupported_rate"]),
