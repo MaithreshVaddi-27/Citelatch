@@ -81,7 +81,23 @@ async def execute_agentic_rag_flow(
     # Open a per-analysis LLM ledger so every provider call made below is
     # counted and bounded (audit B-4). ContextVar-scoped, so concurrent
     # analyses do not share a budget.
-    ledger_token = _graph_mod.begin_analysis()
+    # Effective provider for the spend cap: a cloud generation OR verification
+    # provider caps the run even when the configured default is local.
+    _provider_candidates = [
+        llm_provider,
+        verification_provider,
+        getattr(cfg, "llm_provider", None),
+        getattr(cfg, "verification_provider", None),
+    ]
+    _effective_provider = next(
+        (
+            p
+            for p in _provider_candidates
+            if p and str(p).strip().lower() in ("gemini", "google_genai")
+        ),
+        llm_provider or getattr(cfg, "llm_provider", None),
+    )
+    ledger_token = _graph_mod.begin_analysis(provider=_effective_provider)
     analysis_started = time.monotonic()
     try:
         final_state = await graph.ainvoke(state)

@@ -116,6 +116,38 @@ def test_cloud_tiers_are_capped(provider):
         assert max_calls_per_analysis() == 4
 
 
+def test_effective_provider_overrides_configured_provider():
+    """Configured ollama + per-request gemini ledger => capped (spend guard)."""
+    with patch(CONFIG_PATH, return_value=_cfg("ollama", cap=4)):
+        tok = begin_analysis(provider="gemini")
+        try:
+            assert max_calls_per_analysis() == 4
+        finally:
+            end_analysis(tok)
+
+
+def test_invoke_counted_refuses_before_call_when_budget_spent():
+    """A spent budget refuses the NEXT call without invoking the provider."""
+    import asyncio
+
+    llm = MagicMock()
+    llm.model_name = "gemini-3.8-flash"
+    llm.ainvoke = AsyncMock(return_value=_response(10, 5))
+
+    async def run():
+        tok = begin_analysis(provider="gemini")
+        try:
+            await invoke_counted(llm, "hi")
+            with pytest.raises(RuntimeError, match="budget exhausted"):
+                await invoke_counted(llm, "hi")
+        finally:
+            end_analysis(tok)
+
+    with patch(CONFIG_PATH, return_value=_cfg("ollama", cap=1)):
+        asyncio.run(run())
+    assert llm.ainvoke.await_count == 1
+
+
 def test_budget_guard_does_not_fire_for_local_however_many_calls():
     with patch(CONFIG_PATH, return_value=_cfg("ollama")):
         tok = begin_analysis()

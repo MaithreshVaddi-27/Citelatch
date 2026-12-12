@@ -87,7 +87,7 @@ async def test_execute_web_search_is_tavily_passthrough():
 async def test_mcp_tool_execution():
     from app.security.security import create_service_token
 
-    token = create_service_token("test-service")
+    token = create_service_token("test-service", permissions=["web:search"])
     with patch(
         "app.services.search_service.tavily_search",
         AsyncMock(return_value=[{"title": "MCP TVLY", "url": "https://mcp.com", "content": "MCP"}]),
@@ -263,7 +263,7 @@ def test_sanitize_search_results_drops_blocked_urls():
 async def test_local_llm_mcp_tools():
     from app.security.security import create_service_token
 
-    token = create_service_token("test-service")
+    token = create_service_token("test-service", permissions=["llm:chat"])
     # Test local_llm_status tool
     res = await handle_tool_call("local_llm_status", {"provider": "both", "service_token": token})
     assert "content" in res
@@ -275,7 +275,13 @@ async def test_local_llm_mcp_tools():
     # Test local_llm_chat tool with mock
     mock_llm = AsyncMock()
     mock_llm.ainvoke.return_value = MagicMock(content="Mocked response from local LLM")
-    with patch("app.llm.model_registry.get_llm", return_value=mock_llm):
+    with (
+        patch("app.llm.model_registry.get_llm", return_value=mock_llm),
+        patch(
+            "app.mcp.server.get_discovered_llms",
+            return_value={"granite4.2:3b-q4_K_M"},
+        ),
+    ):
         chat_res = await handle_tool_call(
             "local_llm_chat",
             {
@@ -358,3 +364,41 @@ async def test_mcp_verify_claim_truncates_oversized_claims():
             {"claims": ["x" * 10000], "evidence_texts": ["ev"], "service_token": token},
         )
     assert len(captured["claims"][0]) == 2000
+
+
+@pytest.mark.asyncio
+async def test_mcp_scoped_token_without_web_permission_cannot_tavily_search():
+    """A search:read token must not gain metered web search by calling MCP."""
+    from app.security.exceptions import AuthenticationError
+    from app.security.security import create_service_token
+
+    token = create_service_token("worker", permissions=["search:read"])
+    with pytest.raises(AuthenticationError, match="web:search"):
+        await handle_tool_call("tavily_search", {"query": "q", "service_token": token})
+
+
+@pytest.mark.asyncio
+async def test_mcp_unscoped_token_cannot_spend_on_local_llm_chat():
+    """Legacy unscoped tokens fail closed on spend tools (chat)."""
+    from app.security.exceptions import AuthenticationError
+    from app.security.security import create_service_token
+
+    token = create_service_token("worker")
+    with pytest.raises(AuthenticationError, match="llm:chat"):
+        await handle_tool_call(
+            "local_llm_chat",
+            {"prompt": "hi", "provider": "ollama", "service_token": token},
+        )
+
+
+@pytest.mark.asyncio
+async def test_mcp_search_token_cannot_verify_claims():
+    from app.security.exceptions import AuthenticationError
+    from app.security.security import create_service_token
+
+    token = create_service_token("worker", permissions=["search:read"])
+    with pytest.raises(AuthenticationError, match="verify:execute"):
+        await handle_tool_call(
+            "trustrag_verify_claim",
+            {"claims": ["x"], "evidence_texts": ["y"], "service_token": token},
+        )

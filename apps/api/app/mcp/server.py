@@ -27,6 +27,7 @@ from app.llm.local_llm import (
     LOCAL_LLM_PROVIDERS,
     check_llamacpp_status,
     check_ollama_status,
+    get_discovered_llms,
 )
 from app.observability.logging import get_logger
 from app.persistence import mongodb as mongodb_mod
@@ -185,6 +186,44 @@ def _require_service_token(arguments: dict[str, Any], *, _internal: bool = False
         raise AuthenticationError("Invalid service token") from exc
 
 
+# Per-tool permissions (same vocabulary as HTTP internal routes where one
+# exists). Spend tools (metered web search, LLM-backed verification/chat)
+# fail closed for unscoped legacy tokens; read tools keep legacy compat.
+TOOL_PERMISSIONS: dict[str, str | None] = {
+    "tavily_search": "web:search",
+    "trustrag_search": "search:read",
+    "trustrag_verify_claim": "verify:execute",
+    "trustrag_list_kbs": "search:read",
+    "local_llm_chat": "llm:chat",
+    "local_llm_status": None,
+}
+_SPEND_TOOLS = {"tavily_search", "trustrag_verify_claim", "local_llm_chat"}
+
+
+def _enforce_tool_permission(
+    payload: dict[str, Any], tool_name: str, *, _internal: bool = False
+) -> None:
+    """A token minted for one capability must not silently gain others."""
+    if _internal:
+        return
+    required = TOOL_PERMISSIONS.get(tool_name)
+    if required is None:
+        return
+    permissions = payload.get("permissions") or []
+    if required in permissions:
+        return
+    if permissions:
+        raise AuthenticationError(
+            f"Service token lacks required permission: {required}",
+            detail=f"tool {tool_name} requires {required}",
+        )
+    if tool_name in _SPEND_TOOLS:
+        raise AuthenticationError(
+            f"Service token lacks required permission: {required}",
+            detail=f"tool {tool_name} requires an explicitly scoped token",
+        )
+
+
 async def _enforce_kb_tenant(payload: dict[str, Any], kb_id: str) -> None:
     """Cross-tenant guard: a service token bound to a KB/user reads only that scope.
 
@@ -237,12 +276,14 @@ async def handle_tool_call(
     if tool_name == "tavily_search":
         payload = _require_service_token(arguments, _internal=_internal)
         await _check_service_token_not_revoked(payload, _internal=_internal)
+        _enforce_tool_permission(payload, tool_name, _internal=_internal)
         count = _clamp_results(arguments.get("max_results", 5))
         res = await search_service_mod.tavily_search(arguments["query"], max_results=count)
         return {"content": [{"type": "text", "text": json.dumps(res, indent=2)}]}
     if tool_name == "trustrag_search":
         _payload = _require_service_token(arguments, _internal=_internal)
         await _check_service_token_not_revoked(_payload, _internal=_internal)
+        _enforce_tool_permission(_payload, tool_name, _internal=_internal)
         kb_id = arguments["kb_id"]
         await _enforce_kb_tenant(_payload, kb_id)
         query = arguments["query"]
@@ -282,6 +323,7 @@ async def handle_tool_call(
     elif tool_name == "trustrag_verify_claim":
         payload = _require_service_token(arguments, _internal=_internal)
         await _check_service_token_not_revoked(payload, _internal=_internal)
+        _enforce_tool_permission(payload, tool_name, _internal=_internal)
         claims = [str(c)[:2000] for c in arguments["claims"][:20]]
         evidence_texts = [t[:4000] for t in arguments["evidence_texts"][:20]]
         fake_chunks = [
@@ -293,6 +335,7 @@ async def handle_tool_call(
     elif tool_name == "trustrag_list_kbs":
         _payload = _require_service_token(arguments, _internal=_internal)
         await _check_service_token_not_revoked(_payload, _internal=_internal)
+        _enforce_tool_permission(_payload, tool_name, _internal=_internal)
         coll = get_collection(Collections.KNOWLEDGE_BASES)
         # Bound tokens enumerate only their tenant's KBs; unbound service
         # tokens keep the full listing.
@@ -325,6 +368,7 @@ async def handle_tool_call(
     elif tool_name == "local_llm_chat":
         payload = _require_service_token(arguments, _internal=_internal)
         await _check_service_token_not_revoked(payload, _internal=_internal)
+        _enforce_tool_permission(payload, tool_name, _internal=_internal)
         # Local-only tool: never route a service-token call to metered cloud
         # providers (a leaked token must not become a spend vector).
         provider = str(arguments.get("provider", "ollama") or "ollama").strip().lower()
@@ -334,6 +378,13 @@ async def handle_tool_call(
                 f"({sorted(LOCAL_LLM_PROVIDERS)}), got '{provider}'"
             )
         model = arguments.get("model")
+        if model:
+            discovered = get_discovered_llms(provider)
+            if model not in discovered:
+                raise ValueError(
+                    f"local_llm_chat model '{model}' is not installed for {provider} "
+                    f"(discovered: {sorted(discovered) or 'none — start the provider server'})"
+                )
         prompt = str(arguments["prompt"])[:8000]
         llm = model_registry_mod.get_llm(provider=provider, model=model)
         res = await invoke_counted(llm, prompt)
