@@ -28,6 +28,9 @@ def test_build_manifest_hashes_present_and_missing_weights(tmp_path: Path):
     assert manifest["configs"]["models_yaml"]["sha256"]
     assert manifest["configs"]["summary"]["config_version"]
     assert manifest["configs"]["summary"]["embedding_model"] == "BAAI/bge-small-en-v1.5"
+    assert manifest["qdrant_schema"]["schema_source"]["present"] is True
+    assert manifest["qdrant_schema"]["dense_vector_dim"] == 384
+    assert manifest["qdrant_schema"]["sparse_modifier"] == "IDF"
 
     weights = {w["path"].split("/")[-1]: w for w in manifest["onnx_weights"]}
     assert weights["bge-small-en-v1.5.onnx"]["present"] is True

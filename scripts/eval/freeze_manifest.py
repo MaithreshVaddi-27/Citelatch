@@ -106,6 +106,8 @@ def build_manifest(
 
     models_yaml = repo_root / "apps" / "api" / "config" / "models.yaml"
     ports_yaml = repo_root / "config" / "ports.yaml"
+    qdrant_init = repo_root / "apps" / "api" / "app" / "persistence" / "qdrant" / "__init__.py"
+    models_summary = _load_models_summary(models_yaml)
 
     return {
         "manifest_version": "1.0",
@@ -123,7 +125,14 @@ def build_manifest(
         "configs": {
             "models_yaml": _file_record(models_yaml, base_dir=repo_root),
             "ports_yaml": _file_record(ports_yaml, base_dir=repo_root),
-            "summary": _load_models_summary(models_yaml),
+            "summary": models_summary,
+        },
+        "qdrant_schema": {
+            "schema_source": _file_record(qdrant_init, base_dir=repo_root),
+            "dense_vector_dim": models_summary.get("embedding_dimensionality"),
+            "dense_distance": "COSINE",
+            "sparse_vector_name": "sparse-text",
+            "sparse_modifier": "IDF",
         },
         "onnx_weights": onnx_weights,
     }

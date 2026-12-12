@@ -9,14 +9,14 @@ is a suspected pool-construction artifact (see experiments/EVALUATION_COMPARISON
 import argparse, json
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
-from _common import DATA, ST, bootstrap_ci, cross_encoder, embed, save_json
+from _common import DATA, ST, bootstrap_ci, cross_encoder, embed, embed_queries, save_json
 
 def run_rgb(filename, label):
     recs = [json.loads(l) for l in open(DATA / "rgb" / filename) if l.strip()]
     passages = [p for r in recs for p in r["positive"] + r["negative"]]
     vec = TfidfVectorizer(ngram_range=(1, 2), max_features=50000); vec.fit(passages)
     print(f"[rgb:{label}] {len(recs)} queries, {len(passages)} passages; embedding...")
-    doc_embs = embed(passages); q_embs = embed([r["query"] for r in recs])
+    doc_embs = embed(passages); q_embs = embed_queries([r["query"] for r in recs])
     lex = vec.transform(passages); qlex = vec.transform([r["query"] for r in recs])
     ce = cross_encoder()
     mrr = {k: [] for k in ["LEX", "EMB", "EMB+RERANK"]}
@@ -43,7 +43,20 @@ def run_rgb(filename, label):
         rs = np.array(ce.predict(cand)) if cand else np.array([])
         rank_metrics([top20[j] for j in np.argsort(-rs)] + order_emb[20:], "EMB+RERANK")
     out = {"dataset": filename, "subset_label": label, "n_queries": len(recs),
-           "note": "primary=refine; candidate pool = positive+negative passages as given; no generator", "metrics": {}}
+           "note": "primary=refine; candidate pool = positive+negative passages as given; no generator; BGE query prefix applied",
+           "metrics": {},
+           "per_query_raw": [
+               {
+                   "query_index": idx,
+                   "lex_hit3": bool(hits["LEX"][3][idx]),
+                   "emb_hit3": bool(hits["EMB"][3][idx]),
+                   "rerank_hit3": bool(hits["EMB+RERANK"][3][idx]),
+                   "lex_mrr": mrr["LEX"][idx],
+                   "emb_mrr": mrr["EMB"][idx],
+                   "rerank_mrr": mrr["EMB+RERANK"][idx],
+               }
+               for idx in range(len(recs))
+           ]}
     for k in mrr:
         out["metrics"][k] = {f"recall@{kk}": float(np.mean(hits[k][kk])) for kk in (1, 3, 5)}
         out["metrics"][k]["mrr"] = float(np.mean(mrr[k])); out["metrics"][k]["answer_in_top1_passage"] = float(np.mean(ans_hit1[k]))
