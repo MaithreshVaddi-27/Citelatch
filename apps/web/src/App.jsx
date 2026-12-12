@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
+import { authService } from '@/services/auth'
 import ErrorBoundary from '@/components/shared/ErrorBoundary'
 import { ThinkingOrbs } from '@/components/workbench/ThinkingOrbs'
 
@@ -42,7 +43,11 @@ function PageLoading() {
  * in the Axios interceptor, which drops the user back here.
  */
 function RequireAuth({ children }) {
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, sessionRestoring } = useAuthStore()
+  // Cookie-session restore in flight (page reload): wait, don't bounce.
+  if (sessionRestoring && !isAuthenticated) {
+    return <PageLoading />
+  }
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />
   }
@@ -53,7 +58,10 @@ function RequireAuth({ children }) {
  * RedirectIfAuth — redirects authenticated users away from login/register.
  */
 function RedirectIfAuth({ children }) {
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, sessionRestoring } = useAuthStore()
+  if (sessionRestoring && !isAuthenticated) {
+    return <PageLoading />
+  }
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />
   }
@@ -102,6 +110,12 @@ function TitleSync() {
 }
 
 export default function App() {
+  // Restore the httpOnly cookie session once on load (memory token is gone
+  // after reload; the cookie is the durable credential).
+  useEffect(() => {
+    void authService.restoreSession()
+  }, [])
+
   return (
     <>
       <TitleSync />

@@ -12,6 +12,23 @@ export const authService = {
     return data
   },
 
+  // Restore a cookie session after reload (the access JWT is memory-only).
+  // Sets sessionRestoring so route guards wait instead of bouncing to
+  // /login. A 401/network failure simply leaves the app unauthenticated.
+  async restoreSession() {
+    if (authStore.getState().isAuthenticated) return authStore.getState().user
+    authStore.setRestoring(true)
+    try {
+      const { data } = await api.get('/api/v1/auth/me')
+      authStore.setCookieSession(data)
+      return data
+    } catch {
+      return null
+    } finally {
+      authStore.setRestoring(false)
+    }
+  },
+
   async register(email, password, fullName) {
     const { data } = await api.post('/api/v1/auth/register', {
       email,

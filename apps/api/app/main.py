@@ -31,6 +31,7 @@ from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 from slowapi.errors import RateLimitExceeded
 
+from app.api.csrf import CsrfMiddleware
 from app.api.rate_limiting import install_rate_limiting
 from app.api.router import api_router
 from app.config.model_config import get_model_config
@@ -573,6 +574,7 @@ def create_app() -> FastAPI:
             "Accept",
             "X-Request-ID",
             "X-Requested-With",
+            "X-CSRF-Token",
         ],
         "expose_headers": ["X-Request-ID", "Content-Type", "Content-Disposition"],
     }
@@ -581,6 +583,9 @@ def create_app() -> FastAPI:
             r"^https:\/\/([a-zA-Z0-9_\-]+\.)*(pages\.dev|vercel\.app|netlify\.app)$"
         )
     app.add_middleware(CORSMiddleware, **cors_kwargs)
+
+    # CSRF double-submit check for cookie-authenticated mutations.
+    app.add_middleware(CsrfMiddleware)
 
     # ── GZip compression (threshold 1KB, skips small responses) ──────────────
     app.add_middleware(GZipMiddleware, minimum_size=1000)
