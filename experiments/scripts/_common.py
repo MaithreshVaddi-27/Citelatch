@@ -119,7 +119,7 @@ def sentence_scores(responses):
         emb_max_all.append(sims.max(axis=0))
         for j in range(nq):
             for t in np.argsort(-sims[:, j])[:5]:
-                pairs.append((src_sents[t], sents[j])); pair_owner.append((ri, j))
+                pairs.append((sents[j], src_sents[t]))  # CE: (query/sentence, document/source); pair_owner.append((ri, j))
         src_off += ns; sent_off += nq
     rer_max = {}
     for i in range(0, len(pairs), 1024):

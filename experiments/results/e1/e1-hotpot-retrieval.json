@@ -1,0 +1,8204 @@
+{
+  "experiment": "E1 scoped open-corpus retrieval (MRQA HotpotQA validation)",
+  "provenance": "lucadiliello/hotpotqa validation parquet via HF (MRQA-2019 format; licence untagged \u2014 mirror, not official release)",
+  "seed": 42,
+  "n_corpus": 5860,
+  "n_queries": 1000,
+  "sample_keys_sha256_note": "sample = RandomState(42).choice(5860, 1000, replace=False), sorted; per-query keys saved",
+  "note": "Passage-level (full context), not TrustRAG chunking. HYBRID = RRF proxy fusion, not Qdrant. LEX fit transductive on corpus. EMB+RERANK arm INVALID (pair order) \u2014 see rerank_arm_status.",
+  "metrics": {
+    "LEX": {
+      "hit@1": {
+        "rate": 0.796,
+        "wilson95": [
+          0.7699,
+          0.8198
+        ]
+      },
+      "hit@3": {
+        "rate": 0.903,
+        "wilson95": [
+          0.8831,
+          0.9198
+        ]
+      },
+      "hit@8": {
+        "rate": 0.953,
+        "wilson95": [
+          0.9381,
+          0.9645
+        ]
+      },
+      "hit@20": {
+        "rate": 0.973,
+        "wilson95": [
+          0.961,
+          0.9814
+        ]
+      },
+      "mrr": 0.857456647813761,
+      "ndcg@8": 0.8795542915299496
+    },
+    "EMB": {
+      "hit@1": {
+        "rate": 0.918,
+        "wilson95": [
+          0.8994,
+          0.9334
+        ]
+      },
+      "hit@3": {
+        "rate": 0.974,
+        "wilson95": [
+          0.9622,
+          0.9822
+        ]
+      },
+      "hit@8": {
+        "rate": 0.984,
+        "wilson95": [
+          0.9742,
+          0.9901
+        ]
+      },
+      "hit@20": {
+        "rate": 0.992,
+        "wilson95": [
+          0.9843,
+          0.9959
+        ]
+      },
+      "mrr": 0.9476512454737946,
+      "ndcg@8": 0.9562243532080332
+    },
+    "HYBRID": {
+      "hit@1": {
+        "rate": 0.907,
+        "wilson95": [
+          0.8874,
+          0.9235
+        ]
+      },
+      "hit@3": {
+        "rate": 0.966,
+        "wilson95": [
+          0.9529,
+          0.9756
+        ]
+      },
+      "hit@8": {
+        "rate": 0.986,
+        "wilson95": [
+          0.9766,
+          0.9916
+        ]
+      },
+      "hit@20": {
+        "rate": 0.998,
+        "wilson95": [
+          0.9927,
+          0.9995
+        ]
+      },
+      "mrr": 0.939602819022223,
+      "ndcg@8": 0.9505555468917906
+    },
+    "EMB+RERANK": {
+      "hit@1": {
+        "rate": 0.409,
+        "wilson95": [
+          0.3789,
+          0.4398
+        ]
+      },
+      "hit@3": {
+        "rate": 0.638,
+        "wilson95": [
+          0.6077,
+          0.6672
+        ]
+      },
+      "hit@8": {
+        "rate": 0.851,
+        "wilson95": [
+          0.8276,
+          0.8717
+        ]
+      },
+      "hit@20": {
+        "rate": 0.992,
+        "wilson95": [
+          0.9843,
+          0.9959
+        ]
+      },
+      "mrr": 0.5611702637018686,
+      "ndcg@8": 0.6221324203399256
+    }
+  },
+  "comparisons_emb_vs_others": [
+    {
+      "comparison": "EMB vs LEX",
+      "metric": "hit@8",
+      "mean_diff": 0.031,
+      "ci_low": 0.017,
+      "ci_high": 0.045,
+      "p_value": 0.0,
+      "holm_adjusted_p": 0.0,
+      "holm_reject": true
+    },
+    {
+      "comparison": "EMB vs LEX",
+      "metric": "mrr",
+      "mean_diff": 0.09019459766003379,
+      "ci_low": 0.07134412608275732,
+      "ci_high": 0.10913825826616351,
+      "p_value": 0.0,
+      "holm_adjusted_p": 0.0,
+      "holm_reject": true
+    },
+    {
+      "comparison": "EMB vs HYBRID",
+      "metric": "hit@8",
+      "mean_diff": -0.002,
+      "ci_low": -0.01,
+      "ci_high": 0.006,
+      "p_value": 0.7152,
+      "holm_adjusted_p": 0.7152,
+      "holm_reject": false
+    },
+    {
+      "comparison": "EMB vs HYBRID",
+      "metric": "mrr",
+      "mean_diff": 0.008048426451571672,
+      "ci_low": -0.0033335036588769715,
+      "ci_high": 0.019622795073402494,
+      "p_value": 0.1686,
+      "holm_adjusted_p": 0.3372,
+      "holm_reject": false
+    },
+    {
+      "comparison": "EMB vs EMB+RERANK",
+      "metric": "hit@8",
+      "mean_diff": 0.133,
+      "ci_low": 0.111,
+      "ci_high": 0.156,
+      "p_value": 0.0,
+      "holm_adjusted_p": 0.0,
+      "holm_reject": true
+    },
+    {
+      "comparison": "EMB vs EMB+RERANK",
+      "metric": "mrr",
+      "mean_diff": 0.3864809817719269,
+      "ci_low": 0.36276304460503445,
+      "ci_high": 0.4106603448065531,
+      "p_value": 0.0,
+      "holm_adjusted_p": 0.0,
+      "holm_reject": true
+    }
+  ],
+  "per_query_raw": [
+    {
+      "key": "f3d8ada7cf0f406bb3dbabb6b358c8ec",
+      "corpus_idx": 8,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "3b7be4fd78bb48d9895e5ce77bd0142e",
+      "corpus_idx": 14,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "32e701c62a8543bfb64512a5b6045484",
+      "corpus_idx": 15,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "582b024a19a446d5a013d4598096e313",
+      "corpus_idx": 23,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "14014ba1b1df42da9039848ba550f192",
+      "corpus_idx": 29,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "be34c19fb61943c79af6762488cab41c",
+      "corpus_idx": 33,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "ab52d2df6b1543309e42bfbfcc2c10ce",
+      "corpus_idx": 44,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "37b89177cbab471e87db93f3cff60e0a",
+      "corpus_idx": 63,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "76949a1027c64bfa9450e6621dd074de",
+      "corpus_idx": 65,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d2e621a7b524447ca77809795db0dc56",
+      "corpus_idx": 69,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a7dc0dadba5f400ba729cdb18612db02",
+      "corpus_idx": 71,
+      "LEX_rank": 3,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "d37852b5ba464d4f8235c6bbe433aa1f",
+      "corpus_idx": 79,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "a96ade04716546ee815ad3903be5db7d",
+      "corpus_idx": 80,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "0ecd3613257f4858aacb71528d61e40c",
+      "corpus_idx": 84,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "61a2d3c2b9ac4cc0937523dab0de749c",
+      "corpus_idx": 88,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "55ac97dd7db8456b92909903f9287399",
+      "corpus_idx": 90,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d4cf394fcc6b44a0b3344cff82365d99",
+      "corpus_idx": 93,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f819394c8a044ac0b7028c5651541fbc",
+      "corpus_idx": 101,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "b246986957a546c3b10f69eeeb505de8",
+      "corpus_idx": 102,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b209299fb15c4f2ebe650f7bd15ec6a2",
+      "corpus_idx": 106,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b96ad447d990452abaa8d17fe36437f1",
+      "corpus_idx": 107,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "9e711dce2ec544778bb3fb718fddad17",
+      "corpus_idx": 110,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "d844f1b8a9354dde87ff13292ed2213b",
+      "corpus_idx": 121,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8d9bf86c5e5248c7a808e5f224623eb4",
+      "corpus_idx": 124,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "2919d052a63f4834af5fc4e86800e644",
+      "corpus_idx": 132,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "e8772a61dc064afeabddba36cb838f8c",
+      "corpus_idx": 135,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e824d4806f2046f79aa40b3ecf738b32",
+      "corpus_idx": 142,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "d331a142d20e4fa3a32a81241a66d941",
+      "corpus_idx": 144,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f844881510784b5382d20b4690c84169",
+      "corpus_idx": 149,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "505c7e25529a4da89a257b859010d2c0",
+      "corpus_idx": 151,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "fca6449046234aa3aa97e8fe6294601f",
+      "corpus_idx": 156,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "b339e53095884ce8841a0c5bdd7325f6",
+      "corpus_idx": 157,
+      "LEX_rank": 6,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "fe6a20c6b7ec4db88f453fc075d44eeb",
+      "corpus_idx": 167,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "a4ef07796de045f79d3f5fbe2f92d5ed",
+      "corpus_idx": 168,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "13162aea31a74c3db996c7caecc2f202",
+      "corpus_idx": 177,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "903a6be20ed7431490f941b69b77d912",
+      "corpus_idx": 179,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "646e182ca2f14ccfb0ceb0210d4fcd8d",
+      "corpus_idx": 181,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "8705fe8fdb804bf2a1a19cdf44bb53b7",
+      "corpus_idx": 185,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 18
+    },
+    {
+      "key": "5e42a2c74ddc4a9e8710db8b41139c16",
+      "corpus_idx": 199,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e0577ad77efd44318c6c1fed377e9c74",
+      "corpus_idx": 208,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "fa46bd2bad354501a8176896670c149a",
+      "corpus_idx": 221,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "48d9ccecb9d44a7eb90252c75be2ba15",
+      "corpus_idx": 227,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "869e9a9ff1e040c3b347507a03632af4",
+      "corpus_idx": 228,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "06f39774f67c46f3ab7ad9b7b2756224",
+      "corpus_idx": 230,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "a67e0330b1fa4b04ade0d6055bc459df",
+      "corpus_idx": 233,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6c6bb62d6e644fc6bbe54b6ff572e975",
+      "corpus_idx": 239,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "cce144830ba04a6484478461ac6eff67",
+      "corpus_idx": 240,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "7b5a7dd7d0e44b90ba8f7ceb787fb7f7",
+      "corpus_idx": 245,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f3509b5b83ee4080832dda5751a624d7",
+      "corpus_idx": 247,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "f432c0151aa349c8942b4f4d355a2acd",
+      "corpus_idx": 248,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "2759d90192d94cf98289662754c39433",
+      "corpus_idx": 251,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "a7351b8cbaf545cd9521a169683631da",
+      "corpus_idx": 254,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "045e2ae4580b4797b9b792e87a18476e",
+      "corpus_idx": 259,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "3becefef156742c4b42c50f7025d046b",
+      "corpus_idx": 263,
+      "LEX_rank": 79,
+      "EMB_rank": 1,
+      "HYBRID_rank": 4,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3532d94a77a94c21a4255c1a14f8c5ae",
+      "corpus_idx": 272,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8a6ea11488df4e20844f723211ef2d84",
+      "corpus_idx": 279,
+      "LEX_rank": 151,
+      "EMB_rank": 1,
+      "HYBRID_rank": 15,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9fd69f6632574e008faff85345e2130b",
+      "corpus_idx": 286,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "a04235e846f244e0af9a7944050dd103",
+      "corpus_idx": 290,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c5221a677c7541a7999c744bfe11310f",
+      "corpus_idx": 292,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "187d32a9fa1a465885d222d2c2ec3e54",
+      "corpus_idx": 293,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3f2c32aa1f93404ca28ff801cfe107e7",
+      "corpus_idx": 296,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "589d46b9f94c45ab9ca1bb790e887f81",
+      "corpus_idx": 297,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9c75315bcad245a086caf32ebd767d33",
+      "corpus_idx": 308,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "0017a5195f2944429818d0e101f18fe1",
+      "corpus_idx": 315,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "11ff657caabe45c497740be16ed76889",
+      "corpus_idx": 319,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "73a9a84935ff4c1691c4e9a6a3f929e2",
+      "corpus_idx": 324,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ba8835dbf1f44fbba87be2dd5efcbceb",
+      "corpus_idx": 325,
+      "LEX_rank": 2,
+      "EMB_rank": 3,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "01d4f6662d7044898a2650e895f3ae54",
+      "corpus_idx": 333,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "4cf326d91838475e923aaff768c847bf",
+      "corpus_idx": 336,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "e426b56e973b432da906b70ae500bd0b",
+      "corpus_idx": 346,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "14175d7629704b4f8d88a68aefcee961",
+      "corpus_idx": 351,
+      "LEX_rank": 104,
+      "EMB_rank": 1,
+      "HYBRID_rank": 4,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "9c3aa1b338394e1b93bf5f3e186a3070",
+      "corpus_idx": 354,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "68c23c95609c4d0e98ae0571af9a8953",
+      "corpus_idx": 367,
+      "LEX_rank": 3000,
+      "EMB_rank": 1,
+      "HYBRID_rank": 5,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a8a4e8d1ea334b1eb156aeacfa18c2ab",
+      "corpus_idx": 371,
+      "LEX_rank": 2,
+      "EMB_rank": 3,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "8118e56409cb49c4adcc8115017f130c",
+      "corpus_idx": 373,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "26721734ed1e4f4fbc4c352358537452",
+      "corpus_idx": 380,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "c163b650d8ae4fffba515a076ed851a0",
+      "corpus_idx": 381,
+      "LEX_rank": 1,
+      "EMB_rank": 7,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "a4da6c2a42de4192bbf1cbf23a77f032",
+      "corpus_idx": 393,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "540e83f9ed144cbca1b1dead86610b9e",
+      "corpus_idx": 401,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "caeff36c4d474be39580bce1eb85b932",
+      "corpus_idx": 408,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d2ce57dbe85045b0b9db5706508880cc",
+      "corpus_idx": 410,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "876ec3c86f1a430495b4b8713981d6f2",
+      "corpus_idx": 414,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "ea299fef1ae1491da27fe7a114f7d150",
+      "corpus_idx": 416,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "5165f47a5e5f4cfe95b3e052a86a2a40",
+      "corpus_idx": 418,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "3de3d4f3070c45a98d03120ec75b8276",
+      "corpus_idx": 422,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "5c4f4ba26d67402e82829ea37c457db8",
+      "corpus_idx": 425,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c006918276cd466aaa89b5826ee51245",
+      "corpus_idx": 426,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b62e1e46926c492a9f15a4521ecd112b",
+      "corpus_idx": 437,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "2416a3893b374073ba3b79a3d1b9cd0a",
+      "corpus_idx": 439,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "7e4c3eaf4b50403e93d3e541392adee5",
+      "corpus_idx": 445,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "1b1d5bd4077541b1a7dba1b37c55b356",
+      "corpus_idx": 447,
+      "LEX_rank": 7,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "be7b2523298f4549a56f14959991f459",
+      "corpus_idx": 453,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "d03075c62df04e16a77d439b092d4662",
+      "corpus_idx": 465,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "c404fb990af74e7cb8533f2eecf0e7ae",
+      "corpus_idx": 468,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "41244c2eb58346399079a09d35d7a57a",
+      "corpus_idx": 471,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "ce2e708a1e4547a0b409c9182e23afa2",
+      "corpus_idx": 472,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "93d2c0d92bc347c9bc24b5c0572d5f51",
+      "corpus_idx": 473,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "97f59e8051d247b185ed3ea5977e2381",
+      "corpus_idx": 478,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6e1146c87270446fa42091d793b24409",
+      "corpus_idx": 486,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "cc0dd13532b14fce9aa223faaf87ec50",
+      "corpus_idx": 491,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f95b01ff1a904793b32f31720bf45294",
+      "corpus_idx": 497,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "888d70b019c740c1a48417f4e7244899",
+      "corpus_idx": 501,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a89b5975f6674dd5848030a5b20e0446",
+      "corpus_idx": 505,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b14b195a360842e3a0fe0deb25ffe8ef",
+      "corpus_idx": 506,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "c4c07e4473a94e869bcfba972afe042d",
+      "corpus_idx": 530,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "50b98babba384afb92d0b26090df6a8a",
+      "corpus_idx": 534,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "021470b1183e421fb8e33685bb2e1159",
+      "corpus_idx": 538,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "cfc74daa0e424856943b6fb3bbfa58ad",
+      "corpus_idx": 544,
+      "LEX_rank": 59,
+      "EMB_rank": 1,
+      "HYBRID_rank": 6,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "25163217bb91470abaccd3e60bc551ee",
+      "corpus_idx": 549,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "55d7696b36bc40f080f4fcd11600f113",
+      "corpus_idx": 553,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "9abf82c839f742b4a04c4b7c2d6c1721",
+      "corpus_idx": 555,
+      "LEX_rank": 1385,
+      "EMB_rank": 1,
+      "HYBRID_rank": 12,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "ca653b7860154df489f5671344ded324",
+      "corpus_idx": 561,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d5cb9d958b484800941a519629a27e67",
+      "corpus_idx": 564,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "289ce6bd2fa64494a2a2844bb73cc814",
+      "corpus_idx": 576,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e293af91127e45d181bcdc3a5416fdb5",
+      "corpus_idx": 577,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "e9fb57da5bb2420d8763ef5cdfabb0ed",
+      "corpus_idx": 584,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "af7053747e0d48bdbe3a000d02ad3a88",
+      "corpus_idx": 586,
+      "LEX_rank": 189,
+      "EMB_rank": 1,
+      "HYBRID_rank": 4,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f38eb8e3e5984d1b94a56f86709b34e4",
+      "corpus_idx": 589,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c0cff22832a94c6fa01e5eda3f5cb655",
+      "corpus_idx": 598,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "43ffd19bcf9f42eba8039fb8c7fb7621",
+      "corpus_idx": 599,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6a5fdac4aa88410c955f4b1c5b9b2b30",
+      "corpus_idx": 604,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "049eb0c36dbf470ba3eb1199c7031a1f",
+      "corpus_idx": 605,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "47ff230a31fd40cb90459c46efa13088",
+      "corpus_idx": 611,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "80b20ee04263481b8dd91681699c364e",
+      "corpus_idx": 613,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8257e791dc3343619735002f8ccd6284",
+      "corpus_idx": 622,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "c51344fb501a4c16bfe4655b5e96f570",
+      "corpus_idx": 624,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ea8c013799de414782484644cb91cb7c",
+      "corpus_idx": 625,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "14ecddf8d6594db19e7353c62d8a0ef7",
+      "corpus_idx": 626,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a359b2da30a34fa79190dd6abdfca26e",
+      "corpus_idx": 654,
+      "LEX_rank": 3,
+      "EMB_rank": 2,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "24cc95c16c7b406c92ec38c73f75b2bb",
+      "corpus_idx": 655,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "074d1084e6e844cb839e326c26308680",
+      "corpus_idx": 676,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "e303c2460f4848f6b68022da9a98afef",
+      "corpus_idx": 681,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9f0ce2818e3a4d998f32106eadc4e1bf",
+      "corpus_idx": 683,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "b11a273e94b6439d89c5d4787dde18a6",
+      "corpus_idx": 691,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "47bd7ca4ba394a34a0caa9c4305bd7a3",
+      "corpus_idx": 696,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "856ba765f73a4b70b186746e1e5dfa01",
+      "corpus_idx": 705,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8efcffadf3144b32b3e5744dd24c61b3",
+      "corpus_idx": 711,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1234392c27ab4b3487cfb3a34c0a3122",
+      "corpus_idx": 712,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "80aa929d765a4c4494eaa193d6c3ae98",
+      "corpus_idx": 721,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "6bf4bfd78ddc486fa868587ad0a170e4",
+      "corpus_idx": 724,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "086e0fa0d49a4169a8abffe85fd3bd10",
+      "corpus_idx": 737,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "a09369556e1b42aa80cd36d614a497d1",
+      "corpus_idx": 742,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "7bb2919fe94a4c91b731dd1ad40771ec",
+      "corpus_idx": 746,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "33a0f841e725470889238f13c4f133e7",
+      "corpus_idx": 747,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8d20df2a92b2478c8b854e39dd5c4115",
+      "corpus_idx": 748,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "7f131e24558d425797757eae1c1ee7c6",
+      "corpus_idx": 751,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "f6652222d2ec42c3961bb682665f0686",
+      "corpus_idx": 755,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "52f3415aa0304bd39b34db6ecd941e80",
+      "corpus_idx": 763,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "030fcbaf495d4039b1dd9db7c74c9c0f",
+      "corpus_idx": 764,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "ecc900851c3c4f4d937ace9509907dc5",
+      "corpus_idx": 765,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "698248bc9e6e44c984a9fe2f98b183a9",
+      "corpus_idx": 783,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "5223907a99de4377be9512ce4b2aaa2b",
+      "corpus_idx": 787,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "e0f2732d959c4d4ebb9bf866c84544f5",
+      "corpus_idx": 794,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2b7305a24ace4bcebed17c5719f4135b",
+      "corpus_idx": 800,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f06149fd2e5f4ded915da30272f851ce",
+      "corpus_idx": 805,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "7365741aebde4686929353d99967cba9",
+      "corpus_idx": 807,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "d95aadccccce4b46b9ed8a478ba9b789",
+      "corpus_idx": 808,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "622b46270ee844c2aab4152fb61574ab",
+      "corpus_idx": 810,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "034f6d8c1bdf4c98a0c4b729ac715708",
+      "corpus_idx": 811,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "45058b97955b4220a6e3ab0c4d82fe10",
+      "corpus_idx": 812,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "8f2bf24669534347a340c283fe90dee2",
+      "corpus_idx": 865,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "81f47a23b4e4406884f7e5b5be8d923d",
+      "corpus_idx": 877,
+      "LEX_rank": 14,
+      "EMB_rank": 1,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "28294a34dac84c8ca1e3ef19c0ad86f3",
+      "corpus_idx": 879,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "f0f33890e2fb4febbe39faef039ccbac",
+      "corpus_idx": 881,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8dfb828f81da4b8a862c4b9bfabf4aa4",
+      "corpus_idx": 889,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "66414e71f652490cb538df6102ece726",
+      "corpus_idx": 893,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e68b7e043a6e40648ce4e079f03547c9",
+      "corpus_idx": 896,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ff167ea0d2af40ff81890f52dd691e5f",
+      "corpus_idx": 907,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "43f84fbc81ea43d2993eb94a6512ac4d",
+      "corpus_idx": 911,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f456833690164431bb302a0d051142fd",
+      "corpus_idx": 915,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "c6aae66ed4184f96a19c962cf0ebddc6",
+      "corpus_idx": 926,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "97d3958136954412a8bd70c67360758d",
+      "corpus_idx": 932,
+      "LEX_rank": 16,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7dc292e7c19a4146806546d655d782b8",
+      "corpus_idx": 952,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "a5a20636f27d4790a7a8030522cffe22",
+      "corpus_idx": 960,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "2e5fb8d6b24e4862b9ef39e00965cf55",
+      "corpus_idx": 964,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "9fecbbdcc5064ed78490e6c150ab6096",
+      "corpus_idx": 969,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a97f8e3176dc4ad098b0f1da4abc18d1",
+      "corpus_idx": 977,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "6c3d9d27c1e9414d91eefb2dd981c187",
+      "corpus_idx": 978,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6dc8e0cb4d304a52a4387ed64b89ff13",
+      "corpus_idx": 994,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f681c9d7e12842d6af6034b2a5f7b28e",
+      "corpus_idx": 996,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "25b836d8186c49b4b57078e6f11e970c",
+      "corpus_idx": 1002,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "874ef72a25864c3699794470b682aa3d",
+      "corpus_idx": 1020,
+      "LEX_rank": 26,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "dd9f21d4a7fd462db4a0c1bdeaf12a86",
+      "corpus_idx": 1022,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "94e071de7e9f4b9598fd5b0939a63395",
+      "corpus_idx": 1025,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "56a2c8f850f841308ce265ae090a4101",
+      "corpus_idx": 1032,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "dcc572a680404911abd729421f00088a",
+      "corpus_idx": 1033,
+      "LEX_rank": 4,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "2df22588a3b64baa8c85cd19ede02765",
+      "corpus_idx": 1038,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b85839247bf2465da188ee1fb6463780",
+      "corpus_idx": 1039,
+      "LEX_rank": 1,
+      "EMB_rank": 9,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "affbd8685e654ac8b0c427bfc9acfa7c",
+      "corpus_idx": 1042,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "b85947a847294765a2593f108e5ffa1c",
+      "corpus_idx": 1044,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 19
+    },
+    {
+      "key": "bd67bd8f382740639be8dcf183666193",
+      "corpus_idx": 1046,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "af15210e2314456185b4c0cbae76f240",
+      "corpus_idx": 1049,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "10520bfda19f4f01a03f22e383342ff3",
+      "corpus_idx": 1055,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "d87f9b9f21bf462a991857d4418252dd",
+      "corpus_idx": 1057,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "c13bcf88f8ca454c96041c690843320b",
+      "corpus_idx": 1073,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "68791c1a011c489295e0217b24bdcae7",
+      "corpus_idx": 1074,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "db642f5659f749c3894e089ed61ebbe5",
+      "corpus_idx": 1075,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 18
+    },
+    {
+      "key": "08ccb0377ecf4c69b05169233bb44f2b",
+      "corpus_idx": 1084,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "93f0ad32319640d7ba2446edbce05239",
+      "corpus_idx": 1086,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "827f6823a34146bb88d9a696902e6755",
+      "corpus_idx": 1090,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "0c22a795cb5342f59f72284635e40bdb",
+      "corpus_idx": 1094,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 19
+    },
+    {
+      "key": "0db4542d915a45a7a761f861ac14380a",
+      "corpus_idx": 1095,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "370e6219840e44bb8b3a0268274c3953",
+      "corpus_idx": 1097,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "e14d6cc712b64518917e2ea63fb5c184",
+      "corpus_idx": 1101,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "1c5625de95dc436791bd817a5310ac44",
+      "corpus_idx": 1103,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "7990272e8f0848e885bf237bc3dba3fd",
+      "corpus_idx": 1109,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "a9bc25cab35c45e6ab2e9ca469df8ba8",
+      "corpus_idx": 1117,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "5cf647892414435b96a7698b17394cdc",
+      "corpus_idx": 1121,
+      "LEX_rank": 5,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "05df4e90f210491280f76f2a4a46e0b8",
+      "corpus_idx": 1128,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "479c605f7dbe445a9700a4472889dba1",
+      "corpus_idx": 1129,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8696adbbe7e74faaa26e21b8c3a587b4",
+      "corpus_idx": 1144,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "65602f67e3a6464188cee4abd0ce64b3",
+      "corpus_idx": 1158,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "abc29edbe185447da1551484cf5da91b",
+      "corpus_idx": 1161,
+      "LEX_rank": 11,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "224fbc0fc2c44efdb98ae43742d60dfe",
+      "corpus_idx": 1163,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "81b6997db4944f72a8968b2c27fb2697",
+      "corpus_idx": 1168,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "b2a0591742e6488088c73b13d5aca9eb",
+      "corpus_idx": 1172,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "1cbadcace4c04bbcac43a12bdb5fa394",
+      "corpus_idx": 1173,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "038f5fc16fb24df5a3f63807960f1eb4",
+      "corpus_idx": 1175,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 19
+    },
+    {
+      "key": "57425e4016914daeafa05d1c32534f31",
+      "corpus_idx": 1176,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9590fa1a66614b36bf0fe1e0a8e5733e",
+      "corpus_idx": 1181,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "012f64603e0f41a3a4cf4d2ec73cb5cc",
+      "corpus_idx": 1183,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "eee21f65ec1747a8905c01f71716009b",
+      "corpus_idx": 1186,
+      "LEX_rank": 1,
+      "EMB_rank": 3,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "e00aa1a72ea8459ea25daa3ba60ebb0e",
+      "corpus_idx": 1188,
+      "LEX_rank": 16,
+      "EMB_rank": 1,
+      "HYBRID_rank": 4,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "4c621b0b25c444f4b8ed6f369eee1024",
+      "corpus_idx": 1193,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "c2dc2c349bd14d6b97e0c905ffc30e56",
+      "corpus_idx": 1194,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "4db14462c9d54705afab0f3c9811a214",
+      "corpus_idx": 1197,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "a52d6ca0fc5448daba59805b4de0c8a4",
+      "corpus_idx": 1209,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "56ff70d7fbcf4fe39b267a2d092cdabd",
+      "corpus_idx": 1212,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "bb81691adf184253aafc8613aa0ba032",
+      "corpus_idx": 1219,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "73a1eeae9cb94667ab55628a3bb4a771",
+      "corpus_idx": 1220,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ea057eac57e542c78ac70b07b0236ba2",
+      "corpus_idx": 1223,
+      "LEX_rank": 10,
+      "EMB_rank": 1,
+      "HYBRID_rank": 4,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "96343d6329784c418daeedbad5995111",
+      "corpus_idx": 1231,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "f43efa16858b45efad5fbbe1b353fab6",
+      "corpus_idx": 1235,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "5df366019df048b88f6f24d8f1b10a07",
+      "corpus_idx": 1242,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "9d6dc0d4fd63414f90f1c60d50a28630",
+      "corpus_idx": 1244,
+      "LEX_rank": 3,
+      "EMB_rank": 6,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "a32a1cb54cf84459afa03829f5efeefe",
+      "corpus_idx": 1253,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "386824cb86a34ea182ce61b369819ee1",
+      "corpus_idx": 1281,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "d387add648454b5db293a2e15bbc21c1",
+      "corpus_idx": 1287,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9bc32b4682f548d0a605af7400c550aa",
+      "corpus_idx": 1288,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "19962603a6384c3eb755f367ce20a08c",
+      "corpus_idx": 1295,
+      "LEX_rank": 295,
+      "EMB_rank": 1,
+      "HYBRID_rank": 14,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6a4bbc67f4ea48869d0188766c652028",
+      "corpus_idx": 1297,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c00379a4cb6b4478865dcb4658266f69",
+      "corpus_idx": 1302,
+      "LEX_rank": 45,
+      "EMB_rank": 21,
+      "HYBRID_rank": 16,
+      "EMB+RERANK_rank": 21
+    },
+    {
+      "key": "7f5abb989fd3496e8df819010cef47c7",
+      "corpus_idx": 1315,
+      "LEX_rank": 8,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "9100e73f230c41df8bff57fdac7b0f12",
+      "corpus_idx": 1321,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "ef06c2ad4d2d4535829c4b67f94cd51b",
+      "corpus_idx": 1322,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "ec07c5142ee949c4b902e51de60b161b",
+      "corpus_idx": 1323,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "0297507519844b6a87220a211242035d",
+      "corpus_idx": 1328,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "bf9d2cea0c0b46f28cce15e1547fd8d6",
+      "corpus_idx": 1335,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d4ca0a16f63e4d41b1a896b5b5ec51bb",
+      "corpus_idx": 1345,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f6c3601e14484bbeac463ba73e13be8e",
+      "corpus_idx": 1351,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c8530c84398047e9a539cf1f55813a16",
+      "corpus_idx": 1362,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "38830996e120445db1d8037ba9cef3d5",
+      "corpus_idx": 1370,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "901449ba370f40679905c47f048e0160",
+      "corpus_idx": 1371,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "c4598fba2c75462ba38761e0b01b510b",
+      "corpus_idx": 1379,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "3784937134fb46f5b9112df9cea00cd8",
+      "corpus_idx": 1383,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "94534309a75446f1806a3b1858544421",
+      "corpus_idx": 1406,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b82cc8c137de44efbb4ec509e61a5860",
+      "corpus_idx": 1407,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "7b93b24023ea40ba9cd2122576ba6bf9",
+      "corpus_idx": 1419,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d2b518cf0ed14204846fa14e879e92c3",
+      "corpus_idx": 1420,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "3697fd826a0849a2bc7a61f06c201c01",
+      "corpus_idx": 1421,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2e3ca40283b04b2aae4a1d51acf75bff",
+      "corpus_idx": 1425,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 17
+    },
+    {
+      "key": "106cdbaa63f6415d9b91ac5216a9603b",
+      "corpus_idx": 1436,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "471a2aeb4f334831b9c50d8e4a4423c8",
+      "corpus_idx": 1448,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "bf6be2beb726455aa4aeeaf89a16d413",
+      "corpus_idx": 1454,
+      "LEX_rank": 5,
+      "EMB_rank": 7,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "657ef74cfb7d4cd5a9ae6759c22b42b1",
+      "corpus_idx": 1456,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "a6d69b644ad54862aa431693c6c5dcd0",
+      "corpus_idx": 1468,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3b51ae0489f44ac6a228a0710697c700",
+      "corpus_idx": 1480,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "7162efc7100546d6972cf22124086e6f",
+      "corpus_idx": 1485,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "156008da8dbb49f59f82f7a63bdbec93",
+      "corpus_idx": 1487,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6f1ab52d11754cc994aa5177573bcc49",
+      "corpus_idx": 1488,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "77f4e654ab8a42f5ac3ab2fb7193d2f3",
+      "corpus_idx": 1498,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "ab03ad6f879e455a9586a2c524a22984",
+      "corpus_idx": 1499,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "d5ea1544d8734f7a961eaa292264aac3",
+      "corpus_idx": 1501,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "90b3e926d9964ffab51644fd41709a64",
+      "corpus_idx": 1504,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "2878ef7dc5c747bcba6365bf734ab2b3",
+      "corpus_idx": 1505,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "26134c274b5d444eb0a69a7da1623a46",
+      "corpus_idx": 1507,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1f8618ea24814a29a539efba59b950d5",
+      "corpus_idx": 1509,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 19
+    },
+    {
+      "key": "a4dd669783374edc979970eddf2c0f55",
+      "corpus_idx": 1513,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e6d7b2956e774dc19ab9dde1fc56bedf",
+      "corpus_idx": 1514,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "2f747126ad3e483d81f13e09e3aebcc2",
+      "corpus_idx": 1520,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3a3bd6335b5a48baa969920125e19055",
+      "corpus_idx": 1533,
+      "LEX_rank": 9,
+      "EMB_rank": 2,
+      "HYBRID_rank": 4,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "8140ed4e4fa7414c9bd9aaadcb2b79bc",
+      "corpus_idx": 1535,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2f5d6137eec646708dd5bcc09a2c47bd",
+      "corpus_idx": 1536,
+      "LEX_rank": 34,
+      "EMB_rank": 1,
+      "HYBRID_rank": 5,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "669da6f646b24b82a1038ff2b83e3e62",
+      "corpus_idx": 1539,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1bea9bed51a540078381f70c44ec1403",
+      "corpus_idx": 1543,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "77c2204d2114495095d12797cfb038fc",
+      "corpus_idx": 1544,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "36b2e92edcf44dcf88c4621b25601b8e",
+      "corpus_idx": 1545,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "166d1b07c1d74745b83e5e60d2204dc5",
+      "corpus_idx": 1550,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "8c25f87cc8254aaa86325ed96fa580ab",
+      "corpus_idx": 1553,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "12fc6ed4bf6b4afb81ac94c4e02eb87c",
+      "corpus_idx": 1557,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "2b46abfe57124d4dae34fe29f41c529c",
+      "corpus_idx": 1558,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d9ddf412cd0a4af18e48d69d81b68b19",
+      "corpus_idx": 1561,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "d8fb5da5a2d9455cb7b6bb7ae2998871",
+      "corpus_idx": 1562,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "228145168f774272b4a30022562211de",
+      "corpus_idx": 1569,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "5fa14114312942c992df5d246e17663a",
+      "corpus_idx": 1580,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "07dae291540a49a08de29a1bf8fdf4f8",
+      "corpus_idx": 1599,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f3f89917ec2e4152b05dd31b91b80357",
+      "corpus_idx": 1600,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "9561123c6c9046afaea707c7eec5ff2b",
+      "corpus_idx": 1618,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "88f05763261647f09a151aed1ee0a6ac",
+      "corpus_idx": 1620,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "c7c283bcd96e4a9d906f285ac0e71d8f",
+      "corpus_idx": 1623,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "abf6b5db75894226b599171c7a40127e",
+      "corpus_idx": 1632,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "a5095cf6e95c4cb6a9a50a0c141b78f8",
+      "corpus_idx": 1634,
+      "LEX_rank": 16,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "64144b544ed547ee97aab40224cd848b",
+      "corpus_idx": 1643,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "dc2fc545cb1346cd9470bb4f3ea06184",
+      "corpus_idx": 1652,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "9aa0bae8df4742d6ac9958eb8c6a0616",
+      "corpus_idx": 1666,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "29a3bfda80ef4400a4325c1fb71ce072",
+      "corpus_idx": 1669,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 18
+    },
+    {
+      "key": "838d0fbbb4f44ddaae66bf7cbd470bbe",
+      "corpus_idx": 1670,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "741ba5e7dd08485698228abdd04cf50c",
+      "corpus_idx": 1672,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9fcff316b88d48b1b06ba3db06b4c69f",
+      "corpus_idx": 1684,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f3c5d34f3bb44aae971e16c4bc5e53f2",
+      "corpus_idx": 1694,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7bbb5288b25248828296f7f160a1862a",
+      "corpus_idx": 1700,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "68937a5cedb6456cbbb3c20330de55eb",
+      "corpus_idx": 1703,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7e0b89fa5ce24b349fdee05018c225c5",
+      "corpus_idx": 1718,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "cbf57236ffb84000a268f57406a171fd",
+      "corpus_idx": 1720,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "684f198370da4a1f9d681a3c87c472bc",
+      "corpus_idx": 1721,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d9c5f7877761493cb6e4d42ba3b77fcb",
+      "corpus_idx": 1729,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "99c09ed654fa4a649c1b2846e3623187",
+      "corpus_idx": 1732,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f69c88e10ef84091a648ff774a533b6e",
+      "corpus_idx": 1737,
+      "LEX_rank": 1,
+      "EMB_rank": 4,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "89739402a03e41afb3bc5a61578f39c6",
+      "corpus_idx": 1743,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "3f06f8bc1ca44878b72a06fd1918c66a",
+      "corpus_idx": 1744,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e4d998c0843e41488df520db241c249d",
+      "corpus_idx": 1745,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "ed3a472ea57a40028ecd5ae92f0d6148",
+      "corpus_idx": 1747,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "14499bd41eb84d9f828ace5dc3010769",
+      "corpus_idx": 1756,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "f29144b8f7544968a0f074da911b689d",
+      "corpus_idx": 1760,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 18
+    },
+    {
+      "key": "d65f35912cdf4bff9cc933b3947d6ec3",
+      "corpus_idx": 1770,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "727701ee87864a5591f6866bed1d4e1a",
+      "corpus_idx": 1773,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "713412e7b57244a793ca95e3321f3614",
+      "corpus_idx": 1782,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "b8b44a5933aa4575819a93d05edbd8d3",
+      "corpus_idx": 1786,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "313d4154b9be45d09ec28abc6fcf1735",
+      "corpus_idx": 1788,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "df9c1bb3e1d245ea94daa3e20569d10e",
+      "corpus_idx": 1807,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6889b3687f414b2198cff31739da8be9",
+      "corpus_idx": 1817,
+      "LEX_rank": 1,
+      "EMB_rank": 3,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "c7ac9f4400ee4c08bb6709c60ed6daf0",
+      "corpus_idx": 1831,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "cd4889536e7342fc85ba54c5c193e0a0",
+      "corpus_idx": 1832,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f711513c9cb34e428930509d284595b6",
+      "corpus_idx": 1835,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "6e1ffc3060f04831a224b304b01a24b9",
+      "corpus_idx": 1837,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "593a28fe03f64109abeef5030fccbf9b",
+      "corpus_idx": 1844,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6a2fc623fa1245139ea6dec110f499ea",
+      "corpus_idx": 1876,
+      "LEX_rank": 12,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "318f2b43a52d452e9ff9efcabe1c0382",
+      "corpus_idx": 1879,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "822c6539ea844335a5524159b8f8e924",
+      "corpus_idx": 1881,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "7781ebecf9a84d89a4464ef2e5b01f7c",
+      "corpus_idx": 1886,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "9f898334b7ff4080a8dd05ef686ead20",
+      "corpus_idx": 1892,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "5e666a2062cd44c3a1e3421910cbcb0a",
+      "corpus_idx": 1893,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2131cb5afd1e4b19878686fb6ee6d1b3",
+      "corpus_idx": 1897,
+      "LEX_rank": 8,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "431264069e9a4a778b804117ff862ea0",
+      "corpus_idx": 1905,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "9e4f04dd2c8643e0977fe64f413fca69",
+      "corpus_idx": 1912,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "b11498520b8440e993481f465e58dbc1",
+      "corpus_idx": 1919,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "38e1f3a42993445d98daa570b95bdff3",
+      "corpus_idx": 1926,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e770a854be944e068e9405fc548be9c7",
+      "corpus_idx": 1941,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "47a37306d6ae499db121f14662a68bd3",
+      "corpus_idx": 1964,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "c3eac8f6f6114b36acf6499b194a694b",
+      "corpus_idx": 1965,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "47dfa5e750e5408e95e7f0eff94a165c",
+      "corpus_idx": 1973,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 17
+    },
+    {
+      "key": "c122681920c94183a0012185000ee7db",
+      "corpus_idx": 1978,
+      "LEX_rank": 1,
+      "EMB_rank": 3,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "e060593fa4be44b9b4be513d44fef375",
+      "corpus_idx": 1983,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b80ba0c58c9f4750bed3a510f140fc66",
+      "corpus_idx": 2002,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "35b2eb998da544dabdbdbc19303bfdd3",
+      "corpus_idx": 2004,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ae00e061bc1f4a15bcebc433cdffe07b",
+      "corpus_idx": 2008,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "88289dccbf9347a094d872075db20f54",
+      "corpus_idx": 2022,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ca24e2c5bd9741ab829f78128db14f66",
+      "corpus_idx": 2024,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8738b381589a40899ba21f38ada2b83d",
+      "corpus_idx": 2029,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "c48534b78c3f479a90e898aa7a3609c3",
+      "corpus_idx": 2042,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "fb9bb4d23c1a425896227a63696646ed",
+      "corpus_idx": 2057,
+      "LEX_rank": 1,
+      "EMB_rank": 72,
+      "HYBRID_rank": 13,
+      "EMB+RERANK_rank": 72
+    },
+    {
+      "key": "4b07366deb534b42a0f2c21815628881",
+      "corpus_idx": 2067,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d3410964eea34926ab8c2af7a9a0d50d",
+      "corpus_idx": 2077,
+      "LEX_rank": 16,
+      "EMB_rank": 1,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ea43990ebf7148f8ae0c72fac93d5c70",
+      "corpus_idx": 2083,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d783fa16501d4496bd6dd5f6d8b42897",
+      "corpus_idx": 2086,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "69406831e3d641c99818d956e4c2ab6d",
+      "corpus_idx": 2087,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "2162b2a0250946e7b025fd3432328b7c",
+      "corpus_idx": 2091,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6e986062eac84dc88fca130a51efceb7",
+      "corpus_idx": 2093,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "fd2b74dff8a04da09c2cb890f6066d5b",
+      "corpus_idx": 2098,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "fff6cdb77ac64a4e8b9ccff93eb9bd22",
+      "corpus_idx": 2099,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "deb6b89a6bd6474bb254080d806d8986",
+      "corpus_idx": 2110,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8754242ee5154978a0626f49e8ee3381",
+      "corpus_idx": 2114,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7aa13f9c96de4f35a4229df2d679ae5e",
+      "corpus_idx": 2115,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "d9e20017cf2646b9a7e041191e65bbcc",
+      "corpus_idx": 2118,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "14c88dd888954e038c714380474fe6ab",
+      "corpus_idx": 2121,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "dcee79eb61af4a88b965a6f70eb86990",
+      "corpus_idx": 2124,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "5989b886ab5640f6a4b3b59b3f689b44",
+      "corpus_idx": 2131,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "d283ac708c4f421e96623bd816206bc8",
+      "corpus_idx": 2133,
+      "LEX_rank": 6,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 18
+    },
+    {
+      "key": "c721d8ef9f414a0cad9779bc18e4cbb0",
+      "corpus_idx": 2138,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "11d34643bc06405cb53aff4542d4c2d1",
+      "corpus_idx": 2145,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "025ca823007e4b04b2521bf5599c1d63",
+      "corpus_idx": 2146,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 17
+    },
+    {
+      "key": "a23d38e56ae64987a243219a8a2c789a",
+      "corpus_idx": 2157,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "31427cc2989c45d5b5c7cd095b3e987f",
+      "corpus_idx": 2168,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "7384e857c2274149a2ef3555f4e8495b",
+      "corpus_idx": 2170,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6bdf8d462e1f4575a8dab2d47e538301",
+      "corpus_idx": 2181,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "707e646dc0d84cf682bd41fdff47ea5a",
+      "corpus_idx": 2191,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "38badf67eabb4ea890e58a71d21d1edc",
+      "corpus_idx": 2195,
+      "LEX_rank": 1,
+      "EMB_rank": 10,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "fc1fb38d83b64cd1b7b3487bbf4f93c2",
+      "corpus_idx": 2197,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "c0148428e89744f7b883159ed18afeca",
+      "corpus_idx": 2201,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a0ae356e08f6481b92134293a5710021",
+      "corpus_idx": 2210,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "a1e01a99fd7f434db59ddfa4f96c9b56",
+      "corpus_idx": 2213,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1060abde77c2434f9556d8ba64b011cf",
+      "corpus_idx": 2223,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "9666ce7aa58a4a0e8ecd575e477852f9",
+      "corpus_idx": 2229,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "e62d834cd4c142188749b87559422391",
+      "corpus_idx": 2236,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "20d5ec067b134ed9a6e51dc6bcda973f",
+      "corpus_idx": 2240,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "c7ab4d7211b54977884514e6040e8c45",
+      "corpus_idx": 2245,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "735df183d4644fb7bee7f667e8f9a27f",
+      "corpus_idx": 2254,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ca0f4328919e4258969a70e56cf25327",
+      "corpus_idx": 2259,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "dfd863cec02344b49ec1ff8f7243775c",
+      "corpus_idx": 2263,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "ee746d1e0b42490fbdefa0c6e99fbee7",
+      "corpus_idx": 2264,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "fa2b747a55de4f07ad03455881558a99",
+      "corpus_idx": 2268,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b65a75497e814638a8837a53458411b8",
+      "corpus_idx": 2271,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "dae4e38961b54718a6bd8f84481603be",
+      "corpus_idx": 2272,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a18bb480be49494faf4d31d84397fa5c",
+      "corpus_idx": 2275,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "5ebdd9858a554ea68e778b8876df4bd2",
+      "corpus_idx": 2284,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "81237a451dda461690a50d2ec9967ac7",
+      "corpus_idx": 2288,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e1d4017778fb451eb1df1390743d33dd",
+      "corpus_idx": 2302,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "e0efe87f82dc4e86aaa07c9c31f49c57",
+      "corpus_idx": 2304,
+      "LEX_rank": 1,
+      "EMB_rank": 5,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "052be6e852a143a4816c686b72d4e113",
+      "corpus_idx": 2312,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "20310c473674431aaa5e5259c833f3e0",
+      "corpus_idx": 2313,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "78625f308c0b4519bb7b381dffd40885",
+      "corpus_idx": 2316,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "86dbbf4942db48d3947097cc9ebdccbf",
+      "corpus_idx": 2317,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "e90473e72a1b4a4cb967719a0f87cc01",
+      "corpus_idx": 2333,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 17
+    },
+    {
+      "key": "3bab4fdd8f6f4a4a96530af253a921fe",
+      "corpus_idx": 2344,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6adf15f605824f2da7f07c90dd3b6b5f",
+      "corpus_idx": 2347,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "c6f0682ebc1b41b2a23e810dbe95af28",
+      "corpus_idx": 2364,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "4a3fc9a20894488b90d3e44b9299c8fa",
+      "corpus_idx": 2369,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "c3aa2ae460664d4c81cd9cb75429d9ad",
+      "corpus_idx": 2377,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3409b445f7d34b6c941e4004bb98ea7d",
+      "corpus_idx": 2388,
+      "LEX_rank": 9,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "0f38529903c94c709c28efcec0c132e6",
+      "corpus_idx": 2389,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "143be86da0064d9cb5053ef4c84bb4af",
+      "corpus_idx": 2406,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "687328440146418ca6d8adbab021e17f",
+      "corpus_idx": 2412,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "2f6a9efe96594a44a64e2c7eb1809a61",
+      "corpus_idx": 2417,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "0f213b707719453882421814edccf951",
+      "corpus_idx": 2418,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "22a806f5eee1489f8f36dfe660b8c5d0",
+      "corpus_idx": 2420,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "72f2c633446149aab928ffa653684942",
+      "corpus_idx": 2422,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c9754c456b2447aa94007f5616bd1e84",
+      "corpus_idx": 2432,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "397803a460e646f7bcee1275ed60cf6c",
+      "corpus_idx": 2437,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "01ebb0cd5486411aa64b6dc11ba376b7",
+      "corpus_idx": 2440,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "0257048bb2ef40e791c99f4a8b2ba613",
+      "corpus_idx": 2441,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "32f88c062f8a4dbdb25e27e95ff37e68",
+      "corpus_idx": 2450,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "d0e739c462554db7bc2338b801d2354c",
+      "corpus_idx": 2451,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a2043c65c759485bae2412091f245418",
+      "corpus_idx": 2457,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "53dc1b4c2dd24531a9c7f517e0d948b1",
+      "corpus_idx": 2463,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "a098087b2296488ca8ca0e8a8abe39d7",
+      "corpus_idx": 2464,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "3853f56fa9ef407f80400aa0046deedd",
+      "corpus_idx": 2465,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e36f34debcb14247abde30efda797442",
+      "corpus_idx": 2473,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2c45eaa2164347b4b3bf1c4cc02c5a94",
+      "corpus_idx": 2477,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "7c47ff56f0284fa4911458720741dfa3",
+      "corpus_idx": 2480,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8452ca30ea6345baa78e4994df61c0da",
+      "corpus_idx": 2481,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "91f34b0537634e099b2571776d65c301",
+      "corpus_idx": 2503,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "992c0f59de3a49c0ac759af87d6e4a61",
+      "corpus_idx": 2505,
+      "LEX_rank": 40,
+      "EMB_rank": 1,
+      "HYBRID_rank": 4,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "ae97040d1e9c411a9c9540d6420738a5",
+      "corpus_idx": 2515,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "e59e2e76767043f783ab6b64a5396cdf",
+      "corpus_idx": 2516,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "a031732e0cee4a4b80f43c6a7e4bbcda",
+      "corpus_idx": 2521,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "4e1623142d5247cdbdd10d98d9f3a381",
+      "corpus_idx": 2523,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "93df5ad8890d4b959c1e8214ad11605b",
+      "corpus_idx": 2535,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "567e99b14848407b95fe8271aac0c557",
+      "corpus_idx": 2543,
+      "LEX_rank": 6,
+      "EMB_rank": 1,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "4c5673caaa5841efaaf2286415f2c504",
+      "corpus_idx": 2549,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d8fb7f50f8c147859381946be04c2717",
+      "corpus_idx": 2554,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "40df7dfb684e4987bc517dd75dad3cb9",
+      "corpus_idx": 2569,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "26308c2d0c7a47b2824caa361ec6be19",
+      "corpus_idx": 2571,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "f0b5d8bbc9c24ad2830104565f565fbf",
+      "corpus_idx": 2574,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1b8a56086b934b19821bc400d0635b5d",
+      "corpus_idx": 2576,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "257016108e9f4e5b920f883b38f0fd7a",
+      "corpus_idx": 2577,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "213be71895a748418da5a12a7c6e50e1",
+      "corpus_idx": 2579,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "d65ed44634204d37872deffdc2ac99e4",
+      "corpus_idx": 2589,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "94ea1d42bc6b44cc8b14a9deb1b36db1",
+      "corpus_idx": 2594,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b7e38cd8b3c74f8d91103aeb383ca2de",
+      "corpus_idx": 2596,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "d160200a67ba4fbd8805e5b6a04f4d59",
+      "corpus_idx": 2600,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "e2ab0adf3729452db09005e7f4c3a0f5",
+      "corpus_idx": 2609,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "d9944cabbd094f989522346f4f57258c",
+      "corpus_idx": 2611,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "88b73749bb4440738deb6ecfb1352005",
+      "corpus_idx": 2617,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f772c7c228b045798cfdce35503647f3",
+      "corpus_idx": 2619,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f403f8130959480b84ea85391a2eddb7",
+      "corpus_idx": 2622,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c5451468bbc24167bdfef9677c0dc3f8",
+      "corpus_idx": 2629,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3d6cb5173c744986a8c6d7847171cbdf",
+      "corpus_idx": 2638,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "2dc22bb9cf244a048dfdd2d064b8f885",
+      "corpus_idx": 2641,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e4a53f63d7bb42d9a917a5c5963c8426",
+      "corpus_idx": 2642,
+      "LEX_rank": 9,
+      "EMB_rank": 1,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "373472a1d1a34a149d19da79efc7c7f9",
+      "corpus_idx": 2644,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c03a52c6540f4233ac7af8b7bc7d549b",
+      "corpus_idx": 2655,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "60122eb0d6e441fdab29c4f5a60b1323",
+      "corpus_idx": 2670,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "dfa98ac7a3d4477c849b0cf840d33958",
+      "corpus_idx": 2680,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "36ade8da1ce447909d07009ddf4b5dec",
+      "corpus_idx": 2683,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "113ce79815fd406bb5a4761be3695870",
+      "corpus_idx": 2685,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3f77ce1d639a4cfa86cab0297f1db6ab",
+      "corpus_idx": 2687,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "b044bd4c79194b8892b16cdc334bdc72",
+      "corpus_idx": 2688,
+      "LEX_rank": 8,
+      "EMB_rank": 14,
+      "HYBRID_rank": 7,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "73b5e8d2641e44c7965b9d2e22abcf26",
+      "corpus_idx": 2698,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "bcad514fd4b141c19d0c410de5159434",
+      "corpus_idx": 2699,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "6c9d7d6a9a3e4209a30122b77e789537",
+      "corpus_idx": 2700,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7a8aee8518dd4829a2f4e7f8466a5cd4",
+      "corpus_idx": 2705,
+      "LEX_rank": 4,
+      "EMB_rank": 12,
+      "HYBRID_rank": 6,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "f412a858c3bf4c20878e6d14ea826679",
+      "corpus_idx": 2706,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "e830a2237cf74e78959a99434dbe0635",
+      "corpus_idx": 2715,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "a96e753478b748eab6d01268f847d8e3",
+      "corpus_idx": 2721,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "76665a9c89d74deca98c5cc49f792168",
+      "corpus_idx": 2722,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7ed7520ae67b4456a93ef3389841cc63",
+      "corpus_idx": 2750,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "6b51343ae60549f1a47c9ff9f39dc01f",
+      "corpus_idx": 2754,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "2916153054c741a5bdf97ed8ba5c2736",
+      "corpus_idx": 2758,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "3b6a56b5dec84b5e991365687cf3ff2a",
+      "corpus_idx": 2759,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "83a7b96d0662476db92b3099c0a4af57",
+      "corpus_idx": 2767,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "ffbdc661185d453db44dd741f5b06d3d",
+      "corpus_idx": 2771,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "322b888452104786ba4488016cbb3a1a",
+      "corpus_idx": 2776,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "ec15bdec1a384b4ba40430ce3f99d41e",
+      "corpus_idx": 2778,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "6d37bdcef331461bad4c0b20c37dceef",
+      "corpus_idx": 2788,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ab6dd2d76cfd4300b503f2a2e1cc7dcd",
+      "corpus_idx": 2801,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "1621a890406444e583e4168194cdb768",
+      "corpus_idx": 2802,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f01a1b90bd9d4a8c88764aab6749eb57",
+      "corpus_idx": 2803,
+      "LEX_rank": 29,
+      "EMB_rank": 1,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "a25e509e8d8b4b28810adc1964e9427e",
+      "corpus_idx": 2815,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "09e2b8ddd2d849e09ba092fb70d192dd",
+      "corpus_idx": 2820,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "cf8534ab778740fa9d34d9ba69ef2203",
+      "corpus_idx": 2827,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d2fd585dcc5647038fc2f2540ac7d523",
+      "corpus_idx": 2855,
+      "LEX_rank": 3,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "9be4f8758e914e299fc0c784f57a601b",
+      "corpus_idx": 2857,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d4956f10979547fda24541658c618c74",
+      "corpus_idx": 2859,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "61dc74f320a84fcfa2f8b14d5420472a",
+      "corpus_idx": 2865,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9539e69f5bfb4e3fb4dc999ac6a4f30a",
+      "corpus_idx": 2873,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "7f521dd508b34db2ac72dd5366344c92",
+      "corpus_idx": 2874,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "a3e9a350fb3d4b12ab4d943f8c96db25",
+      "corpus_idx": 2877,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "c44f25acc3d044859fb937eb8b7f6235",
+      "corpus_idx": 2882,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "289c746bfef64efca5e51079c2eadb5e",
+      "corpus_idx": 2885,
+      "LEX_rank": 5,
+      "EMB_rank": 2,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "4d28255cdd0e4c67ad18f56ddb8b8de5",
+      "corpus_idx": 2886,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "248f542464c24b42ba5d0d7e10f735df",
+      "corpus_idx": 2893,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "53cea716ebf94e0580e760a1f6794c5b",
+      "corpus_idx": 2899,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "91155f44e56942b6baf44e7fb17fc17b",
+      "corpus_idx": 2905,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "67da8e0d032b4ed5a6b91fdd9d023751",
+      "corpus_idx": 2910,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "a34d910114ed44b1ac6454420380cedc",
+      "corpus_idx": 2915,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "3605ce8a17ad48319b13ec6c39939172",
+      "corpus_idx": 2916,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "c4b6fcd4437a483fa80a59032e61629a",
+      "corpus_idx": 2917,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f149396150a446149b9d20eaf2adf88a",
+      "corpus_idx": 2925,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "34d6fb53fcb642e88bfef99b2751e690",
+      "corpus_idx": 2927,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "86655c959e574d75abd8d184724d8447",
+      "corpus_idx": 2932,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a5cd273884854f39a8cba20e224539dd",
+      "corpus_idx": 2941,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b6243385691d436fb8241a4b70e3ba86",
+      "corpus_idx": 2945,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9d7697a8f56e498296a926fa28bf074a",
+      "corpus_idx": 2970,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "75c79f1b4f1643f88283eadca4782fee",
+      "corpus_idx": 2980,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "0c0ed4107a0f4b07a12a759aed0f72fc",
+      "corpus_idx": 2981,
+      "LEX_rank": 7,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "294fc533a18445e9b844b8f01312c459",
+      "corpus_idx": 2985,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b35b36e2ffd14717b654a1d73d35651d",
+      "corpus_idx": 2986,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "4a45493b045a4c4fb555c00368e0175f",
+      "corpus_idx": 2995,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "5ff362453155493ab7faf30f2bf1f862",
+      "corpus_idx": 3011,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "01adcf7a628a49e0b665de3a53336b0f",
+      "corpus_idx": 3014,
+      "LEX_rank": 1,
+      "EMB_rank": 3,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "44d437115d88460c8878905fdc123794",
+      "corpus_idx": 3033,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "15a5a712885647fd85e5d6de6fcafa77",
+      "corpus_idx": 3034,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "befc56f478ff41deb601d8cd0ecdfb66",
+      "corpus_idx": 3035,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2543aacea1ca4823bd000efd5347b058",
+      "corpus_idx": 3044,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 19
+    },
+    {
+      "key": "2fa4084a677245b586735df8d3114cef",
+      "corpus_idx": 3062,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7f4b790fb7a74b368eb559ff6d24b012",
+      "corpus_idx": 3065,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "347de84cd6cf42a4b847e925ebf11376",
+      "corpus_idx": 3076,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c5220cd22ef14753ae10bdcea79eb5c9",
+      "corpus_idx": 3082,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "e7f1d404a8aa408285a24cb2a4ee3522",
+      "corpus_idx": 3089,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "ee5d057c03e34564949c309e77344aaf",
+      "corpus_idx": 3100,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2bea693c4e424ac7a32f0a3afbf694ce",
+      "corpus_idx": 3101,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e14c5db8c3e64ab7ab61b7910675f8ce",
+      "corpus_idx": 3109,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "9b9e67f439454514ad02a51fbe99fe7d",
+      "corpus_idx": 3113,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "4a9237dd223d4597a3a82bf212053fd1",
+      "corpus_idx": 3132,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "44d9a51f5f44459b9eee53c63f158dc7",
+      "corpus_idx": 3133,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8df098ef09e14576916d6050b4174d57",
+      "corpus_idx": 3135,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "26a8683aae364dc0b15fe94fa9b5d268",
+      "corpus_idx": 3143,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "992a0389cbc641e09f9d56dee892417d",
+      "corpus_idx": 3153,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "fec1c48f8dba460d9fd02da1de3ad366",
+      "corpus_idx": 3168,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "f5cae72a27844cc9a8a1f50985dd77f5",
+      "corpus_idx": 3182,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "c012ae8b011d4300ac7dd7a86037bf47",
+      "corpus_idx": 3184,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c715d04b1a214611a3f2367422aab8bb",
+      "corpus_idx": 3198,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "723ffa8241a546f794c1d3e9865b648c",
+      "corpus_idx": 3203,
+      "LEX_rank": 7,
+      "EMB_rank": 27,
+      "HYBRID_rank": 6,
+      "EMB+RERANK_rank": 27
+    },
+    {
+      "key": "da09eccb84f74b4b977d6fff87a32775",
+      "corpus_idx": 3204,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b65f268d6dd5474fb19d2ad51b1db132",
+      "corpus_idx": 3210,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "28e6081f19bf49b5b28aa0efac24e7b7",
+      "corpus_idx": 3221,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "40bc4f7393a64a998090bd49d394b81e",
+      "corpus_idx": 3227,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "39de5b2689814f27ad852c3ad69de803",
+      "corpus_idx": 3258,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7c1653f5ca7c46a8a4f0033cfb98e44a",
+      "corpus_idx": 3260,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "b793a7dc8a944a6a9ed18288161c76e6",
+      "corpus_idx": 3262,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "4ea9a8ead3794adbb2cb230590e11564",
+      "corpus_idx": 3268,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "005e7f3f2eaa4d898fb280197dd0edf8",
+      "corpus_idx": 3269,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "37b68bd15419418e96c7b7acd218a93d",
+      "corpus_idx": 3276,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "cbc94a6b53be4d88b17369608acd3901",
+      "corpus_idx": 3279,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2e602d2cafdb4679a02ae160e46156de",
+      "corpus_idx": 3282,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f164323aa388405ebe7f0728136ecc20",
+      "corpus_idx": 3308,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "34f4cd0c5726434c9c5ac3e8f5304974",
+      "corpus_idx": 3309,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "15c36a065a5045e59afdae9f530e8c18",
+      "corpus_idx": 3311,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "7f4d4c26b36c40d197f6bfd7e2d79183",
+      "corpus_idx": 3323,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c2cf5936b23445919ee0ecccfb166345",
+      "corpus_idx": 3326,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "cd491ee6ee1e465fb8a46f40131bbe07",
+      "corpus_idx": 3333,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "9f889d22cfb8435d9bc4429d8e8b24b0",
+      "corpus_idx": 3349,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8cdd8bb985ff4fd9bc4aae1b98c4fada",
+      "corpus_idx": 3360,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "f4590b211bbe4c91ba5a6831255eac33",
+      "corpus_idx": 3372,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "4117562800534cd6a12815ff329989cd",
+      "corpus_idx": 3381,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "daa6bf85cc264ed1a700779d4dcb7e6c",
+      "corpus_idx": 3382,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6025201b850a497286cb60f6d531d2c7",
+      "corpus_idx": 3383,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "3e0f2a35bc4e491cb0b5ffbb03707842",
+      "corpus_idx": 3393,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3ac4ffea452241ceaa662d5ecd0da87c",
+      "corpus_idx": 3395,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "4c445ca0328a49148dd39672ab3d24e4",
+      "corpus_idx": 3396,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ee6c5724001c427581b6078df6821684",
+      "corpus_idx": 3405,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f4fb629ae709401199f64965b6caad6a",
+      "corpus_idx": 3424,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 17
+    },
+    {
+      "key": "b6f692d5d6754d9b8802264fec620860",
+      "corpus_idx": 3425,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "0ee12b6d11e14936ae35f05d1ab9ca71",
+      "corpus_idx": 3428,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "f4da3959f6a74c3fa392227d272890b4",
+      "corpus_idx": 3431,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f269f0b1414f45fd88fde762de504c35",
+      "corpus_idx": 3434,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "c735ff0a1e024e6188dd5564fbfb77f3",
+      "corpus_idx": 3441,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "8392d2d575014f2fad9517dab4a0d026",
+      "corpus_idx": 3442,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "fdd5a6f408294b349ee6bb68400f9575",
+      "corpus_idx": 3443,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "31938fb1121d46eda16d7e1cb5278a75",
+      "corpus_idx": 3450,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c61714b939004fc4a76f1fc38caf087d",
+      "corpus_idx": 3455,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "5a8f54dda0a0403ab3c343d2ef3396a4",
+      "corpus_idx": 3456,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "d2cb8d28d15d426980e265efda610382",
+      "corpus_idx": 3473,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "0ea4bee80b514c0fbafc34f336bc4ea6",
+      "corpus_idx": 3483,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "e3a829180b424c38a34c69764e2bfe0c",
+      "corpus_idx": 3484,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "32a776a9e2a143e4a47009653dddffd0",
+      "corpus_idx": 3489,
+      "LEX_rank": 371,
+      "EMB_rank": 1,
+      "HYBRID_rank": 4,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "dccea81fb5c24b299619f63f2b6b3c57",
+      "corpus_idx": 3492,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "ede5b3908aa3452ca80d8a902564dfed",
+      "corpus_idx": 3494,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7d119cc5dd89424a9b0621849f1ffda5",
+      "corpus_idx": 3515,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "04eb49b099ba4f27a8033ce5f5a419a6",
+      "corpus_idx": 3519,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "9830146c68074086982cf1714395561d",
+      "corpus_idx": 3527,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7ae9d022684943908cd20ed98e1ae992",
+      "corpus_idx": 3529,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "57bca710869e4550ada1677a79210b5d",
+      "corpus_idx": 3532,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1bb8587e9e774146bb145188d8c07704",
+      "corpus_idx": 3539,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f96b915aed9749a7b78a0dcc1144d60d",
+      "corpus_idx": 3542,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3a544d9b52874e52a9c77b629bcf2f36",
+      "corpus_idx": 3545,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "3960363590fd4146b73b90fc5ca0dd63",
+      "corpus_idx": 3555,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "b8bfd18a9d7b44d690d3279b76fd1790",
+      "corpus_idx": 3558,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "eb9dfa1f84ac4ac3bd720c733698647d",
+      "corpus_idx": 3567,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "de76a3d9842d49bf970435c068c6e985",
+      "corpus_idx": 3571,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "84a034a1ac5c430892721bf2fea00fc8",
+      "corpus_idx": 3576,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "cf48cb3c77534511aad60080980b04eb",
+      "corpus_idx": 3583,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "85c4c1ba29484288b768fed269ad1008",
+      "corpus_idx": 3588,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "f95df7749d4c4b0eb480236628bc76b5",
+      "corpus_idx": 3601,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "b9b9b636ad344980aac41024ac7c7427",
+      "corpus_idx": 3604,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "6792eec94c1349b5839e0dd4e04e090a",
+      "corpus_idx": 3608,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "c30e3631dbf94155b09cf8d3d6f654d4",
+      "corpus_idx": 3614,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e7d7b0f79c7048859cc1371c8727045f",
+      "corpus_idx": 3615,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "67e925166bb34c8c8d1ab99db7852957",
+      "corpus_idx": 3616,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3d43a0e6f6994be09a41e43410ebb312",
+      "corpus_idx": 3617,
+      "LEX_rank": 3,
+      "EMB_rank": 2,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 17
+    },
+    {
+      "key": "83596c0b9ae849d2898e9f52dfec8e3d",
+      "corpus_idx": 3631,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "0b575207486c4d7599dec1b392061602",
+      "corpus_idx": 3641,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "039c9f8c66734b00a0de048425f641ef",
+      "corpus_idx": 3646,
+      "LEX_rank": 10,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "dbeada9451a4455f8372631bb04c05aa",
+      "corpus_idx": 3647,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "01300d82815b44b4812583382879bace",
+      "corpus_idx": 3649,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "44fa926f05a74102b478eefcf7dc7b26",
+      "corpus_idx": 3650,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "59ad91530d7144518c8dcf5c81cec830",
+      "corpus_idx": 3653,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "17d30186f2824a09a2ff0a64d8f2f359",
+      "corpus_idx": 3655,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d40558ecb6fc4ac79d2cb4b93acff552",
+      "corpus_idx": 3667,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "bc873d3158ff4f15851524e7bf9eed47",
+      "corpus_idx": 3669,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "852ef47bb27d4096b25b3134e86cc1da",
+      "corpus_idx": 3670,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "10d7fe05b9984a6e836d088b0580c79e",
+      "corpus_idx": 3679,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e6442f1b1abe4b92b7c6e1d065e6173c",
+      "corpus_idx": 3684,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "afa4c51a8f19446386894f13a780d643",
+      "corpus_idx": 3685,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9974cd042b52447a8acf62578924b4f7",
+      "corpus_idx": 3689,
+      "LEX_rank": 32,
+      "EMB_rank": 48,
+      "HYBRID_rank": 19,
+      "EMB+RERANK_rank": 48
+    },
+    {
+      "key": "cd7384e1b529417e9b431e925f45b1c6",
+      "corpus_idx": 3692,
+      "LEX_rank": 2,
+      "EMB_rank": 30,
+      "HYBRID_rank": 11,
+      "EMB+RERANK_rank": 30
+    },
+    {
+      "key": "3981df4cb89b4f78a9324a324706f9db",
+      "corpus_idx": 3707,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b8c537b8048e4b939f5f964b813e1c99",
+      "corpus_idx": 3710,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "5ba8413722444caa809040a350d8d731",
+      "corpus_idx": 3716,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "68e8931ec7f4493f843c552d64ce5048",
+      "corpus_idx": 3724,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "96e61b855f6b495daf159ad6dd885497",
+      "corpus_idx": 3727,
+      "LEX_rank": 18,
+      "EMB_rank": 2,
+      "HYBRID_rank": 5,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "89ec09f481b845359068c424dd44183a",
+      "corpus_idx": 3728,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "3212fb25fd414c54a6cefc420e362527",
+      "corpus_idx": 3731,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a023d80b5f534afb91b1fd7a2d2e7587",
+      "corpus_idx": 3732,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c3df91026d3c429d8b7225789d08eeb6",
+      "corpus_idx": 3740,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "06a3505bf8a847e1bbb5e1d5ab86302f",
+      "corpus_idx": 3749,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d74273477b244133869c902e973b0e20",
+      "corpus_idx": 3751,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "80beb6e119574f32a08daec74dc7435d",
+      "corpus_idx": 3754,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "29c34ba122f64d3e8cfe1762490b1d07",
+      "corpus_idx": 3755,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "4705fa49a08b49bc922219bdce742078",
+      "corpus_idx": 3759,
+      "LEX_rank": 5,
+      "EMB_rank": 3,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "13159e8feffa4cb69c89cf161fc9c0d1",
+      "corpus_idx": 3767,
+      "LEX_rank": 9,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "2ec36352cf4a4fdc904b67efc53b27e9",
+      "corpus_idx": 3771,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "9deec2645a2840678486c47d67e72e3e",
+      "corpus_idx": 3773,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8cbd06cdca9a48b699f28c170bb2e4c3",
+      "corpus_idx": 3781,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "67c7e2fce28f422d8c01ff4f297cb494",
+      "corpus_idx": 3782,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "078fb69ae2634cf68f1ff12cbaeeac4b",
+      "corpus_idx": 3783,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f9a5f781f1854461aba722cd86049002",
+      "corpus_idx": 3784,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "824fc9a29e2f4906929e0dc7a16ce848",
+      "corpus_idx": 3789,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "90869400bf0b49269cfe694304b07c6a",
+      "corpus_idx": 3801,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "388460cde72b4703bd5d80b2266258c7",
+      "corpus_idx": 3809,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7982217d650d48b7bc4e63a64eccb50f",
+      "corpus_idx": 3820,
+      "LEX_rank": 510,
+      "EMB_rank": 1,
+      "HYBRID_rank": 7,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "67584f497dfc45b5a7b7b3e067548db7",
+      "corpus_idx": 3824,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "b2157ebbc9be4e14b37f9b890d4959d5",
+      "corpus_idx": 3826,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "6a7f8aa289654803919c6e4f968b154d",
+      "corpus_idx": 3833,
+      "LEX_rank": 7,
+      "EMB_rank": 2,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 18
+    },
+    {
+      "key": "9764dad007d947d3b57f0efe22b77d00",
+      "corpus_idx": 3836,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8ccfd28167dd4e748b41a2403a339961",
+      "corpus_idx": 3837,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e9ad6f3f84134ae696b937b1a542028a",
+      "corpus_idx": 3838,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "b0aa1ad0a1a44f7583c20f4d8a04ff5e",
+      "corpus_idx": 3856,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "ad48308ff2054d93b072dffd374342f6",
+      "corpus_idx": 3857,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "aa32de16d52d456eb1a7b7f5157964af",
+      "corpus_idx": 3864,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a03dfcc730404e148259b42dec31a77b",
+      "corpus_idx": 3883,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "293e686e1c764d0b9d34e70f0f0e2da6",
+      "corpus_idx": 3893,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "88d7529cce6d4076805fc3b092caed69",
+      "corpus_idx": 3895,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "7b07ab32a80e40019b5aac75ae01dc46",
+      "corpus_idx": 3905,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "ab8b2b98bbd34322be503f80453ced72",
+      "corpus_idx": 3906,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8e0da89869214a2e8af22bb3b9d7e5d4",
+      "corpus_idx": 3907,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "5b91acf231a14dd3b57d85a79656c0fd",
+      "corpus_idx": 3909,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d22b88d6aa0e42168c8a486ac699b8c7",
+      "corpus_idx": 3914,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d408cea2c6f44128a165386d9a19adb5",
+      "corpus_idx": 3917,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7ff5e999dc17495691ec4d891aa25154",
+      "corpus_idx": 3918,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "2535f5b1dd6b48849a8aa14cd39a1686",
+      "corpus_idx": 3919,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "e2f68f73bc2b496796898e3bfbf83f41",
+      "corpus_idx": 3921,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "464bdb6d99ee4ff3b4c068e5b1874093",
+      "corpus_idx": 3926,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "4333a6e04090458b9212a3fc3211c35b",
+      "corpus_idx": 3929,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "5989d0e72e73472f829e219ab1313f9f",
+      "corpus_idx": 3939,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7f2defa90d78476f8788a5bf86636507",
+      "corpus_idx": 3942,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "26028b0fbc9048478ce877c51785ca96",
+      "corpus_idx": 3944,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "2750641021aa421eab7e92cbed97e7df",
+      "corpus_idx": 3949,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "fa39cb820cf3496780e140762fa203b0",
+      "corpus_idx": 3954,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8e2d8ac210a44c2d8b5d2df27727375c",
+      "corpus_idx": 3955,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "ef55057f93cb438091c56221bef52a09",
+      "corpus_idx": 3966,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "422fb3bf6ea94dfa9475a34feaf3496b",
+      "corpus_idx": 3973,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "ad7d35fdbb3c43e8b4da27eb856e77d3",
+      "corpus_idx": 3975,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "c55561d377744962a1ebd4a0902c1b14",
+      "corpus_idx": 3979,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "129b266f4faf48c3989d4b05eed2659b",
+      "corpus_idx": 3992,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "da16fb6e1a8a4c6898598906dcba1474",
+      "corpus_idx": 4002,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a7fa0cef1ccb4bf1ac4cf642f5078df1",
+      "corpus_idx": 4003,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "9ebfe8ab0e4147588f29af3bd28976ab",
+      "corpus_idx": 4015,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "839991921990493b887532ccc2acf176",
+      "corpus_idx": 4017,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1a72aa60baac4883990bfded50745c7f",
+      "corpus_idx": 4025,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9c06b4c62485499fb53761f498384f9d",
+      "corpus_idx": 4028,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3db4e6bba47145cc9715c522233cdf2a",
+      "corpus_idx": 4030,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "4ef06ed7daf84316a81fdf28afb533a2",
+      "corpus_idx": 4046,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7f36d8dcaca64b959b496f396a206fd7",
+      "corpus_idx": 4048,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8364cc5ef985435c8848a281f5da329d",
+      "corpus_idx": 4050,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1f7960f44d224db4a97cdb171369193a",
+      "corpus_idx": 4054,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "74136b2b7a50407ca2f1bde3d6d856b9",
+      "corpus_idx": 4060,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "94c2033b9c504376810740602f8694a8",
+      "corpus_idx": 4063,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 19
+    },
+    {
+      "key": "e21956d2af1e4b678ae0a9f397c91555",
+      "corpus_idx": 4066,
+      "LEX_rank": 64,
+      "EMB_rank": 1,
+      "HYBRID_rank": 5,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "e27aeda40b2a477fae921f28805db880",
+      "corpus_idx": 4075,
+      "LEX_rank": 1151,
+      "EMB_rank": 1,
+      "HYBRID_rank": 25,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "5e757f129cf943f6907de9f95f6e83ba",
+      "corpus_idx": 4081,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "60b270cd9c404042a62a5ecf5584293b",
+      "corpus_idx": 4085,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "28441bb9c75e4718bc0697cf821d3764",
+      "corpus_idx": 4086,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "f7b0276b6b234eee807471422857549d",
+      "corpus_idx": 4088,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b190ebc430a7455b8860cb1792c31c20",
+      "corpus_idx": 4092,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "fee218af1d1d4807ae1b1a13dc3190b3",
+      "corpus_idx": 4096,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "6f0fce95a56049f583fb8eb83757bc54",
+      "corpus_idx": 4099,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "b3eb72a3a423434ca93de7d7656a40c0",
+      "corpus_idx": 4104,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "01e582e5de71493f93d63cfea655d024",
+      "corpus_idx": 4108,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "393cf2c4503549b2b659b62801107c61",
+      "corpus_idx": 4112,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "89d7b51f2e0a4bba9b19a7a0903cb5aa",
+      "corpus_idx": 4121,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "818f75deb1d445a2aa7af89a227f8f01",
+      "corpus_idx": 4137,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "bd53f4c6311649b18bed2facef374af2",
+      "corpus_idx": 4139,
+      "LEX_rank": 4,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "1654268e80c645879566032a948e21c5",
+      "corpus_idx": 4140,
+      "LEX_rank": 7,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "fd3586bb7f7542fe88e2c22960b60ccb",
+      "corpus_idx": 4149,
+      "LEX_rank": 30,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "4fe48e7775e94f35bda597c475d5b71f",
+      "corpus_idx": 4151,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "3ebf81fae491453f8a7d90f0a0d03a92",
+      "corpus_idx": 4153,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "ed7d63365a6c429f90eda3f8459019f3",
+      "corpus_idx": 4160,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "dfaf39ddf1bb4d858a6f5080ca103c22",
+      "corpus_idx": 4162,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "c131426c78ea4fee9777bb630b40685a",
+      "corpus_idx": 4174,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "383f9a3d9b294257ae9ccaba1e6cb657",
+      "corpus_idx": 4180,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "99f4bdd1867b4e4fb9c3fbe2f904e4cf",
+      "corpus_idx": 4181,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f5b016096859413a9644dc52d27064dc",
+      "corpus_idx": 4182,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f5d1cc3c5b26442d925d85dd6f0bf627",
+      "corpus_idx": 4184,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "5baf0ab3fc2e45a6af23265dc2ce13fc",
+      "corpus_idx": 4187,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "3db187fd317b4804843de140088a8b37",
+      "corpus_idx": 4189,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1835ca4a7d3f45a0a6f0e796984d2800",
+      "corpus_idx": 4190,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "1c0ec64fcb484dad84a0ac9d3555ecff",
+      "corpus_idx": 4205,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "449dfe7bf7a94ab68166f19b2f714051",
+      "corpus_idx": 4211,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "f141873b8af34648bcf8ea517e82e7e3",
+      "corpus_idx": 4215,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "71e1dfd2e3034f629ae52eff28906c7f",
+      "corpus_idx": 4220,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "a119d38ccc1347af847f602949c022a0",
+      "corpus_idx": 4221,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "2ce849e3ac6c46e0a2aeffe3c2ccd9a8",
+      "corpus_idx": 4231,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "030da1a6ed3849d79e3c0a5ba3806883",
+      "corpus_idx": 4233,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "db6dd490369a4201b6e9935c4b370e64",
+      "corpus_idx": 4235,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "31e5fe80147d4dcbb99d1a62fa74f617",
+      "corpus_idx": 4244,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8432e2a92be54811aa688b08a5eb9ad8",
+      "corpus_idx": 4260,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "2add159ce30d4fc48aeb9847a21f2e54",
+      "corpus_idx": 4262,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "3f1b98bc6ad140af9a2df5ce925fbb01",
+      "corpus_idx": 4267,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "89e98950552b4202b578d546b8a2b32f",
+      "corpus_idx": 4274,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a44d9c1b22944704aece9d51feb77ae3",
+      "corpus_idx": 4279,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "57d4917754664232a562b73bd0cdb1a4",
+      "corpus_idx": 4280,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f37486d1647b488dbca8c79f46b1b60c",
+      "corpus_idx": 4283,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6f1044bbf8ce4775a760a36eca15796f",
+      "corpus_idx": 4288,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "518225ab484448f581f652779230bc56",
+      "corpus_idx": 4290,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "83b454f82fb44921af969556e71b9b42",
+      "corpus_idx": 4299,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "0613ef9e20214298ad48deadbab645e2",
+      "corpus_idx": 4306,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "d3002768df8848259d2634f641dff86e",
+      "corpus_idx": 4315,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "a3ecdd742c064c849c24d4dc2c9b431d",
+      "corpus_idx": 4320,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "a0dcc80c31cf4bbe9fdee13f06bf00ee",
+      "corpus_idx": 4337,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b5e984a3a8ec4fcfbaac51ab500fd5bb",
+      "corpus_idx": 4355,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2b877983027a48f38d90895b135c9d73",
+      "corpus_idx": 4359,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a6dd8bbdc82040e6a1d735a55f3d99f0",
+      "corpus_idx": 4368,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "d9c8abca37064f1794ad7a6c0aeeb3ae",
+      "corpus_idx": 4369,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "beab3a73f073418ab1c713dc534b0500",
+      "corpus_idx": 4370,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f0d83cf6ea1342599b67a49f5de46b2d",
+      "corpus_idx": 4376,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f5565e942d1446e88b74cc23554deb7c",
+      "corpus_idx": 4377,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2247d644a6ec48b59fb18230ff03a42a",
+      "corpus_idx": 4378,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "14e9e3857deb43ebb952129f5ce1cd77",
+      "corpus_idx": 4397,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "7c677670edd742f3a5cad337ced5bfdf",
+      "corpus_idx": 4399,
+      "LEX_rank": 1,
+      "EMB_rank": 14,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "66a836eb15274c87a5f0bff38d08ed64",
+      "corpus_idx": 4401,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a3873cc62cc647348b56dc569de818b7",
+      "corpus_idx": 4404,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "62bcd252fe1642daaab2adf02cc76a9f",
+      "corpus_idx": 4428,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "1cb348333671476aa5c6ca0fbf1be15e",
+      "corpus_idx": 4431,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "d1c07c42d65345c1a6d67bb6263943d3",
+      "corpus_idx": 4436,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f476265010a1498db3ee78d101f7eafc",
+      "corpus_idx": 4438,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "96d5148da5ba49219c82ba372eba3417",
+      "corpus_idx": 4450,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "168307652c0245f7916d4d70d1ba2519",
+      "corpus_idx": 4457,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "7856694e9026445d816d8c82df88c83c",
+      "corpus_idx": 4463,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "0410c34ac22b4cb7b91e89d0b66d7860",
+      "corpus_idx": 4467,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ecaff056a51e4123826ca0e0d33f8d38",
+      "corpus_idx": 4476,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d2151440a7cc41aa999d5ca7f78dc015",
+      "corpus_idx": 4478,
+      "LEX_rank": 1246,
+      "EMB_rank": 1,
+      "HYBRID_rank": 24,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "5386b9e9579b4783aca436e3ced58618",
+      "corpus_idx": 4480,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "a8def7af0c424ecbae128f58267a98b8",
+      "corpus_idx": 4502,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d26c2c5fd8664ec187f51e3700999d21",
+      "corpus_idx": 4507,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8dcc1cea261d454fa2d7336d6aa8ec02",
+      "corpus_idx": 4508,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "48f99cd5e8454f3880b77a0e0bffaf8f",
+      "corpus_idx": 4509,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "cc25d12e95b94efebfafd54abd1375c6",
+      "corpus_idx": 4513,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8c1f9b0bac8148d78b5d9f573399070c",
+      "corpus_idx": 4525,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "6c06dcd422fa49499095f5f213809b2b",
+      "corpus_idx": 4526,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "3cbcc2e420f84ab185a249d386264170",
+      "corpus_idx": 4528,
+      "LEX_rank": 8,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "78b512a5d9e943508a6e53dd6bcfc592",
+      "corpus_idx": 4529,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "1a68d5dc4a024701ba0fad139007474b",
+      "corpus_idx": 4534,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "81bbab430cb941d88addea2a9fcfef87",
+      "corpus_idx": 4535,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "ef04059c77724cb8998004427dd501b2",
+      "corpus_idx": 4549,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6d30c9f8594f4f95a22189d31b5d9096",
+      "corpus_idx": 4554,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d61695f143bb4d548f3779eb63783ac7",
+      "corpus_idx": 4558,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "94901a2cbaa44e698d1ba2f40ef75f59",
+      "corpus_idx": 4562,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2f94165809ed4b86891008326b2f1af6",
+      "corpus_idx": 4563,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "bea68dc601d14dc79e31afb272286757",
+      "corpus_idx": 4564,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "45c7a36e64924888990064c2e7af3d75",
+      "corpus_idx": 4575,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "564e577e03c94177903add1ccdc62eed",
+      "corpus_idx": 4577,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f3504c06ce0441aba5a6e408f9610019",
+      "corpus_idx": 4588,
+      "LEX_rank": 7,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "1f0a2887751644e0bced18ccd2609c14",
+      "corpus_idx": 4601,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9b1cd91f953048ffbc59763769a761f6",
+      "corpus_idx": 4602,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 19
+    },
+    {
+      "key": "2509ecb4742b45f2b6a37eefbd5236ef",
+      "corpus_idx": 4608,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a1012c11bf4b4c97941d082aa2d7ba34",
+      "corpus_idx": 4652,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "54c9c9a4277d4a04b2ea0d1553a3e0b2",
+      "corpus_idx": 4653,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "6558f1ebc788435eb37cd0f4942d9d26",
+      "corpus_idx": 4655,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "225a62cb016d4a158cf51fce4ac3aee7",
+      "corpus_idx": 4656,
+      "LEX_rank": 38,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "30622e2b91a54ddfa2b5cb0af994c44b",
+      "corpus_idx": 4677,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3b0a068251f2456caf2617c0b911a45b",
+      "corpus_idx": 4679,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "2232e3ccf63e40f88890afa73da22203",
+      "corpus_idx": 4683,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "5eb21752f4724fe88e407800062e9965",
+      "corpus_idx": 4684,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "b890e57384604d81a64c43937928845c",
+      "corpus_idx": 4691,
+      "LEX_rank": 1,
+      "EMB_rank": 5,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "4cff1f8524a747acb9f3396f7d535f2a",
+      "corpus_idx": 4695,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "bf8232c3df934b5892a51a4f96493495",
+      "corpus_idx": 4705,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6efe74fa7fb1499ab877ef615ec5c4c6",
+      "corpus_idx": 4707,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "ee4b9c5394c941d3930186fcfd24a980",
+      "corpus_idx": 4708,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "c5a141dc110643efa371e384e536bc93",
+      "corpus_idx": 4724,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "0320215ba86b49d58fe04c00cd73536d",
+      "corpus_idx": 4731,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "43d09cd3994b4a9798baa63be1ff0ffe",
+      "corpus_idx": 4745,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "16a1b9faf4144754aeb9c8f3b1f7744b",
+      "corpus_idx": 4750,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "86d90e7cc2c44b9283cd48def0ec993d",
+      "corpus_idx": 4767,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7babf689ed474029b2c6c2141a0c4139",
+      "corpus_idx": 4769,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "654abebe74e54157a030ea47f693a6d2",
+      "corpus_idx": 4770,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 19
+    },
+    {
+      "key": "629f8ca0cb274445b19ec1934e92986c",
+      "corpus_idx": 4773,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "77b839ae92ea47b0b34eca3b9727e51b",
+      "corpus_idx": 4776,
+      "LEX_rank": 304,
+      "EMB_rank": 14,
+      "HYBRID_rank": 18,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "da14910aac75461c9b0894d5b4560082",
+      "corpus_idx": 4783,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "76945c57985448d989257dac0680c44f",
+      "corpus_idx": 4802,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "bcb2fd9c276e406c99a6fa0066364e71",
+      "corpus_idx": 4806,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "3303d95c1760494cb88a084c0275949e",
+      "corpus_idx": 4810,
+      "LEX_rank": 5,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a0be83196e2a42bf868b7766c22c23f6",
+      "corpus_idx": 4811,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "66e6c73fdddc4722b26d8c2851866a75",
+      "corpus_idx": 4818,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "74c205974b67449ea69cac585efb163e",
+      "corpus_idx": 4819,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "996c9c2436ec49588010a445641536f2",
+      "corpus_idx": 4831,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "94150f8bef2d403598e75cd36a95ed05",
+      "corpus_idx": 4834,
+      "LEX_rank": 46,
+      "EMB_rank": 1,
+      "HYBRID_rank": 5,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "51bd66defe944daab67bea8385fd1921",
+      "corpus_idx": 4842,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "cef4434a0e3c43e3ab7c3d3309d55db2",
+      "corpus_idx": 4851,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "60af2e3362e9464281e4c47f5b674deb",
+      "corpus_idx": 4855,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "25486c9d87a84b68afe8d32ef2b6b228",
+      "corpus_idx": 4857,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "c2eb8b82563544199e84df8e3cd2e466",
+      "corpus_idx": 4870,
+      "LEX_rank": 16,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "53cab91892504cef90f3b6b464e6317a",
+      "corpus_idx": 4871,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "1441ff50986841e0a3955912b6b4d244",
+      "corpus_idx": 4883,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "4167d59d46704d009d9f13f7a77a7123",
+      "corpus_idx": 4885,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f1c3d90a0a9444d1bcb92a411f3eb313",
+      "corpus_idx": 4886,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7c78a3b04c8d465ab9a132dc90a1b5f6",
+      "corpus_idx": 4899,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8259ac7ec1c74b078bbab2d393d4e398",
+      "corpus_idx": 4913,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "8cff898fadaa45858f602013e1cb96ef",
+      "corpus_idx": 4915,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d9a47c38299547a0a23c2dc3670c2bde",
+      "corpus_idx": 4926,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ab3a42058def40c8a25b97d6b59637cd",
+      "corpus_idx": 4934,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "9add55a8ce014309b6bd9f88908cd8b8",
+      "corpus_idx": 4937,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "83f4ab360326448cbc168801a59fd502",
+      "corpus_idx": 4945,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6ef62f7aa2e141dfb219d4d1dcb9d357",
+      "corpus_idx": 4947,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "256903c79c33489687ec6318e4ee68fe",
+      "corpus_idx": 4956,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "88674221db0c410ca26d7478aa886140",
+      "corpus_idx": 4962,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "4adc0771fc144b6b96c6526fb11440b8",
+      "corpus_idx": 4971,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b16ddf28be304d17a8ca58dfbfdad3f9",
+      "corpus_idx": 4974,
+      "LEX_rank": 6,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "d28e9122ffee41f789bf317c424abc49",
+      "corpus_idx": 4977,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "ed2c049d9ced494b8fdaa6bab220dfa9",
+      "corpus_idx": 4995,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "f8f316c7a13747eca60b47744fab1d0a",
+      "corpus_idx": 4996,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9d9cd071fbc243dc984bad9bf2f04107",
+      "corpus_idx": 5000,
+      "LEX_rank": 112,
+      "EMB_rank": 1,
+      "HYBRID_rank": 17,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "c67ec9d68bf7400c8994f4f6a12c7375",
+      "corpus_idx": 5004,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "702bd3108ae84e97b1b42ca4a955e2a8",
+      "corpus_idx": 5021,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "b89bf1ed4bbd4f0a83f2a952f34a60ab",
+      "corpus_idx": 5030,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "34f6d7f6f5cf4a41ad77c72d96fced89",
+      "corpus_idx": 5034,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "1e388dbf9be142dcac4e01a351eb524f",
+      "corpus_idx": 5041,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "fcbf9c93238e42d29933819fb26f2328",
+      "corpus_idx": 5048,
+      "LEX_rank": 7,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c31c8e2fb75745718449c511b742f07b",
+      "corpus_idx": 5050,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c5369e15e6e74249a4497b5d41df8ec2",
+      "corpus_idx": 5058,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "eff27767f1a54fb48b61d9c2816d32d1",
+      "corpus_idx": 5059,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "ed21c8ea76a64815b888f35e2695620d",
+      "corpus_idx": 5062,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "352fcb8368224a6ab08237bbf674f907",
+      "corpus_idx": 5101,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "00f6dd89030c4846a5d4e2c223905b50",
+      "corpus_idx": 5105,
+      "LEX_rank": 4,
+      "EMB_rank": 4,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "cb8d7f4e5ee5440eb89b9cf424d32221",
+      "corpus_idx": 5120,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "d7ec969d690046b5acf43f5b5138a88e",
+      "corpus_idx": 5122,
+      "LEX_rank": 1,
+      "EMB_rank": 5,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "20a117759b694af0beafe375c0df3528",
+      "corpus_idx": 5123,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "be7a12321caa4f6d8b0fb9aaa1397dfd",
+      "corpus_idx": 5132,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "306082e9aa1e4ae6b4da9b38061aa64e",
+      "corpus_idx": 5136,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8d3f3d7f2ad147a081019a8a25097fe4",
+      "corpus_idx": 5138,
+      "LEX_rank": 4,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 13
+    },
+    {
+      "key": "526b1470c2bc4ad29fbe2a41ec9b0bef",
+      "corpus_idx": 5144,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "5a3d4c2d1e874521bc523be90e01465a",
+      "corpus_idx": 5150,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "855b9e3c0f8d4a99ac0c00fcf5e56fe2",
+      "corpus_idx": 5153,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9875120b4aaa4579a55c0b92cae9667d",
+      "corpus_idx": 5154,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "c675040bae964ef8b84cab21885c8603",
+      "corpus_idx": 5155,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "dd41086fdbf74f17b50ce72b65fc68dd",
+      "corpus_idx": 5162,
+      "LEX_rank": 5,
+      "EMB_rank": 7,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "4009e257e4f943b597eca99206478cc1",
+      "corpus_idx": 5163,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "ffea8411167043f898db5f8ab13f347e",
+      "corpus_idx": 5167,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "05718a820c7147b38afafe128aebb455",
+      "corpus_idx": 5168,
+      "LEX_rank": 1,
+      "EMB_rank": 14,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "bfddc72459764af2b0140b728808d470",
+      "corpus_idx": 5170,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a15b3e450a2e493cba900052a7d607b5",
+      "corpus_idx": 5175,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "b4d2d470c5cf466ab80c4bd9ca476d6e",
+      "corpus_idx": 5184,
+      "LEX_rank": 155,
+      "EMB_rank": 1,
+      "HYBRID_rank": 15,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "58ec703cfd0d4eb59d1303f7f700febb",
+      "corpus_idx": 5185,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "26ace18f6240498aa118820262ab0fba",
+      "corpus_idx": 5186,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "695ed176a4c64ccd90dea8c4ad075571",
+      "corpus_idx": 5195,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "5927d8910a284530958494b81f467f6c",
+      "corpus_idx": 5198,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "4b80c3ee4ad1402c8958d142fd41c3b3",
+      "corpus_idx": 5203,
+      "LEX_rank": 6,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a8faf1eca36a42a9b89480c6c97c1963",
+      "corpus_idx": 5206,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "42416371e271478fa381e1348032bbfa",
+      "corpus_idx": 5209,
+      "LEX_rank": 10,
+      "EMB_rank": 46,
+      "HYBRID_rank": 20,
+      "EMB+RERANK_rank": 46
+    },
+    {
+      "key": "fd881913f99d4d99a36323190ef91100",
+      "corpus_idx": 5234,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "7490cd3b60f745e3bc9b55ea60ad7fcd",
+      "corpus_idx": 5247,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "09528b2f47c247cc953a4b2cbb89f386",
+      "corpus_idx": 5253,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "c30ac57a18f242d180a174509fb855ed",
+      "corpus_idx": 5270,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "6e744e6de1d74d41b2d28a198a9991fd",
+      "corpus_idx": 5280,
+      "LEX_rank": 49,
+      "EMB_rank": 4,
+      "HYBRID_rank": 4,
+      "EMB+RERANK_rank": 18
+    },
+    {
+      "key": "dded74c302144ce2864a45b437de166e",
+      "corpus_idx": 5283,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "3904bc04f14e45608ad801627503af73",
+      "corpus_idx": 5288,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "db430becae1d4ed29262cc4c7b202556",
+      "corpus_idx": 5291,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "4d3d0532fee947719106e0037c018564",
+      "corpus_idx": 5299,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "4ece6c4a64984ba780485132e6ea048d",
+      "corpus_idx": 5301,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "24974b7b9cb94335bf2f47351727a155",
+      "corpus_idx": 5309,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "5d18056900204f818de884afae0e109d",
+      "corpus_idx": 5320,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "8b286f9ecc5440aab8be77a9ea151bb2",
+      "corpus_idx": 5326,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "d14d06264b564f0db5abaeddcb214a6f",
+      "corpus_idx": 5327,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d19ed18480684d9caf21b4a797bb0517",
+      "corpus_idx": 5329,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "98abb372d8c84a80bb6a3041e2254b9c",
+      "corpus_idx": 5333,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a343ead7c75e40fe8c60bc6381d5d280",
+      "corpus_idx": 5342,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "6ff99eb2aad0471f90d682ef6b42fefe",
+      "corpus_idx": 5343,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "af1e6b1aeac64f428d3145e02fa73a35",
+      "corpus_idx": 5363,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "979c8477f0e846b38f030638750c1bdd",
+      "corpus_idx": 5367,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "62ff329a4bd54151a14f6430941c9985",
+      "corpus_idx": 5369,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "41bdd596fe554e44a21e088eeb233049",
+      "corpus_idx": 5372,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "78428c5274f643ddb1f45d95b51cce33",
+      "corpus_idx": 5373,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "4a2ab98c43b5429bbe0694c9a21d1035",
+      "corpus_idx": 5375,
+      "LEX_rank": 16,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f109ca78e0b44395a2b30f8a084a7536",
+      "corpus_idx": 5378,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "bcd011ea282f4e95bbd19be0359906be",
+      "corpus_idx": 5379,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "0dcb5dfe6a6e4cdba30208645149e79b",
+      "corpus_idx": 5383,
+      "LEX_rank": 26,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "1b38acaefbec4181b990cc2ebae8b9c4",
+      "corpus_idx": 5385,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "aedd53db0abb46cb985bdb0fdecd57b1",
+      "corpus_idx": 5389,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b90be3d308ff4ae08c635f94be7a4065",
+      "corpus_idx": 5398,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "0d687dd5f74d4cf6a37f7ae7bcba7080",
+      "corpus_idx": 5408,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "85d721322cd04c338dfd4dfa387f800f",
+      "corpus_idx": 5411,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "d617f732da8c463ea1b6ca10c4b80d67",
+      "corpus_idx": 5413,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a00ec2e9c86d44d9978933b2f5238e0c",
+      "corpus_idx": 5427,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "d0bdc9e620a64858a0c230b7461a88f9",
+      "corpus_idx": 5430,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c301b5dcc197484aa5c1f365e31d2849",
+      "corpus_idx": 5434,
+      "LEX_rank": 11,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "a897e6b7dfe84cb1b67537ece164c43d",
+      "corpus_idx": 5436,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 9
+    },
+    {
+      "key": "8311c65453f74b7687e774110ebf7ff8",
+      "corpus_idx": 5437,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "3ec8f3ac6931413986c384baa8021e9e",
+      "corpus_idx": 5441,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "c9a1d9d571d04bc7a080c14959e80681",
+      "corpus_idx": 5446,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a690d8b7bcb54baabf8d94ccdb8db784",
+      "corpus_idx": 5447,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6d55467d9381483f9d640126f9459a42",
+      "corpus_idx": 5453,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "c8f9ce9e4e94492aaef2bf0199d69e2b",
+      "corpus_idx": 5455,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "59e4bd02ced84a08839f3b013eda6e09",
+      "corpus_idx": 5456,
+      "LEX_rank": 20,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "917410f6911a43098018a76c625a2035",
+      "corpus_idx": 5469,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "642df0d457e44dc8a202ceec2365e91b",
+      "corpus_idx": 5471,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "4d9e5a97a9994378b3e82abeae974622",
+      "corpus_idx": 5476,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "115a3d1c7fed475da185d0361175f483",
+      "corpus_idx": 5478,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 6
+    },
+    {
+      "key": "c0a6b7b42b604d1fb6521ce0de9dd976",
+      "corpus_idx": 5487,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "2898fae0ddff4a718a713df6a5baf878",
+      "corpus_idx": 5490,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f8a6438e8c8f4eecb513a2d9598745f9",
+      "corpus_idx": 5495,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 16
+    },
+    {
+      "key": "f4314c0d2f0c4e4aa202eaadbb2126a2",
+      "corpus_idx": 5513,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e5a8a1bc9cdc4d6db5e181c10834a40c",
+      "corpus_idx": 5518,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "f87dd0e5b9d248d4a9294aaa50527be4",
+      "corpus_idx": 5519,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "f5738d6f35e3433a9cb45821ee927f4d",
+      "corpus_idx": 5528,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "9d6ec7e1be2d4ee1aad1671b7e3d819e",
+      "corpus_idx": 5531,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "0379e000d85341f19510146b8a9e7afe",
+      "corpus_idx": 5538,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "6b1137f2f21f4dadb8a22377082cb365",
+      "corpus_idx": 5540,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "8b571a84c8274e9f81397cbdd8ba35cd",
+      "corpus_idx": 5556,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "a730c1ed20d144e48152d02dd16313f9",
+      "corpus_idx": 5561,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b32dab58ab8c43099722511c54a6e188",
+      "corpus_idx": 5569,
+      "LEX_rank": 1,
+      "EMB_rank": 700,
+      "HYBRID_rank": 6,
+      "EMB+RERANK_rank": 700
+    },
+    {
+      "key": "be041351a6f346c8989e88e9e8ce4b35",
+      "corpus_idx": 5574,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "b2d2decbd4cd4d41af49b7a38dbfb168",
+      "corpus_idx": 5577,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "0712c09a490549519079da6f9202d9d7",
+      "corpus_idx": 5585,
+      "LEX_rank": 9,
+      "EMB_rank": 9,
+      "HYBRID_rank": 3,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "30bbb1d76ff74ad090cdfb9562a62b25",
+      "corpus_idx": 5586,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "184a37f5955b454ea4cbcfb022eda49b",
+      "corpus_idx": 5588,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "ef385133317f4a688c9ed02bff5ad27e",
+      "corpus_idx": 5589,
+      "LEX_rank": 1,
+      "EMB_rank": 181,
+      "HYBRID_rank": 12,
+      "EMB+RERANK_rank": 181
+    },
+    {
+      "key": "dc7cfd0e6539486bad9395921534cd84",
+      "corpus_idx": 5601,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "cedda6984c5e4273bda3879dfe8021b6",
+      "corpus_idx": 5603,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "199753791e284bab8439a0a7365f7415",
+      "corpus_idx": 5614,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "6620a96094974dc68dcc32d0cc6a5a5b",
+      "corpus_idx": 5652,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "328939f6965d4d7ea0ba36b755c9f5e0",
+      "corpus_idx": 5653,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "ae3ca8c84e7e482f8dc95c50ae32888f",
+      "corpus_idx": 5656,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "663da66ef46f4ea58960f80260178105",
+      "corpus_idx": 5668,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b1b5fc655b5742139f7295a6dae6397a",
+      "corpus_idx": 5669,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "ed25efdabe49476681aa8ec54538fbd9",
+      "corpus_idx": 5673,
+      "LEX_rank": 2,
+      "EMB_rank": 2,
+      "HYBRID_rank": 2,
+      "EMB+RERANK_rank": 5
+    },
+    {
+      "key": "16ba298523234a0f8d8ca03bd3a7d1de",
+      "corpus_idx": 5695,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 11
+    },
+    {
+      "key": "91d8e854c4254e2c8ad5bc4090bc4c37",
+      "corpus_idx": 5700,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "93c8fb1f142b4d7c816828e05ca12fe7",
+      "corpus_idx": 5702,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7cc2a399883140a58e53939aa6702f07",
+      "corpus_idx": 5717,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "b0ccadaad22f4b47bba3209a9a582f2f",
+      "corpus_idx": 5722,
+      "LEX_rank": 1,
+      "EMB_rank": 2,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    },
+    {
+      "key": "e648a94a183f4827be0e3ce42e573b1c",
+      "corpus_idx": 5732,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "1e6b2125bebc413eb4a2e060bf0e1000",
+      "corpus_idx": 5733,
+      "LEX_rank": 3,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "e3ca626db96e462ca53f33e9723d030c",
+      "corpus_idx": 5735,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "5c00d0742d464c019904166ff185a9a9",
+      "corpus_idx": 5740,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "2354eac468854375b37805a4902b8745",
+      "corpus_idx": 5742,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 7
+    },
+    {
+      "key": "95ad32467c8b45e3aecaf67b25d30a6a",
+      "corpus_idx": 5758,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "461aaccc316c445ebcad2e3f221e5963",
+      "corpus_idx": 5759,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 8
+    },
+    {
+      "key": "1dde1dce43a142c1b147ada6710a809b",
+      "corpus_idx": 5772,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "7306fda164e54d64be50ad0411d1eb3c",
+      "corpus_idx": 5791,
+      "LEX_rank": 4,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "f79c621376624ceab464170381af1115",
+      "corpus_idx": 5797,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 10
+    },
+    {
+      "key": "6173791d381b4f3a98f81a56bb575786",
+      "corpus_idx": 5804,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 3
+    },
+    {
+      "key": "da2cafbd33f64e78b9d14c91b8564574",
+      "corpus_idx": 5808,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 2
+    },
+    {
+      "key": "cfe4d80fc8cb49dfa2366e6875383465",
+      "corpus_idx": 5813,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "9375f6c445fa4336a9aab8277184f680",
+      "corpus_idx": 5816,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 15
+    },
+    {
+      "key": "9d0751e02fae421d8d5c0f30af87975c",
+      "corpus_idx": 5819,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "295a79f3c66a4e98836ec8623c284b32",
+      "corpus_idx": 5821,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "b03025add0444c65b5ab9db8270eb95b",
+      "corpus_idx": 5827,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 1
+    },
+    {
+      "key": "c0b92bc235d540f5b74a0702daf248f8",
+      "corpus_idx": 5828,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 14
+    },
+    {
+      "key": "634d0168bc2b4d34b141c60904c56f0c",
+      "corpus_idx": 5849,
+      "LEX_rank": 1,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 12
+    },
+    {
+      "key": "1b161763aaaf4385adab6a12900795f5",
+      "corpus_idx": 5852,
+      "LEX_rank": 2,
+      "EMB_rank": 1,
+      "HYBRID_rank": 1,
+      "EMB+RERANK_rank": 4
+    }
+  ],
+  "rerank_arm_status": "INVALID: CE pairs were (passage, query); correct order is (query, passage) per onnx_reranker.predict. EMB/LEX/HYBRID arms unaffected. EMB+RERANK metrics in this file must not be cited; rerun pending (script fixed)."
+}
