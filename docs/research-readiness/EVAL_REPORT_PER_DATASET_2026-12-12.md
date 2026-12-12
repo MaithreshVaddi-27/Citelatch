@@ -134,13 +134,19 @@ licence/provenance status — regenerate via `experiments/scripts/freeze_dataset
   proxy detector, not TRACe; mirror/API provenance unaudited; same polarity lesson as RAGTruth §1.
 - **Status:** DONE as sampled-rows proxy (as-run + disclosed exploratory correction).
 
-## 5. ALCE — citation evaluation (NOT RUN)
+## 5. ALCE — citation evaluation (PILOT RUN 2026-12-12, proxy scoring)
 
 - **Provenance/licence:** MIT tar (451,297,280 B) downloaded+extracted. Per retrieval file:
   ASQA 948, QAMPARI 1,000, ELI5 1,000 (three retrievers + oracle variants).
-- **Design (planned):** generation + citation entailment judged by a non-generator model;
-  Citation Precision/Recall per ALCE rubric.
-- **Status:** data frozen, experiment NOT RUN — no generator stack executed for it. Gate 2/5 item.
+- **Pilot run:** 20 deterministic ASQA items (sorted sample_id), top-10 gtr passages/item
+  ingested per-item-KB, MLX Llama-3.2-3B via the real pipeline. Outcomes: 17 completed /
+  3 abstained / 0 failed. Artifacts: `experiments/results/gate3-lite/alce-pilot-records.jsonl`,
+  `alce-pilot-summary.json`; harness `experiments/scripts/gate3_alce_pilot.py`.
+- **Proxy results (NOT official ALCE P/R):** mean unsupported-proxy (frozen negated-EMB
+  detector) 0.629; mean short-answer alias hit-rate across qa_pairs 0.118. Answers are short
+  (median 2 sentences) — a 3B-generator brevity effect dominates both numbers.
+- **Status:** pilot only. Official ALCE Citation Precision/Recall with a non-generator NLI
+  scorer at full scale remains Gate 5 work; do not cite proxy numbers as ALCE scores.
 
 ## 6. TimeQA — temporal QA (NOT RUN)
 
