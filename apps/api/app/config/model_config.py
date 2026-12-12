@@ -623,6 +623,11 @@ class ModelConfig:
     # ── Recovery ─────────────────────────────────────────────────────────
     @property
     def max_recovery_attempts(self) -> int:
+        # Env override mirrors RERANKER_ENABLED: lets ablation legs run
+        # recovery-off without editing the frozen models.yaml.
+        env_val = os.environ.get("RECOVERY_MAX_ATTEMPTS")
+        if env_val is not None:
+            return int(env_val)
         return int(self._get("recovery", "max_recovery_attempts"))
 
     @property
