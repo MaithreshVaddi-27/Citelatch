@@ -163,7 +163,12 @@ async def _index_parsed_chunks(
             for c in chunks:
                 png = c.get("page_image_png")
                 page_num = c.get("page")
-                if isinstance(png, (bytes, bytearray)) and png and page_num not in saved_pages:
+                if (
+                    isinstance(page_num, int)
+                    and isinstance(png, (bytes, bytearray))
+                    and png
+                    and page_num not in saved_pages
+                ):
                     saved_pages.add(page_num)
                     try:
                         page_refs[page_num] = page_images_mod.save_page_image(

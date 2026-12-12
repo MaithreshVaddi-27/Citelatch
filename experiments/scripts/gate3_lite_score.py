@@ -123,7 +123,9 @@ def main() -> int:
             ]
     configs = []
     for artifact in sorted(root.rglob("*.json")):
-        if artifact.name.startswith("summary"):
+        if artifact.name.startswith("summary") or any(
+            "rejected" in part for part in artifact.parts
+        ):
             continue
         try:
             configs.append(score_config(artifact, gold, gold_snippets))
