@@ -193,7 +193,9 @@ class AnalysisResponse(BaseModel):
     status: str
     answer: str | None = None
     answer_cited: str | None = None
-    answer_withheld: str | None = None
+    # NOTE: the raw withheld (ungrounded) answer is stored server-side for
+    # audit only and is deliberately NOT serialized — exposing it would let
+    # any client read the exact text the grounding gate refused to present.
     reliability: ReliabilitySummary
     diagnosis: DiagnosisSummary
     created_at: datetime

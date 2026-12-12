@@ -109,8 +109,14 @@ def test_excluded_paths_are_never_limited():
     assert 429 not in codes, f"a monitoring endpoint was rate limited: {codes}"
 
 
-def test_the_client_key_prefers_the_forwarded_address():
-    """Behind a reverse proxy every user shares one peer address."""
+def test_the_client_key_prefers_the_forwarded_address(monkeypatch):
+    """Behind a reverse proxy every user shares one peer address.
+
+    Only explicitly configured TRUSTED_PROXIES are honored (RFC1918 ranges
+    are not implicit trust); the chain is walked right-to-left past trusted
+    hops so spoofed left-most entries cannot pose as the client.
+    """
+    monkeypatch.setenv("TRUSTED_PROXIES", "10.0.0.1")
 
     class _Request:
         def __init__(self, headers, host):
@@ -119,6 +125,9 @@ def test_the_client_key_prefers_the_forwarded_address():
 
     forwarded = _Request({"x-forwarded-for": "203.0.113.7, 10.0.0.1"}, "10.0.0.1")
     assert client_key(forwarded) == "203.0.113.7"
+
+    spoofed_first = _Request({"x-forwarded-for": "198.51.100.99, 203.0.113.7"}, "10.0.0.1")
+    assert client_key(spoofed_first) == "203.0.113.7"
 
     direct = _Request({}, "198.51.100.9")
     assert client_key(direct) == "198.51.100.9"

@@ -465,8 +465,12 @@ async def retrieval_node(state: AgentState) -> AgentState:
                         # Web chunks stay EXTERNAL_UNAUDITED (never VERIFIED).
                         audited_chunks.append(w_chunk)
 
+                    # Trace sources come from the SANITIZED chunks actually
+                    # served — never raw provider URLs (SSRF allowlist bypass).
                     web_sources = [
-                        {"title": w.get("title"), "url": w.get("url")} for w in web_items
+                        {"title": c.get("filename"), "url": c.get("url")}
+                        for c in audited_chunks
+                        if str(c.get("method", "")).startswith("mcp_")
                     ]
                     await _graph_mod.add_trace_event(
                         state["analysis_id"],

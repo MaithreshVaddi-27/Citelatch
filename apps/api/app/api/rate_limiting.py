@@ -73,44 +73,56 @@ EXCLUDED_PATHS = frozenset(
 _RATE_LIMIT_BODY = {"error": {"code": "RATE_LIMITED", "message": "Too many requests. Slow down."}}
 
 
-_PRIVATE_PROXY_NETS = (
-    ipaddress.ip_network("10.0.0.0/8"),
-    ipaddress.ip_network("172.16.0.0/12"),
-    ipaddress.ip_network("192.168.0.0/16"),
-    ipaddress.ip_network("fc00::/7"),
-)
+def _trusted_proxy_nets() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
+    """Operator-configured proxy networks (TRUSTED_PROXIES: IPs or CIDRs).
+
+    RFC1918 ranges are deliberately NOT trusted implicitly: any LAN-adjacent
+    client sits in one, and could rotate spoofed XFF headers to bypass the
+    limiter. Behind a proxy (Render/Cloudflare/VPC), set TRUSTED_PROXIES to
+    the proxy's CIDR(s); without it, the direct peer is the bucket key
+    (fail-safe for abuse, at the cost of a shared bucket behind the proxy).
+    """
+    nets = []
+    for entry in os.environ.get("TRUSTED_PROXIES", "").split(","):
+        entry = entry.strip()
+        if not entry:
+            continue
+        try:
+            nets.append(ipaddress.ip_network(entry, strict=False))
+        except ValueError:
+            continue
+    return nets
 
 
 def _is_trusted_proxy(peer_host: str | None) -> bool:
-    """True when direct peer is an RFC1918/ULA proxy or configured in TRUSTED_PROXIES."""
     if not peer_host:
         return False
-    explicit = {h.strip() for h in os.environ.get("TRUSTED_PROXIES", "").split(",") if h.strip()}
-    if peer_host in explicit:
-        return True
     try:
         ip = ipaddress.ip_address(peer_host)
-        return any(ip in net for net in _PRIVATE_PROXY_NETS)
     except ValueError:
         return False
+    return any(ip in net for net in _trusted_proxy_nets())
 
 
 def client_key(request: Request) -> str:
     """Identify the client for rate limiting.
 
-    Only honors X-Forwarded-For when the direct TCP peer is a trusted proxy
-    (non-loopback private/VPC proxy or explicit TRUSTED_PROXIES entry), preventing
-    unauthenticated loopback or internet clients from rotating XFF headers to
-    bypass per-IP rate limits.
+    Honors X-Forwarded-For only from an explicitly trusted proxy
+    (TRUSTED_PROXIES), walking the chain right-to-left past trusted hops:
+    the client is the first UNtrusted hop. Left-most entries are
+    client-controlled and spoofable, so they are never taken at face value
+    when a trusted chain is present.
     """
     peer_host = request.client.host if request.client and request.client.host else None
     if _is_trusted_proxy(peer_host):
         forwarded = request.headers.get("x-forwarded-for")
         if forwarded:
-            # "client, proxy1, proxy2" — the left-most entry is the original client.
-            candidate = forwarded.split(",")[0].strip()
-            if candidate:
-                return candidate
+            hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+            for hop in reversed(hops):
+                if not _is_trusted_proxy(hop):
+                    return hop
+            if hops:
+                return hops[0]
     if peer_host:
         return peer_host
     return "unknown"
@@ -197,7 +209,17 @@ class GlobalRateLimitMiddleware(BaseHTTPMiddleware):
 
         limiter: FixedWindowLimiter = request.app.state.rate_limiter
         bucket_path = _normalize_rate_limit_path(path)
-        allowed, remaining, retry_after = limiter.check(client_key(request), bucket_path)
+        key = client_key(request)
+        # Global per-client bucket in addition to the per-path one: without it
+        # the effective ceiling is limit x number-of-paths.
+        g_allowed, _g_remaining, g_retry = limiter.check(key, "__global__")
+        if not g_allowed:
+            return JSONResponse(
+                status_code=429,
+                content=_RATE_LIMIT_BODY,
+                headers={"Retry-After": str(g_retry)},
+            )
+        allowed, remaining, retry_after = limiter.check(key, bucket_path)
         if not allowed:
             return JSONResponse(
                 status_code=429,

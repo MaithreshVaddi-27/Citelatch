@@ -177,7 +177,9 @@ def parse_pdf(stream: BinaryIO) -> list[dict[str, Any]]:
                             png_bytes,
                             min_confidence=cfg.ocr_min_confidence,
                         )
-                        text = ocr_result.text.strip()
+                        # OCR supplements native text; never replace usable
+                        # native text with an empty/low-confidence OCR result.
+                        text = ocr_result.text.strip() or native_text
                         ocr_used, ocr_confidence = True, ocr_result.confidence
                         # Page-image chain: keep the exact rendered pixels the
                         # engine read so chunks can link to the image. Only when

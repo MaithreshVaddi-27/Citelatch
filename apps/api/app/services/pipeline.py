@@ -225,7 +225,6 @@ def serialize_analysis(doc: Mapping[str, Any]) -> AnalysisResponse:
         status=doc.get("status", "pending"),
         answer=doc.get("answer"),
         answer_cited=doc.get("answer_cited"),
-        answer_withheld=doc.get("answer_withheld"),
         reliability=ReliabilitySummary(
             score=rel.get("score"),
             status=rel.get("status", "PENDING"),

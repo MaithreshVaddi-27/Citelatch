@@ -361,9 +361,11 @@ def extract_final_answer(answer: str) -> str:
 
 def _chunk_order_key(chunk: dict[str, Any]) -> tuple[float, str]:
     """Deterministic, provider-independent ordering key for evidence chunks."""
-    score = chunk.get("rrf_score")
+    # Reranker order wins when present: selection was reranked, so display
+    # order must follow it too (RRF would silently undo the reranker's order).
+    score = chunk.get("rerank_score")
     if score is None:
-        score = chunk.get("rerank_score")
+        score = chunk.get("rrf_score")
     if score is None:
         score = chunk.get("dense_score")
     text = chunk.get("text", "").strip()
@@ -417,17 +419,16 @@ def format_context_with_chunk_indices(
 
         filename = _sanitize_label(c.get("filename") or "unknown_doc")
         page = int(c.get("page") or 1)
-        body = prune_context_tokens(text)
-        segment = f"--- Segment {display_idx} [Source: {filename}, Page {page}] ---\n{body}"
-        segment_len = len(segment) + (2 if formatted else 0)
-
-        if formatted and total_chars + segment_len > max_chars:
+        header = f"--- Segment {display_idx} [Source: {filename}, Page {page}] ---\n"
+        separator_len = 2 if formatted else 0
+        available = max_chars - total_chars - separator_len - len(header)
+        if available <= 0:
             break
-        if not formatted and segment_len > max_chars:
-            formatted.append(segment)
-            chunk_indices.append(chunk_idx)
-            total_chars += segment_len
-            break
+        # Prune to the REMAINING budget (incl. first segment): appending an
+        # oversized first segment whole would blow 2x the tier budget.
+        body = prune_context_tokens(text, max_chars=available)
+        segment = header + body
+        segment_len = len(segment) + separator_len
 
         formatted.append(segment)
         chunk_indices.append(chunk_idx)
