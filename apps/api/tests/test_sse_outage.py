@@ -57,6 +57,22 @@ async def _collect(agen):
     return [event async for event in agen]
 
 
+class _FakeCursor:
+    """Empty async cursor with sort/limit chaining (trace replay source)."""
+
+    def sort(self, *args, **kwargs):
+        return self
+
+    def limit(self, *args, **kwargs):
+        return self
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        raise StopAsyncIteration
+
+
 @pytest.mark.asyncio
 async def test_generator_returns_promptly_on_outage():
     """End-to-end: an outage event must close the generator immediately rather
@@ -67,9 +83,19 @@ async def test_generator_returns_promptly_on_outage():
     async def _fake_subscribe(_analysis_id):
         return queue
 
+    # The generator now replays persisted trace events and polls analysis
+    # status: empty trace + still-processing status, so the queued outage
+    # event is what must close the stream.
+    from unittest.mock import MagicMock
+
+    fake_coll = MagicMock()
+    fake_coll.find = MagicMock(return_value=_FakeCursor())
+    fake_coll.find_one = AsyncMock(return_value={"status": "processing"})
+
     with (
         patch.object(analysis_service, "_subscribe_to_analysis", _fake_subscribe),
         patch.object(analysis_service, "get_analysis", AsyncMock(return_value={})),
+        patch("app.services.pipeline._get_collection", return_value=fake_coll),
     ):
         agen = analysis_service.sse_event_generator("a" * 24, "u" * 24)
         started = asyncio.get_running_loop().time()

@@ -696,17 +696,25 @@ async def add_trace_event(
     if data is None:
         data = {}
     trace_coll = _get_collection(Collections.TRACE_EVENTS)
+    evt_ts = datetime.now(UTC)
     evt_doc = {
         "analysis_id": ObjectId(analysis_id_str),
         "event": event,
-        "timestamp": datetime.now(UTC),
+        "timestamp": evt_ts,
         "data": data,
     }
     await trace_coll.insert_one(evt_doc)
 
-    # Publish to in-process SSE subscribers (replaces MongoDB polling)
+    # Publish to in-process SSE subscribers (replaces MongoDB polling).
+    # id/timestamp ride along so SSE replay can dedupe live vs persisted.
     await _shim_or("_publish_analysis_event", _publish_analysis_event)(
-        analysis_id_str, {"event": event, "data": data}
+        analysis_id_str,
+        {
+            "event": event,
+            "data": data,
+            "id": str(evt_doc["_id"]),
+            "timestamp": evt_ts.isoformat(),
+        },
     )
 
     return cast(TraceEventResponse, svc.serialize_trace(evt_doc))
@@ -721,37 +729,73 @@ async def sse_event_generator(
     Frontend relies on this for real-time trace logging.
     If the connection drops, trace history is fully stored in MongoDB
     and retrieved via the get_analysis_trace function.
+
+    Order of operations matters: SUBSCRIBE FIRST (so nothing published
+    during startup is lost), then REPLAY the persisted trace, then stream
+    live events (deduped by event id). Termination is status-driven: the
+    old fixed 360-tick (~6 min) cap killed streams for 3-5 min pipelines
+    with recovery (budget 600s), while a pre-completed analysis streamed
+    only heartbeats. Now the loop ends on a terminal event or when the
+    persisted analysis status turns terminal (polled), with a generous
+    1-hour backstop for a wedged worker.
     """
     svc = _ensure_svc()
     # Verify access permission first
     await svc.get_analysis(analysis_id_str, user_id_str)
 
-    # Subscribe to real-time events
+    terminal_events = {
+        "analysis.completed",
+        "analysis.abstained",
+        "analysis.failed",
+        # The pipeline has already exited when it emits an outage, so nothing
+        # further will ever be published. Without this the generator spins on
+        # heartbeats until it hits the backstop, holding the subscriber queue
+        # for an analysis that is definitively over.
+        "analysis.outage",
+    }
+    terminal_statuses = {"completed", "abstained", "failed"}
+
+    # Subscribe BEFORE replay: events published during the fetch land in the
+    # queue and are deduped by id against the replayed set.
     queue = await _shim_or("_subscribe_to_analysis", _subscribe_to_analysis)(analysis_id_str)
 
     try:
+        replayed_ids: set[str] = set()
+        trace_coll = _get_collection(Collections.TRACE_EVENTS)
+        cursor = (
+            trace_coll.find({"analysis_id": ObjectId(analysis_id_str)})
+            .sort("timestamp", 1)
+            .limit(1000)
+        )
+        async for evt in cursor:
+            evt_id = str(evt["_id"])
+            replayed_ids.add(evt_id)
+            ts = evt.get("timestamp")
+            yield {
+                "event": evt.get("event", ""),
+                "data": evt.get("data", {}),
+                "id": evt_id,
+                "timestamp": ts.isoformat() if ts is not None else None,
+            }
+
+        async def _status() -> str | None:
+            doc = await _get_collection(Collections.ANALYSES).find_one(
+                {"_id": ObjectId(analysis_id_str)}, {"status": 1}
+            )
+            return doc.get("status") if doc else None
+
+        if await _status() in terminal_statuses:
+            return
+
         no_event_ticks = 0
-        terminal_events = {
-            "analysis.completed",
-            "analysis.abstained",
-            "analysis.failed",
-            # The pipeline has already exited when it emits an outage, so nothing
-            # further will ever be published. Without this the generator spins on
-            # heartbeats until no_event_ticks hits 360 (~6 minutes), holding the
-            # subscriber queue for an analysis that is definitively over.
-            "analysis.outage",
-        }
-        # Local 3B pipelines can run 3-5 min with recovery; keep the stream
-        # open past the worst case (frontend also runs fallback polling).
-        while no_event_ticks < 360:
+        while no_event_ticks < 3600:  # 1h backstop; status poll below ends it sooner
             try:
-                # Wait for event with timeout (1 second)
                 event_data = await asyncio.wait_for(queue.get(), timeout=1.0)
                 no_event_ticks = 0
+                if event_data.get("id") in replayed_ids:
+                    continue
                 yield event_data
-
-                # Terminal event checks
-                if event_data["event"] in terminal_events:
+                if event_data.get("event") in terminal_events:
                     return
             except TimeoutError:
                 no_event_ticks += 1
@@ -762,6 +806,18 @@ async def sse_event_generator(
                         "timestamp": datetime.now(UTC).isoformat(),
                         "data": {},
                     }
+                # Status poll: end the stream when the analysis is terminal
+                # even if its terminal event raced past us (pre-subscribe).
+                if no_event_ticks % 15 == 0 and await _status() in terminal_statuses:
+                    # Drain anything already queued (deduped), then finish.
+                    while not queue.empty():
+                        event_data = queue.get_nowait()
+                        if event_data.get("id") in replayed_ids:
+                            continue
+                        yield event_data
+                        if event_data.get("event") in terminal_events:
+                            break
+                    return
     finally:
         await _unsubscribe_from_analysis(analysis_id_str, queue)
 

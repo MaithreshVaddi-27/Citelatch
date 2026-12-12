@@ -96,7 +96,9 @@ async def check_ollama_status(
     """Probe Ollama server status and discover installed models."""
     from app.llm.local_llm import discover_ollama_cli_models
 
-    cli_models = [m for m in await discover_ollama_cli_models() if not _is_embedding_model_name(m)]
+    cli_models = [
+        m for m in (await discover_ollama_cli_models() or []) if not _is_embedding_model_name(m)
+    ]
 
     try:
         # The pooled client is used as a plain object on purpose: `async with`
@@ -151,7 +153,7 @@ async def check_llamacpp_status(
     base_url: str = _DEFAULT_LLAMACPP_BASE_URL,
 ) -> dict[str, Any]:
     """Probe llama.cpp server status and discover cached models."""
-    cache_models = await discover_llamacpp_cache_models()
+    cache_models = await discover_llamacpp_cache_models() or []
     try:
         api_models: list[str] = []
         connected = False
@@ -177,10 +179,15 @@ async def check_llamacpp_status(
         try:
             _preferred = get_model_config().llm_model_for("llama_cpp")
         except Exception:
-            _preferred = "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"
+            _preferred = ""
         default_model = _preferred if _preferred in combined else (combined[0] if combined else "")
 
-        merge_discovered_llms("llama_cpp", combined, replace=True)
+        # Replace only with a non-empty authoritative listing: an empty
+        # "combined" here usually means discovery failed (server down +
+        # CLI missing), and wiping the allowlist would block every model.
+        # Genuine full eviction happens via seed discovery at startup.
+        if combined:
+            merge_discovered_llms("llama_cpp", combined, replace=True)
 
         return {
             "connected": connected,
@@ -257,12 +264,13 @@ async def check_mlx_status(
     try:
         _preferred_mlx = get_model_config().llm_model_for("mlx")
     except Exception:
-        _preferred_mlx = "mlx-community/Llama-3.2-1B-Instruct-4bit"
+        _preferred_mlx = ""
     default_model = (
         _preferred_mlx if _preferred_mlx in combined else (combined[0] if combined else "")
     )
 
-    merge_discovered_llms("mlx", combined, replace=True)
+    if combined:
+        merge_discovered_llms("mlx", combined, replace=True)
 
     return {
         "connected": any_connected,
