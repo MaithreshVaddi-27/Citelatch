@@ -98,7 +98,8 @@ exploratory everywhere.
 - Gate-3 pilots: `experiments/results/gate3-lite/` (per-config runner artifacts,
   `summary.json`, `served-k.json`, `ragtruth-qa-summary.json` + records JSONL)
 - Paper: `docs/research-paper/main.tex` → `TrustRAG_Research_Paper.pdf`
-  (updated 2026-12-12; Dec-8 version preserved as `..._2026-12-08_superseded.pdf`);
+  (10 pp. LNCS journal format, updated 2026-12-12; Dec-8 version preserved
+  locally as `..._2026-12-08_superseded.pdf`, untracked);
   remaining work: `docs/research-paper/REMAINING_WORK.md`
 - Eval report: `docs/research-readiness/EVAL_REPORT_PER_DATASET_2026-12-12.md`
 
