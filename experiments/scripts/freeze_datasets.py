@@ -34,6 +34,10 @@ PROVENANCE = {
         "source": "HF mirror hugosousa/TimeQA (unaudited)",
         "licence": "unverified",
     },
+    "wikicontradict": {
+        "source": "ibm-research/Wikipedia_contradict_benchmark (HF; via arXiv:2406.13805 ibm.biz link)",
+        "licence": "MIT (verified on dataset card 2026-12-12)",
+    },
     "freshqa": {
         "source": "freshllms/freshqa README-linked Google Sheet, sheet 1 export",
         "licence": "Apache-2.0 (repo LICENSE); canonical sheet unconfirmed",
