@@ -3,8 +3,6 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{xcolor}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 \emergencystretch=1.2em
 \widowpenalty=1000
@@ -138,35 +136,12 @@ evaluation meaningful.
 
 \begin{figure}[htbp]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-  box/.style={draw,rounded corners=2pt,minimum height=1.0cm,text width=2.12cm,
-    align=center,font=\footnotesize,fill=blue!4},
-  arr/.style={->,>=Stealth,line width=0.7pt},
-  rec/.style={->,>=Stealth,line width=0.7pt,dashed,red!60!black}]
-  \node[box] (router) at (0,0) {Query router\\(deterministic)};
-  \node[box] (retr) at (2.65,0) {Hybrid retrieval\\dense + sparse, RRF};
-  \node[box] (gen) at (5.3,0) {Generator\\segment-cited answer};
-  \node[box] (decomp) at (7.95,0) {Claim decomposition\\atomic claims};
-  \node[box] (verify) at (10.6,0) {NLI verification\\decoupled verifier};
-  \node[box] (audit) at (10.6,-1.85) {Integrity + temporal\\audit (SHA-256)};
-  \node[box] (verdict) at (7.95,-1.85) {Verdict\\ANSWER / ABSTAIN};
-  \node[box] (recover) at (5.3,-1.85) {Bounded recovery\\rewrite / re-retrieve};
-  \draw[arr] (router) -- (retr);
-  \draw[arr] (retr) -- (gen);
-  \draw[arr] (gen) -- (decomp);
-  \draw[arr] (decomp) -- (verify);
-  \draw[arr] (verify) -- (audit);
-  \draw[arr] (audit) -- (verdict);
-  \draw[rec] (verdict) -- (recover);
-  \draw[rec] (recover.south) -- (5.3,-2.62) -- (2.65,-2.62) -- (retr.south);
-  \node[font=\footnotesize,align=center,text width=10.6cm] at (5.3,-3.25)
-    {Stores: Qdrant per-KB vectors (dense 384-d + sparse IDF) $\cdot$
-     MongoDB documents, chunks, claims, traces $\cdot$ ONNX BGE embeddings on-device};
-\end{tikzpicture}}
-\caption{TrustRAG pipeline. The generator never judges its own output; only
-evidence passing integrity and temporal audits may support an answer.
-Recovery (dashed) is bounded; exhausting the budget yields abstention.}
+\includegraphics[width=\textwidth]{figs/pipeline.png}
+\caption{TrustRAG pipeline (diagram-design, academic profile; source
+\texttt{figs/pipeline.html}). The generator never judges its own output: only
+evidence passing integrity and temporal audits may support an answer. The
+bounded recovery return (blue dashed) ends in abstention when the budget is
+exhausted.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -369,7 +344,7 @@ MLX-vs-llama.cpp is $p{=}.125$ (1 vs.\ 6) and is not a demonstrated difference
 at $n{=}27$. Gold-snippet hit@3 $=$ hit@8 $=1.0$ on every leg (denominators
 17--24 queries with gold evidence and served contexts): retrieval is
 saturated on this handful-of-documents fixture, so differences are
-generation/verification effects. AUARC risk (.453 / .108 / .016 at keyword
+generation/verification effects. AUARC risk (.453 / .108 / .016; Fig.~\ref{fig:auarc}; at keyword
 accuracies .435/.652/.870) shows the MLX leg's internal confidence ranks its
 correct answers above incorrect ones almost perfectly here --- self-ranking
 consistency under system-internal confidence, not calibrated selective
@@ -395,6 +370,17 @@ MLX + reranker & .852 & 20/23 $=$ .870 [.68,.95] & 9.4 / 27.3 & ---\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.94\textwidth]{figs/auarc.png}
+\caption{Selective accuracy versus coverage (AUARC) for the three scored
+fixture legs ($n{=}23$ each; system-internal confidence). The MLX leg sustains
+near-perfect selective accuracy to coverage $\approx$0.79; endpoint labels
+give accuracy at full coverage. Source: \texttt{figs/auarc.html}, generated
+from \texttt{experiments/results/gate3-lite/auarc.json}.}
+\label{fig:auarc}
+\end{figure}
 
 \subsection{Generation pilots}
 \paragraph{RAGTruth-QA ($n{=}30$, MLX 3B, per-item KBs).} 12 completed, 18
