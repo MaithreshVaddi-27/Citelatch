@@ -38,8 +38,10 @@ load-test/    k6 load profiles
 
 - Python packages and modules: `snake_case`; React components: `PascalCase`
   filenames; everything else (scripts, docs, CSS, assets): `kebab-case`.
-- One concern per directory. A test lives beside the module it covers
-  (`*.test.jsx` / `test_*.py`), not in a separate top-level test tree.
+- One concern per directory. Frontend tests live beside the module they cover
+  (`*.test.jsx` under `apps/web/src/`). Backend tests live in the single pytest
+  tree at `apps/api/tests/` (`test_*.py`) — that tree is the pytest root, so do
+  not scatter backend tests elsewhere (see "Running Tests" below).
 - Generated output (`dist/`, `test-results/`, `__pycache__/`, caches) stays
   gitignored and out of the working tree; never commit a generated artefact.
 
