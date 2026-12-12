@@ -140,7 +140,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Enforce strict offline operation for all auxiliary tools & telemetry.
     # Offline loading is only forced when weights and tokenizer are both cached —
     # a fresh machine must be allowed to download the tokenizer once.
-    os.environ["LANGCHAIN_TRACING_V2"] = "false"
+    # Default OFF, but never clobber an operator's explicit opt-in:
+    # init_tracing() also requires TRUSTRAG_TRACING + a LangSmith key, and
+    # an unconditional overwrite here made tracing impossible to enable.
+    os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
     # Low-RAM / inference-speed guards (production default, all platforms):
     # - TOKENIZERS_PARALLELISM=false prevents Rust tokenizer thread-pool
     #   fork-bloat next to asyncio.to_thread + torch (saves ~100-300 MB RSS).

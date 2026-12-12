@@ -341,32 +341,30 @@ def detect_hardware_profile() -> dict[str, Any]:
         vram_gb = mem["total_gb"]
 
     # Classify memory tier (L-1: each tier gets weights that fit it — a 64GB
-    # host must not be told to run the same model as an 8GB host). All IDs
-    # come from the configured local lists in config/models.yaml.
+    # host must not be told to run the same model as an 8GB host). Model IDs
+    # come from config/models.yaml per-provider defaults (repo rule: no model
+    # IDs in code) — lean pairs the small llama.cpp default with the ollama
+    # default; standard/high pair the 3B-class defaults (MLX on Apple
+    # Silicon, llama.cpp elsewhere).
+    cfg = get_model_config()
+    recommended_embedding = cfg.embedding_model
     total_ram = mem["total_gb"]
     if total_ram <= 8.5:
         tier = "lean_accelerated" if device in ("mps", "cuda") else "lean_cpu"
-        # 1B class (~1GB resident): verified safe default for 8GB hosts.
-        recommended_llm = "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"
-        recommended_llm_alt = "gemma3:1b"  # ollama 1B fallback
-        recommended_embedding = "BAAI/bge-small-en-v1.5"
+        recommended_llm = cfg.llm_model_for("llama_cpp")
+        recommended_llm_alt = cfg.llm_model_for("ollama")
         max_batch_size = 16
         max_concurrency = 2
     elif total_ram <= 16.5:
         tier = "standard_accelerated" if device in ("mps", "cuda") else "standard_cpu"
-        # 3B class (~2.2GB resident): best quality that fits 16GB hosts.
-        recommended_llm = "ibm-granite/granite-4.2-3b-GGUF:Q4_K_M"
-        recommended_llm_alt = "granite4.2:3b-q4_K_M"
-        recommended_embedding = "BAAI/bge-small-en-v1.5"
+        recommended_llm = cfg.llm_model_for("mlx") if device == "mps" else cfg.standard_local_model
+        recommended_llm_alt = cfg.llm_model_for("ollama")
         max_batch_size = 32
         max_concurrency = 4
     else:
         tier = "high_performance"
-        # 3B class stays the local default (largest configured local weights);
-        # heavy work should route to the configured cloud provider (gemini).
-        recommended_llm = "ibm-granite/granite-4.2-3b-GGUF:Q4_K_M"
-        recommended_llm_alt = "ggml-org/SmolLM3-3B-GGUF:Q4_K_M"
-        recommended_embedding = "BAAI/bge-small-en-v1.5"
+        recommended_llm = cfg.llm_model_for("mlx") if device == "mps" else cfg.standard_local_model
+        recommended_llm_alt = cfg.llm_model_for("ollama")
         max_batch_size = 64
         max_concurrency = 8
 

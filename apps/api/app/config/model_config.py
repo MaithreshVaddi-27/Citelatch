@@ -92,6 +92,15 @@ class ModelConfig:
     def llm_model(self) -> str:
         return self.llm_model_for(self.llm_provider)
 
+    @property
+    def standard_local_model(self) -> str:
+        """3B-class llama.cpp weights for standard/high RAM tiers (hardware profile)."""
+        self._get("llm")
+        return str(
+            self._get("llm", "model_standard_llamacpp", required=False)
+            or self.llm_model_for("llama_cpp")
+        )
+
     def llm_model_for(self, provider: str) -> str:
         """Resolve the model id for an explicit provider (not the configured one)."""
         self._get("llm")

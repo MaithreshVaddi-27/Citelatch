@@ -358,28 +358,31 @@ def get_embedding_model() -> Embeddings:
         onnx_path=str(onnx_model_path),
     )
 
-    cache_key = (active_model, str(onnx_model_path), int(cfg.embedding_max_seq_length))
+    # Lowercased model in the key: a case-only yaml edit must hit the same
+    # cache entry (same on-disk weights), not double-load the model.
+    cache_key = (active_model.lower(), str(onnx_model_path), int(cfg.embedding_max_seq_length))
+    # Construct UNDER the lock (double-checked): releasing it during the
+    # multi-second ONNX load let concurrent first-callers each build a full
+    # second engine — duplicated RAM on lean hosts.
     with _embedding_lock:
         cached = _embedding_cache.get(cache_key)
         if isinstance(cached, Embeddings):
             return cached
-
-    try:
-        base_emb = ONNXBGEEmbeddings(
-            model_path=str(onnx_model_path),
-            tokenizer_name=active_model,
-            max_seq_length=cfg.embedding_max_seq_length,
-        )
-    except Exception as exc:
-        raise ConfigurationError(
-            f"Failed to load ONNX embedding model from {onnx_model_path}. "
-            "Re-run 'python scripts/setup/bootstrap.py --force' to re-export it.",
-            detail=str(exc)[:300],
-        ) from exc
-    wrapped = ONNXBGEEmbeddingsWrapper(base_emb, model_name=f"onnx::{active_model}")
-    with _embedding_lock:
+        try:
+            base_emb = ONNXBGEEmbeddings(
+                model_path=str(onnx_model_path),
+                tokenizer_name=active_model,
+                max_seq_length=cfg.embedding_max_seq_length,
+            )
+        except Exception as exc:
+            raise ConfigurationError(
+                f"Failed to load ONNX embedding model from {onnx_model_path}. "
+                "Re-run 'python scripts/setup/bootstrap.py --force' to re-export it.",
+                detail=str(exc)[:300],
+            ) from exc
+        wrapped = ONNXBGEEmbeddingsWrapper(base_emb, model_name=f"onnx::{active_model}")
         _embedding_cache[cache_key] = wrapped
-    return wrapped
+        return wrapped
 
 
 # ─── Reranker ─────────────────────────────────────────────────────────────────
@@ -431,15 +434,15 @@ def get_reranker():  # type: ignore[return]
                 )
                 return None
 
-            cache_key = (cfg.reranker_model, str(onnx_path))
+            cache_key = (cfg.reranker_model.lower(), str(onnx_path))
+            # Construct under the lock — same double-load race as embeddings.
             with _reranker_lock:
                 cached = _reranker_cache.get(cache_key)
                 if cached is not None:
                     return cached
-            instance = ONNXCrossEncoder(str(onnx_path), tokenizer_name=cfg.reranker_model)
-            with _reranker_lock:
+                instance = ONNXCrossEncoder(str(onnx_path), tokenizer_name=cfg.reranker_model)
                 _reranker_cache[cache_key] = instance
-            return instance
+                return instance
         except ImportError:
             logger.warning("ONNX runtime not available for reranker, falling back to PyTorch")
         except Exception as exc:

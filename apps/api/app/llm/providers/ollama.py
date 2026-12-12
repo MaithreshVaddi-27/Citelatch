@@ -48,7 +48,7 @@ class ChatOllamaClient(BaseChatModel):
 
     base_url: str = Field(default="http://localhost:11434")
     model: str = Field(default="gemma3:1b")
-    temperature: float = Field(default=0.2)
+    temperature: float = Field(default=0.0)  # matches models.yaml llm.temperature
     top_p: float = Field(default=0.9)
     timeout: float = Field(default=120.0)
     format: str | None = Field(default=None)

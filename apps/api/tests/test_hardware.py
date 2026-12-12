@@ -295,7 +295,11 @@ def test_tiers_recommend_different_llm_weights(monkeypatch):
     assert "1b" in lean.lower() or "1.2b" in lean.lower(), (
         f"8GB tier should recommend 1B-class weights, got: {lean}"
     )
-    assert standard == high == "ibm-granite/granite-4.2-3b-GGUF:Q4_K_M"
+    # Standard/high recommend the configured 3B-class weights (models.yaml
+    # model_standard_llamacpp) — read from config, never hardcoded here.
+    from app.config import get_model_config
+
+    assert standard == high == get_model_config().standard_local_model
 
 
 def test_windows_memory_telemetry(monkeypatch):

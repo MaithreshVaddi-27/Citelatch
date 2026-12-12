@@ -42,7 +42,7 @@ class ChatLlamaCppClient(BaseChatModel):
     base_url: str = Field(default=_DEFAULT_LLAMACPP_BASE_URL)
     model: str = Field(default="LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M")
     provider_label: str = Field(default="llama.cpp")
-    temperature: float = Field(default=0.2)
+    temperature: float = Field(default=0.0)  # matches models.yaml llm.temperature
     top_p: float = Field(default=0.9)
     max_tokens: int = Field(default=1024)
     max_completion_tokens: int | None = Field(default=None)
