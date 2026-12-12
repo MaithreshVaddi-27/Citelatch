@@ -121,7 +121,7 @@ def test_cookie_mutation_with_csrf_header_succeeds_and_clears_cookies(cookie_cli
 
 
 def test_bearer_mutation_is_csrf_exempt(cookie_client):
-    client, login_response = cookie_client
+    _client, login_response = cookie_client
     token = login_response.json()["access_token"]
     fresh = TestClient(app)
     # No cookies at all on this client — pure Bearer, no CSRF header.
