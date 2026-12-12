@@ -1,10 +1,10 @@
 {
   "manifest_version": "1.0",
-  "generated_at": "2026-12-09T07:58:56.396942+00:00",
+  "generated_at": "2026-12-12T12:49:39.173043+00:00",
   "git": {
-    "commit": "c39bfb09c90d08b184ceb538bb0619483cfc93bb",
+    "commit": "a8b0b4923b705ceb210ccd81283c01126a1c46f3",
     "branch": "feature/trustrag-refined",
-    "dirty": true
+    "dirty": false
   },
   "environment": {
     "python_version": "3.11.15",
@@ -15,8 +15,8 @@
     "models_yaml": {
       "path": "apps/api/config/models.yaml",
       "present": true,
-      "sha256": "b73bd667987aa3cfc3f2ddd0c3d8f9365ab41a7411eb871ff3c3b21fb6c2cfd7",
-      "bytes": 20820
+      "sha256": "f60e3e52179b56780eae5d5d2e6a3234b776f509809c8eab37949f711132b8b2",
+      "bytes": 20744
     },
     "ports_yaml": {
       "path": "config/ports.yaml",
@@ -34,6 +34,18 @@
       "embedding_dimensionality": 384,
       "embedding_version": "1"
     }
+  },
+  "qdrant_schema": {
+    "schema_source": {
+      "path": "apps/api/app/persistence/qdrant/__init__.py",
+      "present": true,
+      "sha256": "9014597bd4fc1778002ee5e5eec12c2f946a3d1866d6870f8128c91f106c7676",
+      "bytes": 10658
+    },
+    "dense_vector_dim": 384,
+    "dense_distance": "COSINE",
+    "sparse_vector_name": "sparse-text",
+    "sparse_modifier": "IDF"
   },
   "onnx_weights": [
     {
