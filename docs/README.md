@@ -70,7 +70,8 @@ docs/
 │   ├── evals/                         # Frozen provider evaluation snapshots
 │   └── rag-model-comparison.md        # Local model comparison notes
 ├── research/                          # Audits, evaluation, planning, publication (see research/README.md)
-└── research-readiness/                # Restructuring records, final re-audit, provider & health reports
+└── research-readiness/                # Restructuring records, audits (incl. INDEPENDENT_AUDIT_2026-12-12.md,
+                                     # EVAL_REPORT_PER_DATASET_2026-12-12.md), provider & health reports
 ```
 
 ---
