@@ -48,17 +48,13 @@ trap restore EXIT INT TERM
 ONLY="${1:-all}"
 
 stop_api() {
-  # `pkill -f` is not available on Windows; the health probe below is the
-  # authority anyway. Prefer a recorded PID, then a best-effort pkill.
+  # Kill ONLY the PID this script recorded. Pattern kills (pkill -f, or
+  # taskkill //IM python.exe on Windows) would destroy unrelated dev servers
+  # and, on Windows, every Python process on the machine.
   if [ -n "${API_PID:-}" ]; then
     kill "$API_PID" 2>/dev/null || true
     wait "$API_PID" 2>/dev/null || true
     API_PID=""
-  fi
-  if command -v pkill >/dev/null 2>&1; then
-    pkill -f "uvicorn app.main:app" 2>/dev/null || true
-  elif command -v taskkill >/dev/null 2>&1; then
-    taskkill //F //IM python.exe 2>/dev/null || true
   fi
   sleep 3
 }

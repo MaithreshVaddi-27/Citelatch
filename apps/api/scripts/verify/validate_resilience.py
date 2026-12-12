@@ -36,7 +36,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from scripts.bench.bench_auth import register_or_login
 
-REPO = Path(__file__).resolve().parents[3]
+# parents[0]=verify, [1]=scripts, [2]=api, [3]=apps, [4]=repo root.
+REPO = Path(__file__).resolve().parents[4]
 API_DIR = REPO / "apps" / "api"
 START_SCRIPT = API_DIR / "scripts" / "start_local_services.sh"
 
@@ -115,12 +116,15 @@ def _repair() -> None:
         if not bash:
             return
         command = [bash, str(START_SCRIPT)]
-    subprocess.run(  # noqa: S603 — resolved interpreter, fixed script path
+    result = subprocess.run(  # noqa: S603 — resolved interpreter, fixed script path
         command,
         capture_output=True,
         text=True,
         check=False,
     )
+    if result.returncode != 0:
+        print(f"[repair] FAILED rc={result.returncode}: {' '.join(command)}")
+        print(f"[repair] stderr: {(result.stderr or '').strip()[:300]}")
 
 
 async def _concurrency_phase(client, base_url: str, token: str, kb_id: str, n: int) -> dict:
