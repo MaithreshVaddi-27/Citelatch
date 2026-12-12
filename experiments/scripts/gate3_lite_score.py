@@ -8,6 +8,7 @@ recorded. Rates carry Wilson 95% CIs (n is tiny by design — this is a pilot).
 
 Usage: gate3_lite_score.py <results-root> <dataset.jsonl> <out.json>
 """
+
 import json
 import math
 import statistics
@@ -77,19 +78,32 @@ def score_config(artifact_path: Path, gold: dict, gold_snippets: dict):
         "recall_at_k_mean": agg.get("recall_at_k"),
         "hit_rate_at_k_mean": agg.get("hit_rate_at_k"),
         "snippet_overlap_recall": {
-            "k": snip_hits, "n": snip_n,
+            "k": snip_hits,
+            "n": snip_n,
             "rate": round(snip_hits / snip_n, 4) if snip_n else None,
             "wilson95": wilson(snip_hits, snip_n),
             "note": "gold snippet (first 60 chars, case-insensitive) present in served contexts",
         },
-        "keyword_hit_any": {"k": kw_any, "n": kw_scored, "rate": round(kw_any / kw_scored, 4) if kw_scored else None,
-                            "wilson95": wilson(kw_any, kw_scored)},
-        "keyword_hit_all": {"k": kw_all, "n": kw_scored, "rate": round(kw_all / kw_scored, 4) if kw_scored else None,
-                            "wilson95": wilson(kw_all, kw_scored)},
-        "acceptance_ms": {"median": pct([q.get("acceptance_ms") for q in queries], 0.5),
-                          "p95": pct([q.get("acceptance_ms") for q in queries], 0.95)},
-        "observed_terminal_ms": {"median": pct([q.get("observed_terminal_ms") for q in queries], 0.5),
-                                 "p95": pct([q.get("observed_terminal_ms") for q in queries], 0.95)},
+        "keyword_hit_any": {
+            "k": kw_any,
+            "n": kw_scored,
+            "rate": round(kw_any / kw_scored, 4) if kw_scored else None,
+            "wilson95": wilson(kw_any, kw_scored),
+        },
+        "keyword_hit_all": {
+            "k": kw_all,
+            "n": kw_scored,
+            "rate": round(kw_all / kw_scored, 4) if kw_scored else None,
+            "wilson95": wilson(kw_all, kw_scored),
+        },
+        "acceptance_ms": {
+            "median": pct([q.get("acceptance_ms") for q in queries], 0.5),
+            "p95": pct([q.get("acceptance_ms") for q in queries], 0.95),
+        },
+        "observed_terminal_ms": {
+            "median": pct([q.get("observed_terminal_ms") for q in queries], 0.5),
+            "p95": pct([q.get("observed_terminal_ms") for q in queries], 0.95),
+        },
         "token_totals_recorded": token_totals or None,
     }
 
@@ -103,7 +117,8 @@ def main() -> int:
             row = json.loads(line)
             gold[row["id"]] = row.get("gold_answer_keywords") or []
             gold_snippets[row["id"]] = [
-                g.get("snippet", "") for g in (row.get("gold_evidence") or [])
+                g.get("snippet", "")
+                for g in (row.get("gold_evidence") or [])
                 if isinstance(g, dict)
             ]
     configs = []
@@ -117,8 +132,17 @@ def main() -> int:
     summary = {"n_configs": len(configs), "configs": configs}
     out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     for c in configs:
-        print(c["config"], "n=", c["n_queries"], "outcomes=", c["outcomes"],
-              "kw_any=", c["keyword_hit_any"], "recall@k=", c["recall_at_k_mean"])
+        print(
+            c["config"],
+            "n=",
+            c["n_queries"],
+            "outcomes=",
+            c["outcomes"],
+            "kw_any=",
+            c["keyword_hit_any"],
+            "recall@k=",
+            c["recall_at_k_mean"],
+        )
     print(f"wrote {out_path}")
     return 0
 

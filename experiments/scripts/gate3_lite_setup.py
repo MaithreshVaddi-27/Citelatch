@@ -11,6 +11,7 @@ the repo — it contains a live JWT). The baseline runner then consumes it:
 
 Uses only stdlib (urllib) so it runs under any interpreter.
 """
+
 import json
 import secrets
 import sys
@@ -70,7 +71,9 @@ def main() -> int:
     token = login["access_token"]
 
     kb = call(
-        "POST", "/knowledge-bases", token=token,
+        "POST",
+        "/knowledge-bases",
+        token=token,
         body={"name": "gate3-lite-fixture", "description": "Gate-3 identical-budget pilot corpus"},
     )
     kb_id = kb.get("id") or kb.get("_id")
@@ -99,7 +102,9 @@ def main() -> int:
         print("TIMEOUT waiting for indexing")
         return 1
 
-    out_path.write_text(json.dumps({"kb_id": kb_id, "token": token, "email": email}), encoding="utf-8")
+    out_path.write_text(
+        json.dumps({"kb_id": kb_id, "token": token, "email": email}), encoding="utf-8"
+    )
     print(f"wrote {out_path}")
     return 0
 
