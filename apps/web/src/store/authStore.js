@@ -76,8 +76,11 @@ let _cookieSession = false
 // True while a restoreSession() probe is in flight (route guards wait).
 let _restoring = false
 
-function notify() {
-  sessionVersion++
+function notify(bumpVersion = true) {
+  // sessionVersion rotation remounts SessionCache (and App under it), so
+  // non-identity changes (restoring flips) must NOT bump it — doing so made
+  // restoreSession remount-loop forever (observed live via Playwright).
+  if (bumpVersion) sessionVersion++
   _subscribers.forEach((fn) => fn())
 }
 
@@ -120,7 +123,7 @@ export const authStore = {
   setRestoring(restoring) {
     if (_restoring !== restoring) {
       _restoring = restoring
-      notify()
+      notify(false) // no sessionVersion bump: rotation would remount App mid-restore
     }
   },
 

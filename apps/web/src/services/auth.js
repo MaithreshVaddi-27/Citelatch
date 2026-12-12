@@ -5,6 +5,8 @@
 import api from '@/lib/httpClient'
 import { authStore } from '@/store/authStore'
 
+let restoreInFlight = null
+
 export const authService = {
   async login(email, password) {
     const { data } = await api.post('/api/v1/auth/login', { email, password })
@@ -15,18 +17,24 @@ export const authService = {
   // Restore a cookie session after reload (the access JWT is memory-only).
   // Sets sessionRestoring so route guards wait instead of bouncing to
   // /login. A 401/network failure simply leaves the app unauthenticated.
+  // Concurrent calls share one in-flight probe (remounts must not refire).
   async restoreSession() {
     if (authStore.getState().isAuthenticated) return authStore.getState().user
+    if (restoreInFlight) return restoreInFlight
     authStore.setRestoring(true)
-    try {
-      const { data } = await api.get('/api/v1/auth/me')
-      authStore.setCookieSession(data)
-      return data
-    } catch {
-      return null
-    } finally {
-      authStore.setRestoring(false)
-    }
+    restoreInFlight = (async () => {
+      try {
+        const { data } = await api.get('/api/v1/auth/me')
+        authStore.setCookieSession(data)
+        return data
+      } catch {
+        return null
+      } finally {
+        authStore.setRestoring(false)
+        restoreInFlight = null
+      }
+    })()
+    return restoreInFlight
   },
 
   async register(email, password, fullName) {
