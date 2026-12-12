@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import PlainTextResponse
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_service, get_current_user
 from app.config import get_model_config
 from app.config.settings import get_settings
 from app.core.system.hardware import get_cached_hardware_profile
@@ -30,7 +30,6 @@ from app.persistence.mongodb import health_check as mongo_health_check
 from app.persistence.qdrant import health_check as qdrant_health_check
 from app.rag.verification.verifier import get_nli_metrics
 from app.security.exceptions import AuthenticationError
-from app.security.security import decode_access_token, decode_service_token
 
 router = APIRouter(tags=["health"])
 
@@ -53,12 +52,19 @@ async def _require_metrics_access(request: Request) -> None:
         return
 
     if bearer:
-        for decoder in (decode_access_token, decode_service_token):
-            try:
-                decoder(bearer)
-                return
-            except AuthenticationError:
-                continue
+        # Full auth, not just signature decode: revocation denylist and
+        # account-active checks must apply, or a revoked/deactivated user's
+        # still-unexpired JWT (or any service token) reads prod /metrics.
+        try:
+            await get_current_user(token=bearer)
+            return
+        except AuthenticationError:
+            pass
+        try:
+            await get_current_service(authorization=f"Bearer {bearer}")
+            return
+        except AuthenticationError:
+            pass
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

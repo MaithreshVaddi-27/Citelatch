@@ -9,15 +9,18 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request, status
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 
 from app.api.deps import get_current_user, oauth2_scheme
+from app.api.rate_limiting import client_key
 from app.api.v1.schemas.auth import TokenResponse, UserLogin, UserRegister, UserResponse
 from app.security.exceptions import AuthenticationError
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-_auth_limiter = Limiter(key_func=get_remote_address)
+# Key by the proxy-aware client_key (same identity as the global limiter):
+# get_remote_address is the direct peer, so behind Render/Cloudflare every
+# user would share one 5/min login bucket — a trivial login DoS.
+_auth_limiter = Limiter(key_func=client_key)
 
 
 @router.post(

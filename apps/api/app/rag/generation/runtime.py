@@ -35,7 +35,7 @@ from app.rag.generation.prompt import (
     sanitize_untrusted_context,
     strip_query_injection_directives,
 )
-from app.security.exceptions import ConfigurationError
+from app.security.exceptions import ConfigurationError, GenerationError
 
 logger = get_logger(__name__)
 
@@ -229,8 +229,13 @@ async def generate_grounded_answer(
             )
             answer = peeled
 
-        # Strip hallucinated provenance: cited segments that were never served
-        cited_answer, dropped_citations = strip_invalid_citations(answer, len(chunk_indices))
+        # Strip hallucinated provenance: cited segments that were never served,
+        # plus in-range segments whose text does not support the citing clause.
+        cited_answer, dropped_citations = strip_invalid_citations(
+            answer,
+            len(chunk_indices),
+            context_chunks=[str(chunks[i].get("text") or "") for i in chunk_indices],
+        )
         if dropped_citations:
             logger.info(
                 "Stripped invalid segment citations from generation",
@@ -241,8 +246,11 @@ async def generate_grounded_answer(
         return cited_answer
 
     except httpx.HTTPError as exc:
+        # A provider/transport failure is NOT an evidence shortage: returning
+        # "ABSTAIN" made verification report it as a refusal (RETRIEVAL_FAILURE
+        # → futile recovery rewrites). Raise so the node records GENERATION_ERROR.
         logger.error("LLM HTTP error during grounded generation", error=str(exc))
-        return "ABSTAIN"
+        raise GenerationError("LLM provider request failed during generation") from exc
     except ConfigurationError:
         # An operator error (missing cloud extra, bad key, unknown provider) is
         # not an evidence shortage. Let the graph record a generation error with
@@ -250,4 +258,4 @@ async def generate_grounded_answer(
         raise
     except Exception as exc:
         logger.error("Unexpected error during grounded generation", error=str(exc))
-        return "ABSTAIN"
+        raise GenerationError("Unexpected generation failure") from exc
