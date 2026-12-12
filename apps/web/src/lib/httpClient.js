@@ -29,7 +29,22 @@ const api = axios.create({
 // Strip Content-Type for FormData so Axios/browser computes multipart boundary.
 api.interceptors.request.use((config) => {
   const { token, sessionVersion } = authStore.getState()
-  if (token) {
+  // Never attach the JWT to a third-party origin: relative URLs and URLs on
+  // the API base origin only.
+  let sameOrigin = true
+  const rawUrl = config.url || ''
+  if (/^https?:\/\//i.test(rawUrl)) {
+    sameOrigin = false
+    if (API_BASE_URL) {
+      try {
+        sameOrigin =
+          new URL(rawUrl).origin === new URL(API_BASE_URL, window.location.origin).origin
+      } catch {
+        sameOrigin = false
+      }
+    }
+  }
+  if (token && sameOrigin) {
     config.headers.Authorization = `Bearer ${token}`
     config.sessionVersion = sessionVersion
   }

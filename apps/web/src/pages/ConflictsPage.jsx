@@ -53,6 +53,10 @@ export default function ConflictsPage() {
   const conflicts = [...corpusConflicts, ...runtimeConflicts]
   const isLoading = runtimeLoading || corpusLoading
   const isError = runtimeError && corpusError
+  // One feed down + the other empty must never read as "no conflicts" —
+  // that is a false all-clear from an integrity screen.
+  const partialError =
+    !isError && (runtimeError || corpusError) ? runtimeErrObj || corpusErrObj : null
   const error = runtimeErrObj || corpusErrObj
   const refetch = () => {
     refetchRuntime()
@@ -60,7 +64,13 @@ export default function ConflictsPage() {
   }
 
   const status =
-    isLoading ? 'loading' : isError ? 'error' : conflicts.length === 0 ? 'empty' : 'ready'
+    isLoading
+      ? 'loading'
+      : isError
+        ? 'error'
+        : conflicts.length === 0 && !partialError
+          ? 'empty'
+          : 'ready'
 
   return (
     <AppLayout>
@@ -83,6 +93,21 @@ export default function ConflictsPage() {
             </Link>
           }
         />
+
+        {partialError && (
+          <div className="lx-message lx-message--alarm" role="alert">
+            <ShieldAlert size={15} strokeWidth={1.75} className="lx-message__icon" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <span className="lx-message__title">Partial results — one conflict source failed to load</span>
+              <span className="lx-message__body">
+                {partialError?.message || 'An unexpected error occurred.'} Shown conflicts may be incomplete.
+              </span>
+            </div>
+            <button type="button" onClick={refetch} className="lx-btn lx-btn--secondary shrink-0">
+              Retry
+            </button>
+          </div>
+        )}
 
         <AsyncState
           status={status}

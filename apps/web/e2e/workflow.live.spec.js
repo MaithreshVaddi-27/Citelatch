@@ -31,8 +31,10 @@ test.describe('live stack workbench flow', () => {
     await page.getByRole('button', { name: /sign in/i }).click()
     await expect(page).toHaveURL(/\/dashboard/)
 
-    await page.goto('/kbs')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.goto('/knowledge-bases')
+    await expect(
+      page.getByRole('heading', { level: 1, name: /knowledge bases/i }),
+    ).toBeVisible()
 
     await page.goto('/playground')
     await expect(page.getByRole('button', { name: /Run analysis/i })).toBeVisible()

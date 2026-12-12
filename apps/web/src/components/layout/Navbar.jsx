@@ -48,7 +48,7 @@ export function Navbar({ isOnline, recheck, setIsMobileOpen }) {
             so a single fixed label cannot satisfy it. Letting the wordmark
             supply the name keeps the link named at every width. */}
         <Link to="/dashboard" className="lx-topbar__brand">
-          <TrustRagEmblem size={28} framed />
+          <TrustRagEmblem size={28} />
           <span className="lx-topbar__wordmark">TRUSTRAG</span>
           <span className="lx-topbar__meta">Reliability workbench</span>
         </Link>

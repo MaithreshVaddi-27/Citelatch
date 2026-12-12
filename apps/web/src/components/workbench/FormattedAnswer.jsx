@@ -34,6 +34,14 @@ export function FormattedAnswer({ content, className = '' }) {
           li: ({ children }) => <li>{children}</li>,
           blockquote: ({ children }) => <blockquote>{children}</blockquote>,
           hr: () => <hr />,
+          // Model-generated images: same-origin only. An external src would
+          // leak reader IP/UA to an arbitrary host (tracking pixel).
+          img: ({ src, alt }) =>
+            typeof src === 'string' && src.startsWith('/') && !src.startsWith('//') ? (
+              <img src={src} alt={alt || ''} loading="lazy" referrerPolicy="no-referrer" />
+            ) : (
+              <span>{alt}</span>
+            ),
           a: ({ href, title, children }) =>
             isSafeHttpUrl(href, { allowRelative: true }) ? (
               <a href={href} title={title} rel="noopener noreferrer" target="_blank">

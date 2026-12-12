@@ -79,6 +79,7 @@ function SidebarLink({ to, label, icon: Icon, meta, isCollapsed }) {
   return (
     <NavLink
       to={to}
+      aria-label={isCollapsed ? label : undefined}
       title={isCollapsed ? label : undefined}
       className={({ isActive }) =>
         clsx(

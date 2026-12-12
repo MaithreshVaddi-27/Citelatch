@@ -148,7 +148,7 @@ export default function PlaygroundPage() {
         }
       )
     } catch (err) {
-      console.error('Failed to start analysis:', err)
+      console.error('Failed to start analysis:', err?.message || err)
       setLoading(false)
       const detail = err.response?.data?.error?.message || err.response?.data?.detail || err.message || 'Failed to start analysis'
       setError({ message: typeof detail === 'string' ? detail : JSON.stringify(detail) })

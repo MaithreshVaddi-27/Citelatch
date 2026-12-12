@@ -12,8 +12,7 @@ import { clsx } from 'clsx'
  * Redrawn for the Obsidian / Chrome Silver / Laser Crimson system.
  * Flat linework only — no gradients, filters, or live text.
  *
- * The `framed` and `glow` props are accepted but ignored; the mark carries
- * its own boundary.
+ * The mark carries its own boundary; no frame/glow variants exist.
  */
 
 export const TrustRagEmblem = memo(function TrustRagEmblem({

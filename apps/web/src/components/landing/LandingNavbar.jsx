@@ -14,7 +14,6 @@ import { NAV_LINKS } from './data/nav'
 export default function LandingNavbar() {
   const [scrolled, setScrolled] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const toggleRef = useRef(null)
   const drawerRef = useRef(null)
   const restoreFocusRef = useRef(null)
 
@@ -76,7 +75,7 @@ export default function LandingNavbar() {
       <header className="lx-nav" data-scrolled={scrolled}>
         <div className="lx-container lx-nav__inner">
           <Link to="/" className="lx-nav__brand" aria-label="TrustRAG home">
-            <TrustRagEmblem size={30} framed />
+            <TrustRagEmblem size={30} />
             <span className="lx-nav__wordmark">TRUSTRAG</span>
           </Link>
 
@@ -97,7 +96,6 @@ export default function LandingNavbar() {
             </Link>
             <button
               type="button"
-              ref={toggleRef}
               className="lx-nav__toggle"
               aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={drawerOpen}

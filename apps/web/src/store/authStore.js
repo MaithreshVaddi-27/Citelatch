@@ -37,7 +37,9 @@ function isTokenExpired(token) {
   // server still validates the signature; this only stops the UI from
   // rendering an authenticated shell for a token it cannot even read.
   if (!payload) return true
-  if (!payload.exp) return false  // Decodable token with no exp claim — non-expiring
+  // Backend access tokens always carry exp (app/security/security.py) — a
+  // decodable token without one is not a session token we issued.
+  if (!payload.exp) return true
   return Date.now() / 1000 > payload.exp - 10  // 10s skew buffer
 }
 
