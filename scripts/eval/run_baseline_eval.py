@@ -525,7 +525,18 @@ def run_query(
             "user_input": row["query"],
             "response": answer_text or None,
             "retrieved_contexts": served_contexts,
-            "reference": None,
+            # RAGAS ContextRecall needs a ground-truth reference; without one
+            # run_ragas_eval skips every sample (faithfulness=None). Best
+            # available gold text: evidence snippets, else answer keywords.
+            "reference": (
+                ". ".join(
+                    g["snippet"]
+                    for g in (row.get("gold_evidence") or [])
+                    if isinstance(g, dict) and g.get("snippet")
+                )
+                or ", ".join(row.get("gold_answer_keywords") or [])
+                or None
+            ),
         },
     }
 

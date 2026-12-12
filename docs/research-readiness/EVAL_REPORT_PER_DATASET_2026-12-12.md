@@ -19,12 +19,14 @@
 | TimeQA | Mirror sample 500 rows, 500/500 `hard` | Temporal answering | **NOT RUN** |
 | FreshQA | Sheet 1, 600 rows | Temporal/false-premise answering | **NOT RUN** (canonical sheet unconfirmed) |
 | FEVER / HotpotQA / NQ-open | 100-row mirror samples | — | **NOT RUN** (sanity only) |
-| WikiContradict | Not located | — | **BLOCKED** — formally excluded until sourced |
+| WikiContradict | Identity verified (NeurIPS 2024); data not located | — | **BLOCKED** — formally excluded until sourced |
 | Internal `baseline_v1` (27 queries) | Repo fixture | Regression smoke | Fixture only, **never benchmark evidence** |
 
 Freeze state: `experiments/results/freeze-manifest.json` generated clean-tree (`dirty:false`) at
 commit `a8b0b49` with Qdrant schema pinned. Commits after that point require re-freeze before any
-submission.
+submission. Dataset freeze: `experiments/results/dataset-freeze-manifest.json` (2026-12-12) records
+SHA-256 + size for all 33 files under `experiments/data/` (~979 MB) with per-dataset
+licence/provenance status — regenerate via `experiments/scripts/freeze_datasets.py` after any change.
 
 ---
 
@@ -44,8 +46,10 @@ submission.
 
   Recall at EMB threshold: conflict-type (n=607) 0.634; baseless-info (n=1,111) 0.809.
 - **Critical caveat — polarity:** as-run AUROC 0.294 < 0.5 means the detector score is *inverted*
-  relative to the label (higher cosine → *supported*). The inverted AUROC (0.706) is an exploratory
-  post-hoc observation and must **not** be reported as the primary result.
+  relative to the label (higher cosine → *supported*). Exact negated-score AUROC recomputed
+  2026-12-12 from the saved per-sentence test predictions (no rerun): EMB **0.7064**,
+  EMB+RERANK **0.7090** (n=19,999, prevalence 0.0841). This is an exploratory post-hoc correction
+  and must **not** be reported as the primary (pre-registered) result.
 - **Other caveats:** regex sentence splitting mis-splits abbreviations/decimals; Data2txt sources
   are dicts flattened in key order; this is detection over *given* responses, not Span F1 of
   TrustRAG-generated answers, and not the NLI verifier.
@@ -160,11 +164,15 @@ submission.
 not frozen. Intended roles only: FEVER = isolated NLI calibration, HotpotQA = multi-hop sanity,
 NQ = null/abstention sanity — none is end-to-end RAG evidence.
 
-## 9. WikiContradict (BLOCKED / excluded)
+## 9. WikiContradict (BLOCKED / excluded — identity verified 2026-12-12)
 
-253 instances + 55 human-eval subset design; no GitHub repo and no HF dataset located (2026-12-09
-search). Formally excluded from current claims; conflict-detection claims must not cite it until
-sourced (P1: contact authors / check supplementary links).
+Paper verified via OpenAlex: *WikiContradict: A Benchmark for Evaluating LLMs on Real-World
+Knowledge Conflicts from Wikipedia*, NeurIPS 2024 Datasets & Benchmarks Track,
+arXiv:2406.13805, DOI 10.52202/079017-3481. 253 instances + 55 human-eval subset design.
+Data still unlocated after: GitHub repository search (0 repos), Hugging Face datasets API
+(empty), arXiv abs page (no data links), NeurIPS proceedings fetch (timed out in audit env).
+Formally excluded from current claims; next step is the paper's data-availability statement /
+author contact (P1). Conflict-detection claims must not cite it until sourced.
 
 ## 10. Internal fixture — `baseline_v1.jsonl` (27 queries)
 
@@ -180,8 +188,10 @@ Regression-smoke corpus under `apps/api/tests/eval/datasets/`. Internal unit/reg
    k=3/k=8 metrics + 5 remaining ablations (Gate 5) have not run.
 2. **Sampling frames.** RAGBench/TimeQA samples are first-N file-order slices, not seeded random
    draws; HaluEval every-5th inherits file ordering.
-3. **Statistics to spec.** Bootstrap now B=10,000 (RGB rerun, RAGBench). Holm–Bonferroni is
-   implemented+unit-tested but not yet applied across a comparison family (Gate 5 remainder).
+3. **Statistics to spec.** Bootstrap now B=10,000 (RGB rerun, RAGBench). Holm–Bonferroni applied
+   2026-12-12 to stored paired-comparison families (reanalysis): HaluEval EMB-vs-LEX adj-p≈2e-45
+   (SIG), RERANK-vs-EMB 0.31 (n.s.); RGB refine both adj-p≈0 (SIG), RGB fact EMB−LEX SIG,
+   RERANK−EMB 0.45 (n.s.). No conclusion changes. Full Gate 5 application on system outputs remains.
 4. **Provenance debt.** TimeQA/FEVER/HotpotQA mirrors and RAGBench/RGB licences unverified;
    FreshQA canonical sheet unconfirmed; generator cutoffs undocumented (no generators run yet).
 5. **Transductive fits.** TF-IDF vectorizers fit on evaluated pools/texts (RGB, HaluEval) — mild

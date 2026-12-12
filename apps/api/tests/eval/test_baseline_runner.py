@@ -189,7 +189,10 @@ def test_cli_exports_every_attempt_with_separate_latency_samples(monkeypatch, tm
     assert runner.main() == 2
     artifact, samples = ragas_runner.load_samples(next(out.glob("*.json")))
     assert [sample["query_id"] for sample in samples] == [r["id"] for r in rows]
-    assert all(s["retrieved_contexts"] is None and s["reference"] is None for s in samples)
+    assert all(s["retrieved_contexts"] is None for s in samples)
+    # Reference is populated from gold data so the RAGAS runner does not skip
+    # every sample (previously always None -> all faithfulness scores None).
+    assert all(s["reference"] == "thirty days" for s in samples)
     by_id = {r["query_id"]: r for r in artifact["queries"]}
     assert {key: r["outcome"] for key, r in by_id.items()} == {
         "submission": "submission_error",
