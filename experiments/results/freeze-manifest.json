@@ -1,8 +1,8 @@
 {
   "manifest_version": "1.0",
-  "generated_at": "2026-12-12T14:42:49.392803+00:00",
+  "generated_at": "2026-12-12T14:49:42.513278+00:00",
   "git": {
-    "commit": "26d4a71b80166cc3dbad48e501a642b582b537c3",
+    "commit": "91b09a4b484bc47fba7c8b5b6bec94d79e50da4f",
     "branch": "feature/trustrag-refined",
     "dirty": false
   },
