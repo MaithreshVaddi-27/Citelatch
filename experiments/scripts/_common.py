@@ -35,6 +35,10 @@ def cross_encoder():
 def embed(texts):
     return np.array(emb_engine().embed_documents(list(texts)), dtype=np.float32)
 
+def embed_queries(texts):
+    eng = emb_engine()
+    return np.array([eng.embed_query(t) for t in texts], dtype=np.float32)
+
 def embed_all(texts, chunk=1000):
     out = []
     for i in range(0, len(texts), chunk):
@@ -60,8 +64,8 @@ def save_json(name, obj):
     path.write_text(json.dumps(obj, indent=2))
     print("wrote", path)
 
-def bootstrap_ci(a, b, seed=42):
-    r = ST.paired_bootstrap_test(a, b, n_resamples=2000, seed=seed)
+def bootstrap_ci(a, b, seed=42, n_resamples=10000):
+    r = ST.paired_bootstrap_test(a, b, n_resamples=n_resamples, seed=seed)
     return {"mean_diff": r.get("mean_difference", r.get("mean_diff")), "ci_low": r.get("ci_low"), "ci_high": r.get("ci_high"), "p_value": r.get("p_value")}
 
 def best_threshold(scores, labels):
