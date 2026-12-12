@@ -1,0 +1,91 @@
+{
+  "experiment": "E0 live smoke: B1 vs T-Full identical-budget fixture pilot (baseline_v1, n=27)",
+  "date": "2026-12-12",
+  "generator": "mlx-community/Llama-3.2-3B-Instruct-4bit (temp 0.0 via models.yaml 1.30)",
+  "arms": {
+    "B1": {
+      "file": "experiments/results/B1/B1_1.30_20261212T170805Z.json",
+      "env": {
+        "VERIFICATION_ENABLED": "0",
+        "RERANKER_ENABLED": "0",
+        "RECOVERY_MAX_ATTEMPTS": "0"
+      },
+      "outcome_match": 0.9259259259259259,
+      "citation_correctness_existence_check": 0.8043478260869565,
+      "terminal_p50_ms": 5058.291583001846,
+      "outcomes": {
+        "completed": 24,
+        "abstained": 3
+      }
+    },
+    "T-Full": {
+      "file": "experiments/results/T-Full/T-Full_1.30_20261212T165031Z.json",
+      "env": {
+        "VERIFICATION_ENABLED": "1",
+        "RERANKER_ENABLED": "1",
+        "RECOVERY_MAX_ATTEMPTS": "2",
+        "TEMPORAL_FILTER_ENABLED": "1",
+        "FUSED_DECOMPOSE_VERIFY": "1"
+      },
+      "outcome_match": 0.8518518518518519,
+      "citation_correctness_existence_check": 0.7666666666666667,
+      "terminal_p50_ms": 10157.671791996108,
+      "outcomes": {
+        "completed": 20,
+        "abstained": 7
+      }
+    }
+  },
+  "paired_tfull_minus_b1_outcome_match": {
+    "bootstrap": {
+      "n": 27,
+      "n_resamples": 10000,
+      "seed": 42,
+      "mean_diff": -0.07407407407407407,
+      "ci_level": 0.95,
+      "ci_low": -0.2222222222222222,
+      "ci_high": 0.07407407407407407,
+      "p_value": 0.4388
+    },
+    "mcnemar": {
+      "n": 27,
+      "a_only_correct": 1,
+      "b_only_correct": 3,
+      "discordant": 4,
+      "method": "exact_binomial",
+      "statistic": 1.0,
+      "p_value": 0.625
+    }
+  },
+  "by_query_class": {
+    "factual": {
+      "n": 14,
+      "tfull": 14,
+      "b1": 14
+    },
+    "temporal": {
+      "n": 3,
+      "tfull": 1,
+      "b1": 3
+    },
+    "conflicting": {
+      "n": 3,
+      "tfull": 3,
+      "b1": 3
+    },
+    "missing_evidence": {
+      "n": 2,
+      "tfull": 2,
+      "b1": 2
+    },
+    "adversarial": {
+      "n": 5,
+      "tfull": 3,
+      "b1": 3
+    }
+  },
+  "interpretation": "Pilot scale on a saturated 27-query fixture (retrieval recall 1.0 in prior legs): no evidence T-Full beats B1 on outcome-match (CI includes 0, McNemar p=0.625); T-Full costs ~2x median latency (10.2s vs 5.1s) and false-abstains on 2 temporal queries B1 answers. Citation metric is existence-check only, not entailment. This is an E0 harness smoke, NOT Gate-3 evidence; formal E2 needs n>=400 with official ALCE scoring + human labels.",
+  "rejected_legs": [
+    "experiments/results/B1/rejected-pre-verdict-fix/ (first B1 leg: finalize recompute bug, all-abstained artifact)"
+  ]
+}

@@ -101,8 +101,13 @@ P0 ──► E0 ──► E1 ──► E2 ──► E6/E7 ──► P3
   (documented in runner; presets stamped to arm-manifest.json).
 - **Verified:** backend 1019 passed, frontend 113 passed, ruff clean,
   ESLint clean, paper compiles. Changes uncommitted for review.
-- **Next (needs approval/compute decision):** E1/E4-local runs, then E2/E3/E6/E7
-  (16 GB+ or verified cloud generator), E5 annotator recruitment.
+- **E0 smoke + E4-lite done (2026-12-12):** live B1 vs T-Full fixture arms
+  (Δ outcome-match −0.074 [−0.222,+0.074], p=0.625 n.s. — see
+  `experiments/results/e0-smoke/summary.json`); WikiContradict retrieval
+  pair@8 EMB 0.759 vs LEX 0.739. Commits 48942b0/ff18f38/64f4248/397ff39+.
+- **Next (needs approval/compute decision):** formal E1 (seeded n=1,000
+  open-corpus), E2/E3/E6/E7 (16 GB+ or verified cloud generator), E5
+  annotator recruitment. E4-full (live conflict behaviour) after E1.
 
 ## Approval gate
 

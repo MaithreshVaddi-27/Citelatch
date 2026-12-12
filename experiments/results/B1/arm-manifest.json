@@ -1,0 +1,26 @@
+{
+  "arm": "B1",
+  "env": {
+    "VERIFICATION_ENABLED": "0",
+    "RERANKER_ENABLED": "0",
+    "RECOVERY_MAX_ATTEMPTS": "0"
+  },
+  "shell_env_matched": true,
+  "started_at": "2026-12-12T17:02:46.766831+00:00",
+  "command": [
+    "/Users/maithresh/Documents/TechCode/Projects/TrustRAG/apps/api/.venv/bin/python",
+    "/Users/maithresh/Documents/TechCode/Projects/TrustRAG/scripts/eval/run_baseline_eval.py",
+    "--config-name",
+    "B1",
+    "--out-dir",
+    "/Users/maithresh/Documents/TechCode/Projects/TrustRAG/experiments/results/B1",
+    "--kb-id",
+    "6b1d7962b983e4fdb46b146b",
+    "--token",
+    "<redacted>",
+    "--llm-provider",
+    "mlx",
+    "--llm-model",
+    "mlx-community/Llama-3.2-3B-Instruct-4bit"
+  ]
+}
