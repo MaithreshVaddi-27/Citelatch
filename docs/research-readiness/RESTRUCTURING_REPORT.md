@@ -1,7 +1,7 @@
 # Restructuring Report
 
 > **Date:** 2026-12-09
-> **Source plan:** [`REPOSITORY_RESTRUCTURING_PLAN.md`](REPOSITORY_RESTRUCTURING_PLAN.md)
+> **Source plan:** `REPOSITORY_RESTRUCTURING_PLAN.md` (deleted in `6155e22`; recover via `git show 363e619:docs/research-readiness/REPOSITORY_RESTRUCTURING_PLAN.md`)
 > **Status:** Incremental execution. Green on every verification gate below.
 > **Not committed, not pushed.** All changes are in the working tree.
 

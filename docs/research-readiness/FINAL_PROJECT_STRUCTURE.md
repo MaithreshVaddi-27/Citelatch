@@ -214,4 +214,4 @@ Listed so this document never overstates the current state:
 6. Consolidation of `docs/engineering` one-shot reports into `reports/`.
 
 The detailed rationale, risks and execution order for each is in
-[`REPOSITORY_RESTRUCTURING_PLAN.md`](REPOSITORY_RESTRUCTURING_PLAN.md).
+`REPOSITORY_RESTRUCTURING_PLAN.md` (deleted in `6155e22`; recover via git history).
