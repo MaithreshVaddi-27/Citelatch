@@ -50,6 +50,7 @@ def load_ports(path: Path = PORTS_YAML) -> dict[str, int]:
         "frontend",
         "ollama",
         "llamacpp",
+        "mlx",
         "mongodb",
         "qdrant_http_host",
         "qdrant_http_container",
@@ -142,7 +143,15 @@ def apply(check: bool = False) -> int:
     for rel, subs in rules.items():
         path = ROOT / rel
         if not path.exists():
-            print(f"SKIP (missing): {rel}")
+            # A missing consumer in --check mode is drift the gate must
+            # catch (a deleted file would otherwise silently stop being
+            # port-synced). .env is exempt: it is gitignored and legitimately
+            # absent on fresh checkouts/CI.
+            if check and rel != ".env":
+                print(f"MISSING (check): {rel}")
+                failed.append(rel)
+            else:
+                print(f"SKIP (missing): {rel}")
             continue
         original = path.read_text(encoding="utf-8")
         updated = original
@@ -167,6 +176,9 @@ def apply(check: bool = False) -> int:
     compose = ROOT / "docker-compose.yml"
     if compose.exists():
         _sync_compose(compose, ports, check, failed)
+    elif check:
+        print("MISSING (check): docker-compose.yml")
+        failed.append("docker-compose.yml")
     if check and failed:
         print(f"\nDRIFT in: {', '.join(failed)} — run `python3 scripts/checks/apply_ports.py`")
         return 1

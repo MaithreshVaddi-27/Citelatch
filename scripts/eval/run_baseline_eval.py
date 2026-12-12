@@ -672,11 +672,41 @@ def main() -> int:
     parser.add_argument("--post-experiment", action="store_true")
     args = parser.parse_args()
 
-    dataset_rows = [
-        json.loads(line)
-        for line in Path(args.dataset).read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    # Fail fast on usage/shape errors (exit 2) BEFORE any API call: a
+    # malformed row or numeric arg discovered mid-run would waste the run
+    # and blur the results artifact with avoidable per-query errors.
+    if args.top_k < 1:
+        parser.error("--top-k must be >= 1")
+    if args.poll_interval <= 0:
+        parser.error("--poll-interval must be > 0")
+    if args.poll_timeout <= 0:
+        parser.error("--poll-timeout must be > 0")
+    if args.delay_seconds < 0:
+        parser.error("--delay-seconds must be >= 0")
+    if args.token and len(args.token.split(".")) != 3:
+        parser.error("--token is not a JWT (expected 3 dot-separated segments)")
+
+    try:
+        dataset_text = Path(args.dataset).read_text(encoding="utf-8")
+    except OSError as exc:
+        parser.error(f"cannot read dataset {args.dataset}: {exc}")
+    try:
+        dataset_rows = [json.loads(line) for line in dataset_text.splitlines() if line.strip()]
+    except json.JSONDecodeError as exc:
+        parser.error(f"dataset {args.dataset} is not valid JSONL: {exc}")
+    if not dataset_rows:
+        parser.error(f"dataset {args.dataset} has no rows")
+    seen_ids: set[str] = set()
+    for idx, row in enumerate(dataset_rows, start=1):
+        if not isinstance(row, dict):
+            parser.error(f"dataset row {idx} is not a JSON object")
+        for field in ("id", "query", "query_class"):
+            value = row.get(field)
+            if not isinstance(value, str) or not value.strip():
+                parser.error(f"dataset row {idx} missing non-empty '{field}'")
+        if row["id"] in seen_ids:
+            parser.error(f"dataset row {idx} duplicates id {row['id']!r}")
+        seen_ids.add(row["id"])
     print(f"Dataset: {args.dataset} ({len(dataset_rows)} queries)")
     eval_profile = load_eval_profile(args.judge_profile) if args.judge_profile else None
     if eval_profile and eval_profile["provider"] not in {"mlx", "ollama", "llama_cpp", "llamacpp"}:
