@@ -1,0 +1,299 @@
+{
+  "gate3_gemma3_1b": {
+    "n_scored": 23,
+    "overall_accuracy": 0.4348,
+    "auarc_risk": 0.4532,
+    "curve": [
+      {
+        "coverage": 0.0435,
+        "selective_accuracy": 0.0
+      },
+      {
+        "coverage": 0.087,
+        "selective_accuracy": 0.5
+      },
+      {
+        "coverage": 0.1304,
+        "selective_accuracy": 0.3333
+      },
+      {
+        "coverage": 0.1739,
+        "selective_accuracy": 0.5
+      },
+      {
+        "coverage": 0.2174,
+        "selective_accuracy": 0.6
+      },
+      {
+        "coverage": 0.2609,
+        "selective_accuracy": 0.6667
+      },
+      {
+        "coverage": 0.3043,
+        "selective_accuracy": 0.7143
+      },
+      {
+        "coverage": 0.3478,
+        "selective_accuracy": 0.75
+      },
+      {
+        "coverage": 0.3913,
+        "selective_accuracy": 0.7778
+      },
+      {
+        "coverage": 0.4348,
+        "selective_accuracy": 0.7
+      },
+      {
+        "coverage": 0.4783,
+        "selective_accuracy": 0.7273
+      },
+      {
+        "coverage": 0.5217,
+        "selective_accuracy": 0.6667
+      },
+      {
+        "coverage": 0.5652,
+        "selective_accuracy": 0.6154
+      },
+      {
+        "coverage": 0.6087,
+        "selective_accuracy": 0.5714
+      },
+      {
+        "coverage": 0.6522,
+        "selective_accuracy": 0.5333
+      },
+      {
+        "coverage": 0.6957,
+        "selective_accuracy": 0.5
+      },
+      {
+        "coverage": 0.7391,
+        "selective_accuracy": 0.5294
+      },
+      {
+        "coverage": 0.7826,
+        "selective_accuracy": 0.5
+      },
+      {
+        "coverage": 0.8261,
+        "selective_accuracy": 0.5263
+      },
+      {
+        "coverage": 0.8696,
+        "selective_accuracy": 0.5
+      },
+      {
+        "coverage": 0.913,
+        "selective_accuracy": 0.4762
+      },
+      {
+        "coverage": 0.9565,
+        "selective_accuracy": 0.4545
+      },
+      {
+        "coverage": 1.0,
+        "selective_accuracy": 0.4348
+      }
+    ]
+  },
+  "gate3_llamacpp_lfm25_1p2b": {
+    "n_scored": 23,
+    "overall_accuracy": 0.6522,
+    "auarc_risk": 0.108,
+    "curve": [
+      {
+        "coverage": 0.0435,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.087,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.1304,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.1739,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.2174,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.2609,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.3043,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.3478,
+        "selective_accuracy": 0.875
+      },
+      {
+        "coverage": 0.3913,
+        "selective_accuracy": 0.8889
+      },
+      {
+        "coverage": 0.4348,
+        "selective_accuracy": 0.9
+      },
+      {
+        "coverage": 0.4783,
+        "selective_accuracy": 0.9091
+      },
+      {
+        "coverage": 0.5217,
+        "selective_accuracy": 0.9167
+      },
+      {
+        "coverage": 0.5652,
+        "selective_accuracy": 0.9231
+      },
+      {
+        "coverage": 0.6087,
+        "selective_accuracy": 0.9286
+      },
+      {
+        "coverage": 0.6522,
+        "selective_accuracy": 0.9333
+      },
+      {
+        "coverage": 0.6957,
+        "selective_accuracy": 0.9375
+      },
+      {
+        "coverage": 0.7391,
+        "selective_accuracy": 0.8824
+      },
+      {
+        "coverage": 0.7826,
+        "selective_accuracy": 0.8333
+      },
+      {
+        "coverage": 0.8261,
+        "selective_accuracy": 0.7895
+      },
+      {
+        "coverage": 0.8696,
+        "selective_accuracy": 0.75
+      },
+      {
+        "coverage": 0.913,
+        "selective_accuracy": 0.7143
+      },
+      {
+        "coverage": 0.9565,
+        "selective_accuracy": 0.6818
+      },
+      {
+        "coverage": 1.0,
+        "selective_accuracy": 0.6522
+      }
+    ]
+  },
+  "gate3_mlx_llama32_3b": {
+    "n_scored": 23,
+    "overall_accuracy": 0.8696,
+    "auarc_risk": 0.0162,
+    "curve": [
+      {
+        "coverage": 0.0435,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.087,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.1304,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.1739,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.2174,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.2609,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.3043,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.3478,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.3913,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.4348,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.4783,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.5217,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.5652,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.6087,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.6522,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.6957,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.7391,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.7826,
+        "selective_accuracy": 1.0
+      },
+      {
+        "coverage": 0.8261,
+        "selective_accuracy": 0.9474
+      },
+      {
+        "coverage": 0.8696,
+        "selective_accuracy": 0.95
+      },
+      {
+        "coverage": 0.913,
+        "selective_accuracy": 0.9524
+      },
+      {
+        "coverage": 0.9565,
+        "selective_accuracy": 0.9091
+      },
+      {
+        "coverage": 1.0,
+        "selective_accuracy": 0.8696
+      }
+    ]
+  }
+}
