@@ -18,7 +18,7 @@ Requires the API stack + gate3_lite_setup creds file. Checkpointed: completed
 source_ids in the records JSONL are skipped on rerun.
 
 Usage (from repo root):
-  apps/api/.venv/bin/python experiments/scripts/gate3_ragtruth_qa.py <creds.json>
+  apps/api/.venv/bin/python experiments/scripts/gate3_ragtruth_qa.py <creds.json> [provider] [model]
 """
 
 import json
@@ -44,6 +44,7 @@ HERE = Path(__file__).resolve().parent
 RESULTS = HERE.parent / "results" / "gate3-lite"
 RECORDS = RESULTS / "ragtruth-qa-records.jsonl"
 MODEL = "gemma3:1b"
+PROVIDER = "ollama"
 N_ITEMS = 30
 N_TRAIN_TUNE = 300
 TERMINAL = {"completed", "abstained", "failed"}
@@ -165,7 +166,7 @@ def run_item(token, source_id, source_record, original_response):
         body={
             "knowledge_base_id": kb_id,
             "query": question,
-            "llm_provider": "ollama",
+            "llm_provider": PROVIDER,
             "llm_model": MODEL,
         },
     )
@@ -213,6 +214,12 @@ def run_item(token, source_id, source_record, original_response):
 
 
 def main() -> int:
+    global MODEL, PROVIDER
+    if len(sys.argv) > 2:
+        PROVIDER = sys.argv[2]
+    if len(sys.argv) > 3:
+        MODEL = sys.argv[3]
+    print(f"provider={PROVIDER} model={MODEL}")
     creds = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     token = creds["token"]
     src = load_sources()
@@ -265,7 +272,10 @@ def main() -> int:
         and (r.get("original_detector") or {}).get("unsupported_rate") is not None
     ]
     summary = {
-        "design": "30 deterministic QA test sources (sorted source_id), per-item KB, gemma3:1b identical budgets",
+        "design": (
+            "30 deterministic QA test sources (sorted source_id), per-item KB, "
+            f"{PROVIDER}/{MODEL} identical budgets"
+        ),
         "detector": {
             "threshold_negated_emb": threshold,
             **tune_info,
