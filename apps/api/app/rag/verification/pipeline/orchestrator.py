@@ -75,7 +75,7 @@ def _get_collection(name):
 
 
 def fused_decompose_verify(*args, **kwargs):
-    from app.rag.verification.pipeline.decomposition import decompose_answer_to_claims as _real
+    from app.rag.verification.pipeline.nli import fused_decompose_verify as _real
 
     return _shim_or("fused_decompose_verify", _real)(*args, **kwargs)
 

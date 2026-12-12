@@ -375,74 +375,106 @@ async def create_kb_snapshot(kb_id_str: str, user_id_str: str, version: str = "1
                 "is_snapshot": True,
             }
         )
-    if doc_copies:
-        await doc_coll.insert_many(doc_copies)
+    try:
+        if doc_copies:
+            await doc_coll.insert_many(doc_copies)
 
-    doc_version_map = {str(d["_id"]): d.get("version", "1.0") for d in existing_docs}
-    chunk_copies: list[dict[str, Any]] = []
-    image_refs: dict[tuple[str, int], str | None] = {}
-    copied_images: dict[tuple[str, str], str] = {}
-    for chunk in existing_chunks:
-        source_doc_id = str(chunk["document_id"])
-        remapped_doc_id = doc_id_map.get(source_doc_id)
-        chunk_key = (source_doc_id, chunk["chunk_index"])
-        if remapped_doc_id is None or chunk_key in image_refs:
-            raise ConflictError("Source has orphaned or duplicate chunks; snapshot not completed")
-        new_image_ref = None
-        if source_ref := chunk.get("page_image_ref"):
-            image_key = (remapped_doc_id, source_ref)
-            new_image_ref = copied_images.get(image_key)
-            if new_image_ref is None:
-                new_image_ref = page_images_mod.copy_page_image(
-                    source_ref, snapshot_id_str, remapped_doc_id
+        doc_version_map = {str(d["_id"]): d.get("version", "1.0") for d in existing_docs}
+        chunk_copies: list[dict[str, Any]] = []
+        image_refs: dict[tuple[str, int], str | None] = {}
+        copied_images: dict[tuple[str, str], str] = {}
+        for chunk in existing_chunks:
+            source_doc_id = str(chunk["document_id"])
+            remapped_doc_id = doc_id_map.get(source_doc_id)
+            chunk_key = (source_doc_id, chunk["chunk_index"])
+            if remapped_doc_id is None or chunk_key in image_refs:
+                raise ConflictError(
+                    "Source has orphaned or duplicate chunks; snapshot not completed"
                 )
+            new_image_ref = None
+            if source_ref := chunk.get("page_image_ref"):
+                image_key = (remapped_doc_id, source_ref)
+                new_image_ref = copied_images.get(image_key)
                 if new_image_ref is None:
-                    raise ConflictError("Could not copy OCR page image; snapshot not completed")
-                copied_images[image_key] = new_image_ref
-        image_refs[chunk_key] = new_image_ref
-        chunk_copies.append(
-            {
-                "document_id": ObjectId(remapped_doc_id),
-                "knowledge_base_id": ObjectId(result.inserted_id),
-                "user_id": current_kb["user_id"],
-                "chunk_index": chunk["chunk_index"],
-                "text": chunk["text"],
-                "page": chunk["page"],
-                "character_offset": chunk["character_offset"],
-                "zone": chunk.get("zone", "body"),
-                "text_hash": chunk.get("text_hash"),
-                "ocr_used": bool(chunk.get("ocr_used", False)),
-                "ocr_confidence": chunk.get("ocr_confidence"),
-                "page_image_ref": new_image_ref,
-                "document_version": doc_version_map.get(str(chunk["document_id"]), version),
-                "is_snapshot": True,
-            }
+                    new_image_ref = page_images_mod.copy_page_image(
+                        source_ref, snapshot_id_str, remapped_doc_id
+                    )
+                    if new_image_ref is None:
+                        raise ConflictError("Could not copy OCR page image; snapshot not completed")
+                    copied_images[image_key] = new_image_ref
+            image_refs[chunk_key] = new_image_ref
+            chunk_copies.append(
+                {
+                    "document_id": ObjectId(remapped_doc_id),
+                    "knowledge_base_id": ObjectId(result.inserted_id),
+                    "user_id": current_kb["user_id"],
+                    "chunk_index": chunk["chunk_index"],
+                    "text": chunk["text"],
+                    "page": chunk["page"],
+                    "character_offset": chunk["character_offset"],
+                    "zone": chunk.get("zone", "body"),
+                    "text_hash": chunk.get("text_hash"),
+                    "ocr_used": bool(chunk.get("ocr_used", False)),
+                    "ocr_confidence": chunk.get("ocr_confidence"),
+                    "page_image_ref": new_image_ref,
+                    "document_version": doc_version_map.get(str(chunk["document_id"]), version),
+                    "is_snapshot": True,
+                }
+            )
+        for idx in range(0, len(chunk_copies), 1000):
+            await chunks_coll.insert_many(chunk_copies[idx : idx + 1000])
+
+        # Copy Qdrant vectors into the snapshot collection so a later rollback
+        # restores searchable state (Mongo copies alone would leave retrieval empty).
+        await _copy_kb_vectors(str(current_kb["_id"]), snapshot_id_str, doc_id_map, image_refs)
+
+        # Write completion last. An interrupted copy cannot be promoted, even if empty.
+        complete_fields: dict[str, Any] = {
+            "snapshot_manifest": _snapshot_manifest(
+                list(doc_id_map.values()), _chunk_refs(chunk_copies)
+            ),
+        }
+        if current_kb.get("embedding_model"):
+            complete_fields.update(
+                embedding_model=current_kb["embedding_model"],
+                embedding_dim=current_kb.get("embedding_dim"),
+            )
+        completed = await kb_coll.update_one(
+            {"_id": result.inserted_id, "is_snapshot": True}, {"$set": complete_fields}
         )
-    for idx in range(0, len(chunk_copies), 1000):
-        await chunks_coll.insert_many(chunk_copies[idx : idx + 1000])
+        if completed.matched_count != 1:
+            raise ConflictError("Snapshot changed before the copy completed")
 
-    # Copy Qdrant vectors into the snapshot collection so a later rollback
-    # restores searchable state (Mongo copies alone would leave retrieval empty).
-    await _copy_kb_vectors(str(current_kb["_id"]), snapshot_id_str, doc_id_map, image_refs)
-
-    # Write completion last. An interrupted copy cannot be promoted, even if empty.
-    complete_fields: dict[str, Any] = {
-        "snapshot_manifest": _snapshot_manifest(
-            list(doc_id_map.values()), _chunk_refs(chunk_copies)
-        ),
-    }
-    if current_kb.get("embedding_model"):
-        complete_fields.update(
-            embedding_model=current_kb["embedding_model"],
-            embedding_dim=current_kb.get("embedding_dim"),
+        return serialize_kb(snapshot_doc, len(doc_copies))
+    except Exception:
+        # Remove the partial snapshot (KB row, copied docs/chunks, copied
+        # vectors, copied page images) so repeated failures cannot
+        # accumulate orphan snapshot KBs. Best-effort per step; the
+        # original exception always propagates.
+        logger.warning(
+            "Snapshot copy failed; cleaning partial snapshot", snapshot_id=snapshot_id_str
         )
-    completed = await kb_coll.update_one(
-        {"_id": result.inserted_id, "is_snapshot": True}, {"$set": complete_fields}
-    )
-    if completed.matched_count != 1:
-        raise ConflictError("Snapshot changed before the copy completed")
-
-    return serialize_kb(snapshot_doc, len(doc_copies))
+        try:
+            await doc_coll.delete_many({"knowledge_base_id": result.inserted_id})
+        except Exception as cleanup_exc:
+            logger.warning("Snapshot cleanup: doc delete failed", error=str(cleanup_exc))
+        try:
+            await chunks_coll.delete_many({"knowledge_base_id": result.inserted_id})
+        except Exception as cleanup_exc:
+            logger.warning("Snapshot cleanup: chunk delete failed", error=str(cleanup_exc))
+        try:
+            await kb_coll.delete_one({"_id": result.inserted_id})
+        except Exception as cleanup_exc:
+            logger.warning("Snapshot cleanup: KB delete failed", error=str(cleanup_exc))
+        try:
+            await delete_kb_collection(snapshot_id_str)
+        except Exception as cleanup_exc:
+            logger.warning("Snapshot cleanup: vector delete failed", error=str(cleanup_exc))
+        try:
+            page_images_mod.delete_kb_page_images(snapshot_id_str)
+        except Exception as cleanup_exc:
+            logger.warning("Snapshot cleanup: page-image delete failed", error=str(cleanup_exc))
+        raise
 
 
 def _chunk_refs(chunks: list[dict[str, Any]]) -> dict[tuple[str, int], str | None]:
