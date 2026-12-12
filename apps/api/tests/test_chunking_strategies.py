@@ -82,6 +82,32 @@ def test_semantic_splits_markdown_sections_with_true_offsets():
     assert "ship within 5 days" in joined
 
 
+def test_all_strategies_propagate_ocr_failed():
+    """Every strategy must carry ocr_failed through (pipeline degrades on it).
+
+    Semantic/Progressive/LayoutAware rebuild page dicts for chunk_text and
+    previously dropped the flag, so OCR-failed pages silently indexed as
+    clean under those strategies.
+    """
+    pages = [
+        {
+            "page": 1,
+            "text": ("Alpha record text with enough words to chunk. " * 30),
+            "ocr_failed": True,
+            "ocr_used": True,
+        }
+    ]
+    for strategy in (
+        strategies.SemanticChunkingStrategy(),
+        strategies.ProgressiveChunkingStrategy(),
+        strategies.LayoutAwareChunkingStrategy(),
+        strategies.SlidingWindowStrategy(),
+    ):
+        chunks = strategy.chunk(pages, chunk_size=200, chunk_overlap=20)
+        assert chunks, type(strategy).__name__
+        assert all(c.get("ocr_failed") is True for c in chunks), type(strategy).__name__
+
+
 def test_semantic_single_section_matches_sliding_boundaries():
     pages = [{"page": 2, "text": "plain prose without any headings. " * 60}]
     semantic = strategies.SemanticChunkingStrategy().chunk(pages, chunk_size=200, chunk_overlap=20)

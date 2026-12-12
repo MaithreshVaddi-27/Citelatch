@@ -222,7 +222,9 @@ async def list_all_user_conflicts(
     claims_coll = _get_collection(Collections.CLAIMS)
     evidence_coll = _get_collection(Collections.EVIDENCE)
 
-    per_source = min(skip + limit, 100)
+    # The two sources are merged and re-sorted, so each must supply the FULL
+    # skip+limit window — capping at 100 silently emptied pages beyond it.
+    per_source = skip + limit
     cursor_claims = (
         claims_coll.find({"analysis_id": {"$in": a_ids}, "state": "CONTRADICTED"})
         .sort("created_at", -1)
@@ -230,7 +232,13 @@ async def list_all_user_conflicts(
     )
     cursor_evidence = (
         evidence_coll.find(
-            {"analysis_id": {"$in": a_ids}, "integrity_status": {"$nin": ["VERIFIED", None]}}
+            # EXTERNAL_UNAUDITED (web evidence, never audited by design) is
+            # not an integrity compromise — excluding it keeps this list to
+            # genuinely flagged evidence.
+            {
+                "analysis_id": {"$in": a_ids},
+                "integrity_status": {"$nin": ["VERIFIED", "EXTERNAL_UNAUDITED", None]},
+            }
         )
         .sort("created_at", -1)
         .limit(per_source)
@@ -352,6 +360,10 @@ async def list_corpus_conflicts(
     divergences: list[dict[str, Any]] = []
     seen_pairs: set[tuple[str, str, tuple[str, ...], tuple[str, ...]]] = set()
     for kb_id, entries in by_kb.items():
+        # Bound the pairwise scan: 400 entries/KB caps the O(n^2) loop at
+        # ~80k comparisons (the 300-chunk fetch above already bounds this;
+        # sentences-per-chunk is the unbounded factor).
+        entries = entries[:400]
         kb_name = kb_names.get(kb_id, "Knowledge Base")
         for idx_a, (doc_a, sent_a, topics_a, qty_a) in enumerate(entries):
             for doc_b, sent_b, topics_b, qty_b in entries[idx_a + 1 :]:
