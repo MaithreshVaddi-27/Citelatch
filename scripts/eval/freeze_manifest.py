@@ -109,6 +109,14 @@ def build_manifest(
     qdrant_init = repo_root / "apps" / "api" / "app" / "persistence" / "qdrant" / "__init__.py"
     models_summary = _load_models_summary(models_yaml)
 
+    # E0: pin prompt templates — git commit covers them implicitly, but an
+    # experiment record must name the exact prompt bytes it ran.
+    prompt_files = [
+        repo_root / "apps" / "api" / "app" / "rag" / "generation" / "prompt.py",
+        repo_root / "apps" / "api" / "app" / "rag" / "verification" / "prompts.py",
+    ]
+    prompts = [_file_record(p, base_dir=repo_root) for p in prompt_files]
+
     return {
         "manifest_version": "1.0",
         "generated_at": datetime.now(UTC).isoformat(),
@@ -135,6 +143,7 @@ def build_manifest(
             "sparse_modifier": "IDF",
         },
         "onnx_weights": onnx_weights,
+        "prompts": prompts,
     }
 
 

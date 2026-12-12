@@ -242,6 +242,28 @@ class TestModelConfig:
         monkeypatch.setenv("MLX_BASE_URL", "http://127.0.0.1:8091/v1")
         assert get_settings().mlx_base_url == "http://127.0.0.1:8091/v1"
 
+    def test_eval_arm_switches_default_on(self, monkeypatch) -> None:
+        """E0 arms default to production behavior; env turns them off."""
+        for var in ("VERIFICATION_ENABLED", "TEMPORAL_FILTER_ENABLED", "MAX_CLAIM_RETRIEVALS"):
+            monkeypatch.delenv(var, raising=False)
+        cfg = self._make_config()
+        assert cfg.verification_enabled is True
+        assert cfg.temporal_filter_enabled is True
+        assert cfg.tier_caps("ollama")["max_claim_retrievals"] > 0
+
+    def test_eval_arm_switches_env_off(self, monkeypatch) -> None:
+        monkeypatch.setenv("VERIFICATION_ENABLED", "0")
+        monkeypatch.setenv("TEMPORAL_FILTER_ENABLED", "0")
+        monkeypatch.setenv("MAX_CLAIM_RETRIEVALS", "0")
+        cfg = self._make_config()
+        assert cfg.verification_enabled is False
+        assert cfg.temporal_filter_enabled is False
+        assert cfg.max_claim_retrievals == 0
+        assert cfg.tier_caps("ollama")["max_claim_retrievals"] == 0
+        snap = cfg.as_snapshot()
+        assert snap["verification_enabled"] is False
+        assert snap["temporal_filter_enabled"] is False
+
 
 # ─── Settings tests ───────────────────────────────────────────────────────────
 

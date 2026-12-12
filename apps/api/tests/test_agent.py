@@ -195,6 +195,29 @@ async def test_verification_node_pass(mock_execute):
 @patch("app.rag.agent.graph.add_trace_event", AsyncMock())
 @patch("app.rag.agent.graph.execute_claim_verification")
 @pytest.mark.asyncio
+async def test_verification_node_disabled_skips_nli(mock_execute, monkeypatch):
+    """E0 arm: VERIFICATION_ENABLED=0 passes raw answer, never calls NLI."""
+    monkeypatch.setenv("VERIFICATION_ENABLED", "0")
+    state = {
+        "analysis_id": "64ee39d09c6292376e191983",
+        "answer": "Raw baseline answer.",
+        "chunks": [{"text": "evidence"}],
+        "evidence_ids": [],
+        "verdict_status": "FAIL",
+        "claims": [],
+    }
+
+    res = await verification_node(state)
+
+    mock_execute.assert_not_called()
+    assert res["verdict_status"] == "PASS"
+    assert res["claims"] == []
+    assert res["diagnosis_type"] == "NONE"
+
+
+@patch("app.rag.agent.graph.add_trace_event", AsyncMock())
+@patch("app.rag.agent.graph.execute_claim_verification")
+@pytest.mark.asyncio
 async def test_verification_node_fail(mock_execute):
     mock_claims = [
         {"text": "Claim 1", "state": "SUPPORTED"},

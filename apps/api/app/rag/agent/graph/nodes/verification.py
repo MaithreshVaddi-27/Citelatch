@@ -104,6 +104,21 @@ async def verification_node(state: AgentState) -> AgentState:
             logger.info("Generation abstained and maximum recovery attempts reached")
         return state
 
+    # E0 eval-arm switch: verification disabled (B1/B2 baselines) delivers the
+    # raw generated answer with no claim checks and no recovery trigger.
+    if not cfg.verification_enabled:
+        state["claims"] = []
+        state["reliability_score"] = None
+        state["diagnosis_type"] = "NONE"
+        state["diagnosis_failures"] = []
+        state["verdict_status"] = "PASS"
+        await _graph_mod.add_trace_event(
+            state["analysis_id"],
+            "claims.skipped_disabled",
+            {"message": "Claim verification disabled by VERIFICATION_ENABLED=0 (eval arm)"},
+        )
+        return state
+
     await _graph_mod.add_trace_event(
         state["analysis_id"],
         "claims.started",

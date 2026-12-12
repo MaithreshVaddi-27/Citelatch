@@ -332,6 +332,24 @@ class ModelConfig:
         return _parse_bool(val, True)
 
     @property
+    def verification_enabled(self) -> bool:
+        """Eval-arm switch (E0): VERIFICATION_ENABLED=0 disables claim
+        verification entirely (B1/B2 baselines deliver the raw answer)."""
+        env_val = os.environ.get("VERIFICATION_ENABLED")
+        if env_val is not None:
+            return _parse_bool(env_val)
+        return True
+
+    @property
+    def temporal_filter_enabled(self) -> bool:
+        """Eval-arm switch (E0): TEMPORAL_FILTER_ENABLED=0 disables
+        effective-date window drops (orphan-drop guard stays on)."""
+        env_val = os.environ.get("TEMPORAL_FILTER_ENABLED")
+        if env_val is not None:
+            return _parse_bool(env_val)
+        return True
+
+    @property
     def max_verification_time_seconds(self) -> int:
         return int(self._get("verification", "max_verification_time_seconds"))
 
@@ -714,6 +732,9 @@ class ModelConfig:
 
     @property
     def max_claim_retrievals(self) -> int:
+        env_val = os.environ.get("MAX_CLAIM_RETRIEVALS")
+        if env_val is not None:
+            return int(env_val)
         value = self._get("cost_controls", "max_claim_retrievals", required=False)
         return int(value) if value is not None else 3
 
@@ -881,7 +902,12 @@ class ModelConfig:
             "max_context_chunks": 8,
             "max_claim_retrievals": 3,
         }
-        return {k: int(tier_config.get(k, v)) for k, v in defaults.items()}
+        caps = {k: int(tier_config.get(k, v)) for k, v in defaults.items()}
+        # E0 arm switch: env wins over tier yaml (0 disables claim retrieval).
+        env_claim_retrievals = os.environ.get("MAX_CLAIM_RETRIEVALS")
+        if env_claim_retrievals is not None:
+            caps["max_claim_retrievals"] = int(env_claim_retrievals)
+        return caps
 
     def as_snapshot(self) -> dict[str, Any]:
         """Return a flat dict for recording with each analysis run."""
@@ -894,6 +920,8 @@ class ModelConfig:
             "embedding_dimensionality": self.embedding_dimensionality,
             "verification_provider": self.verification_provider,
             "verification_model": self.verification_model,
+            "verification_enabled": self.verification_enabled,
+            "temporal_filter_enabled": self.temporal_filter_enabled,
             "reranker_enabled": self.reranker_enabled,
             "reranker_model": self.reranker_model if self.reranker_enabled else None,
             "fusion_method": self.fusion_method,

@@ -130,7 +130,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 # N-93/A-15: coverage was printed every run but never gated. --cov-fail-under
 # is the ratchet: it fails the suite below the floor, so coverage cannot silently
-# regress. Lower it deliberately as the floor is raised over time.
+# regress. Last measured 82.56% (2026-12-12 audit); raise deliberately over time.
 addopts = "--cov=app --cov-report=term-missing --cov-fail-under=78 -v"
 
 [tool.mypy]

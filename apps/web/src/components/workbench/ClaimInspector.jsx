@@ -19,6 +19,7 @@ const FILTERS = [
   { id: 'SUPPORTED', label: 'Supported' },
   { id: 'CONTRADICTED', label: 'Contradicted' },
   { id: 'NEUTRAL', label: 'Neutral' },
+  { id: 'UNCHECKED', label: 'Unverified' },
 ]
 
 export const ClaimInspector = memo(function ClaimInspector({ claims = [] }) {

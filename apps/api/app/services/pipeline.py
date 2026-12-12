@@ -843,7 +843,7 @@ async def run_analysis_pipeline(
 
     Phases:
       1. Retrieve segments using hybrid (dense + sparse) matching
-      2. Ground with live MCP web search (Tavily / DuckDuckGo) if enabled
+      2. Ground with live MCP web search (Tavily only) if enabled
       3. Apply temporal filters using parent document dates
       4. Rerank top matches using CrossEncoder
       5. Persist segments as Evidence models in MongoDB

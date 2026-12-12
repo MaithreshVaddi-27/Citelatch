@@ -217,6 +217,8 @@ Docker Compose connects to host MongoDB; Atlas remains supported via
 - Allows free-tier zero-API-key search via DuckDuckGo, high-accuracy RAG search via Tavily, or parallel hybrid execution with automatic URL deduplication.
 - Centralizes security controls (SSRF URL sanitization and query length enforcement).
 
+**Amendment:** DuckDuckGo support was later removed; web grounding is Tavily-only (`test_search_mcp.py`).
+
 ---
 
 ## D-16: Dual-Channel Polling & Real-Time Telemetry HUD in Workbench

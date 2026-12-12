@@ -101,7 +101,7 @@ The portfolio differentiator is the **reliability → diagnosis → recovery loo
 - Sparse/BM25 retrieval: client-side TF saturation + Qdrant server-side IDF (`Modifier.IDF`), `sparse_top_k: 20` (set `0` to disable)
 - Hybrid fusion: Reciprocal Rank Fusion (RRF, `rrf_k: 60`), `fusion_top_k: 20` enforced post-RRF
 - Deterministic query router: SIMPLE / TEMPORAL / COMPARISON / COMPLEX (regex-based, no LLM, fan-out ≤3 via `max_sub_queries`)
-- Optional reranking: ONNX int8 CrossEncoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`), batched with early termination, result cache, RRF fallback; depth cap `top_k: 20` floored at `fusion_top_k`
+- Optional reranking: ONNX int8 CrossEncoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`), batched with early termination, RRF fallback (no result cache); depth cap `top_k: 20` floored at `fusion_top_k`
 - Per-branch timeouts: 45s dense / 45s sparse, 60s hybrid total; hard failure on any branch timeout (`RetrievalOutageError`)
 
 ### Persistence
@@ -376,7 +376,7 @@ embedding:
   model: "BAAI/bge-small-en-v1.5"
   output_dimensionality: 384
   version: "1"
-  onnx_path: ".model_cache/bge-small-en-v1.5.onnx"
+  onnx_model_path: ".model_cache/bge-small-en-v1.5.onnx"
   lru_cache_size: 512              # query-vector LRU cache
 
 reranker:
@@ -384,7 +384,7 @@ reranker:
   provider: onnx
   model: "cross-encoder/ms-marco-MiniLM-L-6-v2"
   top_k: 20                        # scoring-depth cap, floored at fusion_top_k
-  onnx_path: ".model_cache/reranker-ms-marco-MiniLM-L-6-v2_int8.onnx"
+  onnx_model_path: ".model_cache/reranker-ms-marco-MiniLM-L-6-v2_int8.onnx"
   batch_size: 16
   early_termination: true
   cache_enabled: true
@@ -1568,7 +1568,7 @@ Before declaring completion:
 ARCHITECTURE
 [ ] LangChain is the AI abstraction
 [ ] LangGraph is stateful orchestration
-[ ] Gemini is the configured provider
+[ ] Local provider (MLX/llama.cpp) is the configured default; Gemini is opt-in
 [ ] Qdrant is retrieval infrastructure
 [ ] MongoDB Atlas is persistence
 [ ] TRUSTRAG logic is independently implemented

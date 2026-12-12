@@ -65,7 +65,7 @@
 
 \begin{abstractbox}
 \small
-\noindent\textbf{\color{navy}Abstract.}\ Retrieval-augmented generation can produce fluent answers that retrieved documents do not support, even when citations are attached. We present TrustRAG, a local-first reliability layer that combines hybrid retrieval, claim-level entailment verification by a verifier decoupled from the generator, SHA-256 evidence-integrity auditing, temporal-validity filtering, and budgeted recovery with abstention. An answer is decomposed into atomic claims, and a claim may support an answer only when verified against evidence that is intact and temporally applicable; when verification fails, at most two bounded recovery attempts are made before the system abstains rather than guessing. The evaluation is reported as run. Relevance proxies are inverted or degenerate as support detectors (as-run AUROC 0.294 on RAGTruth with 19,999 test sentences, 0.307 with one true negative on RAGBench, and at or below chance on HaluEval-QA with $n{=}2{,}000$); as-run polarity is primary and corrections are exploratory. In an identical-budget 27-query fixture pilot across four local legs, outcome-match ranges from 0.556 for a historical 1B model to 0.889 for MLX Llama-3.2-3B, a difference significant only against the weakest leg ($p=.013$), with no reranker effect at this scale. The RAGTruth-QA ($n{=}30$) and ALCE ASQA ($n{=}20$) generation pilots are reported as pilots: completed-subset support does not favour TrustRAG, and the ALCE figures are a labelled proxy rather than official ALCE scores. Human evaluation and full-scale baselines remain open limitations.
+\noindent\textbf{\color{navy}Abstract.}\ Retrieval-augmented generation can produce fluent answers that retrieved documents do not support, even when citations are attached. We present TrustRAG, a local-first reliability layer that combines hybrid retrieval, claim-level entailment verification by a separately invoked verifier (the same model by default on single-server hosts; a different-model verifier is an evaluation arm, not the default), SHA-256 evidence-integrity auditing, temporal-validity filtering, and budgeted recovery with abstention. An answer is decomposed into atomic claims, and a claim may support an answer only when verified against evidence that is intact and temporally applicable; when verification fails, at most two bounded recovery attempts are made before the system abstains rather than guessing. The evaluation is reported as run. Relevance proxies are inverted or degenerate as support detectors (as-run AUROC 0.294 on RAGTruth with 19,999 test sentences, 0.307 with one true negative on RAGBench, and at or below chance on HaluEval-QA with $n{=}2{,}000$); as-run polarity is primary and corrections are exploratory. In an identical-budget 27-query fixture pilot across four local legs, outcome-match ranges from 0.556 for a historical 1B model to 0.889 for MLX Llama-3.2-3B, a difference significant only against the weakest leg ($p=.013$), with no reranker effect at this scale. The RAGTruth-QA ($n{=}30$) and ALCE ASQA ($n{=}20$) generation pilots are reported as pilots: completed-subset support does not favour TrustRAG, and the ALCE figures are a labelled proxy rather than official ALCE scores. Human evaluation and full-scale baselines remain open limitations.
 \par\vspace{3pt}
 \noindent\textbf{\color{navy}Keywords:}\ \itshape retrieval-augmented generation; claim verification; evidence integrity; natural language inference; abstention; hybrid retrieval; local language models; budgeted recovery.
 \end{abstractbox}
@@ -89,8 +89,8 @@ was not retrieved), and abstains when the budget is exhausted. The pipeline (rou
 llama.cpp elsewhere, ONNX embeddings on-device), so no content need leave
 the host in the default configuration.
 
-Contributions: (1) a local-first architecture with generator-decoupled
-claim verification gated by SHA-256 integrity and temporal audits, explicit
+Contributions: (1) a local-first architecture with separately invoked
+claim verification (same model by default; see \S\ref{sec:system}) gated by SHA-256 integrity and temporal audits, explicit
 failure diagnosis, budgeted recovery, and abstention; (2) a detector-proxy
 study on RAGTruth, HaluEval-QA, RAGBench, and RGB showing polarity inversions
 and degeneracies in relevance-based support proxies, with as-run results
@@ -126,21 +126,37 @@ presented as ALCE scores.
 
 \paragraph{Self-critique and corrective retrieval.}
 Self-RAG~\cite{selfrag} fine-tunes a model to decide when to retrieve and
-whether its output is supported. CRAG~\cite{crag} applies corrective
-retrieval triggered by a retrieval-quality estimate, without training.
-TrustRAG is complementary: the generator is an untrusted black box (any
-local provider, no fine-tuning), critique is externalized to a decoupled
-verifier, and correction is driven by per-claim verdicts plus integrity
-audits under a hard budget, not by a single retrieval-quality score.
+whether its output is supported. CRAG~\cite{crag} (Findings of
+IJCNLP-AACL 2026) orchestrates corrective retrieval via multiple
+evaluators, without training. Decomposition-plus-verification as a
+primitive is established prior art --- SAFE~\cite{safe} verifies
+long-form answers fact-by-fact against web search, FAVA~\cite{fava}
+detects and edits fine-grained hallucinations with a trained model,
+and FIRE~\cite{fire} iterates retrieval and verification; we cite
+all three and claim no novelty for decomposition itself. TrustRAG is
+complementary: the generator is an untrusted black box (any local
+provider, no fine-tuning), critique runs in a separately invoked
+verifier (same model by default on single-server hosts), and
+correction is driven by per-claim verdicts plus integrity audits
+under a hard budget, not by a single retrieval-quality score. Unlike
+iterative verifiers, we never re-search for agreement with a
+\textsc{Contradicted} claim.
 
 \paragraph{Robustness, conflicts, and the name collision.}
 RGB~\cite{rgb} benchmarks RAG robustness (we use it for within-pool ranking).
 WikiContradict~\cite{wikicontradict} (NeurIPS 2024 Datasets \& Benchmarks;
 arXiv:2406.13805) targets real-world knowledge conflicts and is directly
-relevant to our temporal handling; its data could not be located through
-public indexes, so we report no results on it. Several prior systems share
-the name ``TrustRAG'' (2025--2026)~\cite{trustrag2025a,trustrag2025b,trustrag2026};
-we retain the repository name and differentiate by mechanism: decoupled
+relevant to our temporal handling; its data are public
+(\texttt{ibm/Wikipedia\_contradict\_benchmark}, MIT, 506 rows) and
+evaluating on it is remaining work --- we report no results on it yet.
+Several prior systems share the name ``TrustRAG''
+(2025--2026)~\cite{trustrag2025a,trustrag2025b,trustrag2026}; the
+EMNLP 2026 system~\cite{trustrag2026} (metadata-governed admissibility
+routing with deterministic refusal) is the closest collision: our
+temporal filtering is a subset of its design space, executed locally
+with post-generation entailment verification, SHA-256 auditing, and
+budgeted recovery instead of pre-generation metadata routing.
+We retain the repository name and differentiate by mechanism: separately invoked
 per-claim entailment verification, SHA-256 auditing of served evidence,
 temporal filtering with conflict exposure instead of arbitrary selection,
 and budgeted recovery terminating in abstention.
@@ -202,8 +218,12 @@ collapsed into a generic abstention.
 \subsection{Claim decomposition and verification}
 Answers are decomposed into atomic claims labelled \textsc{Supported},
 \textsc{Contradicted}, or \textsc{Neutral} by a structured entailment
-verifier decoupled from the generator: the writer never judges its own
-output. At most 8 claims are verified (5 lean); batch failure retries claims
+verifier invoked in a separate structured call from generation. By
+default this resolves to the same provider and model as the generator
+(one server at a time on an 8\,GB host), so the writer's weights do
+judge its output unless a different-model verifier is configured; a
+coupled-vs-decoupled comparison is a planned ablation, not a default
+property. At most 8 claims are verified (5 lean); batch failure retries claims
 individually (8 fallbacks) instead of defaulting them \textsc{Neutral}
 untested. A \textsc{Neutral} claim may earn one targeted retrieval (claim as
 query, top-5; $\le$3 per analysis); \textsc{Contradicted} claims are never
@@ -444,7 +464,7 @@ alternative is the failure mode the system exists to prevent).
   whose flaws are documented above.
   \item \textbf{Pilot power:} $n{=}27/30/20$, $\approx$30-point Wilson spans,
   one significant paired test. Formal B1--B5/T-Full systems, $\ge$3B
-  decoupled verifier at scale, and a frontier leg have not run.
+  different-model verifier at scale, and a frontier leg have not run.
   \item \textbf{Scope:} 1--3B local models, one 8\,GB host, one LLM server
   at a time; latencies are host-specific; no cloud cost comparison.
   \item \textbf{Detector circularity:} pilot support uses a frozen
@@ -457,7 +477,7 @@ alternative is the failure mode the system exists to prevent).
   \item \textbf{Provenance:} mirror licences metadata-checked (TimeQA
   bsd-3-clause-clear; FEVER mirror dual CC-BY-SA-3.0/GPL-3.0; HotpotQA
   mirror untagged) but content diffs vs.\ official releases unaudited;
-  FreshQA sheet unconfirmed; WikiContradict data unlocated.
+  FreshQA sheet unconfirmed; WikiContradict sourced (MIT, 506 rows) but not yet run.
 \end{itemize}
 
 \section{Conclusion and Future Work}\label{sec:conclusion}
@@ -469,8 +489,8 @@ invert or degenerate as support detectors often enough that no reliability
 claim should rest on them unchecked. The path to a main-conference
 submission is mechanical: (1) blinded human evaluation ($n{\ge}200$,
 $\kappa{\ge}0.75$); (2) formal identical-budget baselines at scale with a
-$\ge$3B decoupled verifier and frontier leg; (3) recovery sweep and Span-F1;
-(4) official ALCE scoring; (5) WikiContradict sourcing and mirror audits;
+$\ge$3B different-model verifier and frontier leg; (3) recovery sweep and Span-F1;
+(4) official ALCE scoring; (5) WikiContradict evaluation and mirror audits;
 (6) re-freeze at the submission commit. Until then the honest venue is a
 workshop or systems/measurement track, where pilot-scale negative results
 also serve as contributions. No human-subjects data were collected here;
@@ -482,12 +502,15 @@ the planned Gate-4 evaluation will follow the stated annotation protocol.
 \bibitem{ragtruth} C.~Niu et~al., ``RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models,'' \emph{Proc. ACL}, 2024. doi:10.18653/v1/2024.acl-long.585
 \bibitem{alce} T.~Gao et~al., ``Enabling Large Language Models to Generate Text with Citations,'' \emph{Proc. EMNLP}, 2023. doi:10.18653/v1/2023.emnlp-main.398
 \bibitem{selfrag} A.~Asai et~al., ``Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection,'' \emph{Proc. ICLR}, 2024. arXiv:2310.11511
-\bibitem{crag} S.-Q.~Yan et~al., ``Corrective Retrieval Augmented Generation,'' 2024. arXiv:2401.15884
+\bibitem{crag} S.-Q.~Yan et~al., ``Corrective Retrieval Augmented Generation,'' \emph{Findings of IJCNLP-AACL}, 2026. doi:10.18653/2026.findings-aacl.151. arXiv:2401.15884
 \bibitem{rgb} J.~Chen et~al., ``Benchmarking Large Language Models in Retrieval-Augmented Generation,'' \emph{Proc. AAAI}, 2024. doi:10.1609/aaai.v38i16.29728
 \bibitem{wikicontradict} ``WikiContradict: A Benchmark for Evaluating LLMs on Real-World Knowledge Conflicts from Wikipedia,'' \emph{NeurIPS 2024 Datasets and Benchmarks Track}, 2024. arXiv:2406.13805. doi:10.52202/079017-3481
 \bibitem{trustrag2025a} ``TrustRAG: Enhancing Robustness and Trustworthiness in Retrieval-Augmented Generation,'' arXiv, 2025. Prior system; name collision.
 \bibitem{trustrag2025b} ``TrustRAG: An Information Assistant with Retrieval Augmented Generation,'' arXiv, 2025. Prior system; name collision.
-\bibitem{trustrag2026} ``TrustRAG: Metadata-Governed RAG for Compliance-Oriented Question Answering,'' \emph{EMNLP-source}, 2026. Prior system; name collision.
+\bibitem{trustrag2026} ``TrustRAG: Metadata-Governed RAG for Compliance-Oriented Question Answering,'' \emph{Proc. EMNLP}, 2026. doi:10.18653/2026.emnlp-main.1533. Prior system; name collision (closest).
+\bibitem{safe} J.~Wei et~al., ``Long-form factuality in large language models'' (SAFE), \emph{Proc. NeurIPS}, 2024. doi:10.52202/079017-2567. arXiv:2403.18802
+\bibitem{fava} A.~Mishra et~al., ``Fine-grained Hallucination Detection and Editing for Language Models'' (FAVA), \emph{Proc. COLM}, 2024. arXiv:2401.06855
+\bibitem{fire} ``FIRE: Fact-checking with Iterative Retrieval and Verification,'' \emph{Findings of NAACL}, 2025. doi:10.18653/2025.findings-naacl.158
 \end{thebibliography}
 
 \end{document}

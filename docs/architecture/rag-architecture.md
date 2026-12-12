@@ -25,7 +25,7 @@ Complete technical reference for the TrustRAG project.
 
 ## Overview
 
-TrustRAG is a trustworthy Retrieval-Augmented Generation system. It goes beyond a naive retrieve-and-generate pipeline by adding deterministic query routing, hybrid retrieval with Reciprocal Rank Fusion, cross-encoder reranking with early termination, grounded generation with inline citations, NLI-based claim verification, a trust verdict computation layer, and an adaptive recovery loop that retries with query rewriting or expanded retrieval when verification fails. A semantic response cache avoids redundant LLM calls for equivalent queries. A post-ingestion evidence integrity audit compares stored vectors against source records in MongoDB to detect drift.
+TrustRAG is a trustworthy Retrieval-Augmented Generation system. It goes beyond a naive retrieve-and-generate pipeline by adding deterministic query routing, hybrid retrieval with Reciprocal Rank Fusion, cross-encoder reranking (optional, off by default) with early termination, grounded generation with inline citations, NLI-based claim verification, a trust verdict computation layer, and an adaptive recovery loop that retries with query rewriting or expanded retrieval when verification fails. A post-ingestion evidence integrity audit compares stored vectors against source records in MongoDB to detect drift.
 
 ---
 
@@ -221,7 +221,7 @@ Retriever (`app/rag/retrieval/retriever.py`):
 1. **Dense path** — embed query via local ONNX BGE (bounded query-vector LRU), Qdrant `search` with cosine similarity
 2. **Sparse path** — BM25-style client TF saturation + Qdrant server-side IDF (`Modifier.IDF`); `sparse_top_k` defaults to `20`; set it to `0` to disable this leg
 3. **Reciprocal Rank Fusion** — merge ranked lists: `score = Σ 1/(k + rank_i)` with `rrf_k: 60`, `fusion_top_k: 20` enforced
-4. **CrossEncoder reranking** — ONNX int8 CrossEncoder on fused candidates (batched, early termination on confident heads, result cache, RRF fallback); depth cap `top_k: 20`
+4. **CrossEncoder reranking** — ONNX int8 CrossEncoder on fused candidates (batched, early termination on confident heads, RRF fallback; no result cache); depth cap `top_k: 20`
 
 Per-branch (45 s) + hybrid (60 s) timeouts bound hung branches; either branch failing
 is a hard `RetrievalOutageError`, never silent partial evidence.
