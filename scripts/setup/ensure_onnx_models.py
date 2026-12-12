@@ -187,7 +187,8 @@ def _verify_l2_norm(path: Path, expected_dim: int) -> bool:
         import numpy as np
         import onnxruntime as ort
     except ImportError:
-        return True  # Skip verification if deps missing
+        print("[ensure_onnx] ERROR: onnxruntime/numpy missing — cannot verify", file=sys.stderr)
+        return False
 
     try:
         sess = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
@@ -209,8 +210,8 @@ def _verify_l2_norm(path: Path, expected_dim: int) -> bool:
         print(f"[ensure_onnx] L2 norm verification OK: {path.name}")
         return True
     except Exception as e:
-        print(f"[ensure_onnx] L2 verification skipped: {e}")
-        return True  # Don't fail on verification issues
+        print(f"[ensure_onnx] L2 verification FAILED: {e}", file=sys.stderr)
+        return False
 
 
 def main() -> int:
@@ -247,7 +248,9 @@ def main() -> int:
     if args.verify:
         if emb_exists and rnk_exists:
             print("[ensure_onnx] Both models present ✓")
-            _verify_l2_norm(emb_path, cfg.embedding_dimensionality)
+            if not _verify_l2_norm(emb_path, cfg.embedding_dimensionality):
+                print("[ensure_onnx] FAIL: embedding verification failed", file=sys.stderr)
+                return 1
             return 0
         else:
             missing = []

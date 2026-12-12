@@ -219,15 +219,68 @@ def port_pids(port: int) -> set[int]:
     return pids
 
 
+def _pid_cmdline(pid: int) -> str:
+    """Best-effort command line for a PID; '' when it cannot be determined.
+
+    Used as an identity check before killing: a port holder we cannot
+    attribute to TrustRAG must never be terminated (PID reuse / foreign apps).
+    """
+    try:
+        if os.name == "nt":
+            ps = shutil.which("powershell") or shutil.which("powershell.exe")
+            if not ps:
+                return ""
+            res = subprocess.run(  # noqa: S603 — resolved binary, numeric pid only
+                [
+                    ps,
+                    "-NoProfile",
+                    "-Command",
+                    f"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=10,
+            )
+            return (res.stdout or "").strip()
+        proc_cmdline = Path(f"/proc/{pid}/cmdline")
+        if proc_cmdline.is_file():
+            return proc_cmdline.read_bytes().replace(b"\0", b" ").decode(errors="replace")
+        res = subprocess.run(  # noqa: S603 — resolved binary, numeric pid only
+            ["ps", "-p", str(pid), "-o", "args="],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+        return (res.stdout or "").strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def clear_stale_listeners(service: str, ports: dict[str, int], state: dict) -> None:
-    """Terminate untracked processes holding a port before starting a new one."""
+    """Terminate untracked TRUSTRAG processes holding a port before starting.
+
+    Only kills listeners whose command line identifies them as this stack's
+    backend (uvicorn app.main) or frontend (vite). Anything else — including
+    processes whose identity cannot be determined — is left alone and warned.
+    """
     port_key = "backend" if service == "backend" else "frontend"
     port = ports.get(port_key, DEFAULT_PORTS[port_key])
+    markers = ("uvicorn", "app.main") if port_key == "backend" else ("vite",)
     tracked = {int(entry.get("pid", 0)) for entry in state.values()}
     for pid in port_pids(port):
-        if pid not in tracked and pid != os.getpid():
+        if pid in tracked or pid == os.getpid():
+            continue
+        cmdline = _pid_cmdline(pid)
+        if any(marker in cmdline for marker in markers):
             terminate(pid)
             print(f"[serve] cleared stale listener on :{port} (pid {pid})")
+        else:
+            print(
+                f"[serve] WARNING: :{port} held by unattributed pid {pid} "
+                f"({cmdline[:120] or 'identity unknown'}) — leaving it alone"
+            )
 
 
 def find_python() -> str | None:

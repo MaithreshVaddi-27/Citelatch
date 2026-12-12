@@ -100,8 +100,12 @@ def sentence_scores(responses):
     src_off = sent_off = 0
     for ri, (sents, src_sents) in enumerate(per_resp):
         ns, nq = len(src_sents), len(sents)
-        if nq == 0: emb_max_all.append(np.array([])); continue
-        if ns == 0: emb_max_all.append(np.full(nq, -1.0)); continue
+        # Both continue paths MUST advance offsets, or every following
+        # response slices the previous response's embeddings (silent corruption).
+        if nq == 0:
+            emb_max_all.append(np.array([])); src_off += ns; continue
+        if ns == 0:
+            emb_max_all.append(np.full(nq, -1.0)); sent_off += nq; continue
         sims = src_emb_all[src_off:src_off+ns] @ sent_emb_all[sent_off:sent_off+nq].T
         emb_max_all.append(sims.max(axis=0))
         for j in range(nq):

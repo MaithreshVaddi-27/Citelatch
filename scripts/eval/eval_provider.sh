@@ -54,8 +54,8 @@ esac
 # Resolve the effective base URL + default model the same way the app does, so
 # a "provider is down" verdict here means the same thing it would in the API.
 read -r BASE_URL DEFAULT_MODEL <<<"$(cd "$ROOT_DIR/apps/api" && "$PY" -c "
-from app.core.config.model_config import get_model_config
-from app.core.config.settings import get_settings
+from app.config.model_config import get_model_config
+from app.config.settings import get_settings
 s = get_settings()
 cfg = get_model_config()
 p = '$PROVIDER'

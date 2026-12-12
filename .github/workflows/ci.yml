@@ -100,7 +100,7 @@ jobs:
         # Tests use mocking/monkeypatch — no live services required
         run: pytest tests/ -v --no-header
         env:
-          JWT_SECRET: ${{ secrets.JWT_SECRET || 'test-secret-minimum-32-chars-long-padding' }}
+          JWT_SECRET: test-secret-minimum-32-chars-long-padding
           GEMINI_API_KEY: test-key
           MONGODB_URI: mongodb://localhost:27017
           QDRANT_URL: http://localhost:6333
@@ -305,7 +305,7 @@ jobs:
       - name: Start backend API
         working-directory: apps/api
         env:
-          JWT_SECRET: ${{ secrets.JWT_SECRET || 'test-secret-minimum-32-chars-long-padding' }}
+          JWT_SECRET: test-secret-minimum-32-chars-long-padding
           MONGODB_URI: mongodb://127.0.0.1:27017
           MONGODB_DATABASE: trustrag_e2e
           QDRANT_URL: local
