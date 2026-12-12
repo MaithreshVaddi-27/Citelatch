@@ -25,7 +25,7 @@ services:
       - qdrant_storage:/qdrant/storage
     environment:
       QDRANT__SERVICE__HTTP_PORT: 6333
-      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:-trustrag-dev-key-change-me}
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:-}
     # No healthcheck: the official qdrant slim image ships neither curl nor
     # wget, so a shell HTTP probe can never pass. Readiness is verified from
     # the host through the API's /health/ready instead (see the compose smoke
@@ -80,7 +80,7 @@ services:
       # Lowest Docker load: connect to host MongoDB and use embedded Qdrant
       # persisted in /app/data/qdrant (or point DOCKER_QDRANT_URL to host Qdrant).
       QDRANT_URL: ${DOCKER_QDRANT_URL:-${QDRANT_URL:-local}}
-      QDRANT_API_KEY: ${QDRANT_API_KEY:-trustrag-dev-key-change-me}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
       # No database name suffix here: MONGODB_DATABASE (in .env) is the single
       # source of truth for the DB name — never encode it in the URI.
       MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://host.docker.internal:27017}

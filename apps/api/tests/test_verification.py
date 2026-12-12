@@ -1286,6 +1286,39 @@ def test_zero_claim_real_answer_still_fails():
     assert verdict.reliability_status is ReliabilityStatus.FAILED
 
 
+def test_zero_claim_with_evidence_is_verification_failure_not_retrieval():
+    """Evidence present + no claims = decomposition failed, not retrieval."""
+    from app.rag.verification.verdict import DiagnosisType, VerdictStatus, compute_verdict
+
+    verdict = compute_verdict(
+        supported=0,
+        contradicted=0,
+        neutral=0,
+        total=0,
+        thresholds=_thresholds(),
+        answer="Tokens expire after 30 days. [Segment 2]",
+        evidence_count=3,
+    )
+    assert verdict.verdict_status is VerdictStatus.FAIL
+    assert verdict.reliability_score == 0.0
+    assert verdict.diagnosis_type is DiagnosisType.VERIFICATION_FAILURE
+
+
+def test_zero_claim_without_evidence_stays_retrieval_failure():
+    from app.rag.verification.verdict import DiagnosisType, compute_verdict
+
+    verdict = compute_verdict(
+        supported=0,
+        contradicted=0,
+        neutral=0,
+        total=0,
+        thresholds=_thresholds(),
+        answer="Tokens expire after 30 days. [Segment 2]",
+        evidence_count=0,
+    )
+    assert verdict.diagnosis_type is DiagnosisType.RETRIEVAL_FAILURE
+
+
 def test_verdict_module_is_the_canonical_refusal_gate():
     """verifier re-exports verdict's gate — two copies would drift again."""
     from app.rag.verification import verdict as verdict_mod
