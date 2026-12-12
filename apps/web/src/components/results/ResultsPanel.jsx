@@ -80,7 +80,7 @@ export function ResultsPanel({
       window.clearTimeout(revokeTimerRef.current)
       revokeTimerRef.current = window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (err) {
-      console.error('Failed to export dossier', err)
+      console.error('Failed to export dossier', err?.message || err)
       setExportError(err?.message || 'Failed to export the verification audit report.')
     }
   }

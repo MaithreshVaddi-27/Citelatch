@@ -4,7 +4,7 @@ import { EmptyState } from './EmptyState'
 
 describe('EmptyState', () => {
   it('renders the idle workbench prompt', () => {
-    render(<EmptyState onLoadSample={() => {}} />)
+    render(<EmptyState />)
 
     expect(screen.getByRole('heading', { name: 'Awaiting a query' })).toBeInTheDocument()
     expect(screen.getByText(/Interactive verification workbench/)).toBeInTheDocument()

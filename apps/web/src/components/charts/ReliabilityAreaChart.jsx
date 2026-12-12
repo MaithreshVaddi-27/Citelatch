@@ -201,13 +201,7 @@ export default function ReliabilityAreaChart({
           />
         ))}
 
-        <div className="sr-only" aria-live="polite">
-        {activePoint
-          ? `${activePoint.fullTime}: ${activePoint.query}, ${activePoint.score} percent reliability, ${activePoint.status}`
-          : ''}
-      </div>
-
-      {activePoint && (
+        {activePoint && (
           <line
             x1={activePoint.x}
             x2={activePoint.x}

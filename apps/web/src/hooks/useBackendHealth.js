@@ -34,18 +34,24 @@ export default function useBackendHealth(intervalMs = POLL_MS) {
     abortRef.current = controller
 
     setIsChecking(true)
-    const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS)
+    let timedOut = false
+    const timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, TIMEOUT_MS)
     try {
       await api.get('/api/v1/health', { signal: controller.signal })
       if (mountedRef.current && abortRef.current === controller) {
         setIsOnline(true)
       }
     } catch (err) {
+      // Our own timeout abort means the backend hung — that IS offline.
+      // A supersede abort (a newer probe replaced this controller) changes
+      // abortRef.current, so it is already excluded by the identity check.
       if (
         mountedRef.current &&
         abortRef.current === controller &&
-        err.name !== 'CanceledError' &&
-        err.code !== 'ERR_CANCELED'
+        (timedOut || (err.name !== 'CanceledError' && err.code !== 'ERR_CANCELED'))
       ) {
         setIsOnline(false)
       }

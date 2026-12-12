@@ -15,7 +15,7 @@ export default function LandingFooter() {
         <div className="lx-footer__grid">
           <div className="lx-footer__brand">
             <div className="flex items-center gap-3">
-              <TrustRagEmblem size={28} framed />
+              <TrustRagEmblem size={28} />
               <span className="lx-nav__wordmark">TRUSTRAG</span>
             </div>
             <p className="lx-footer__tagline">{FOOTER.tagline}</p>

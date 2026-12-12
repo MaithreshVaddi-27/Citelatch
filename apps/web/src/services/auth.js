@@ -21,11 +21,6 @@ export const authService = {
     return data
   },
 
-  async me() {
-    const { data } = await api.get('/api/v1/auth/me')
-    return data
-  },
-
   async logout() {
     const { sessionVersion } = authStore.getState()
     // P0-SEC FIX (2026-09-06 audit): previously only cleared local state,

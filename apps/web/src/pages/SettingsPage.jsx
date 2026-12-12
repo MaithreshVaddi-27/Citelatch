@@ -74,7 +74,7 @@ export default function SettingsPage() {
       setTrimResult(res)
       trimTimerRef.current = window.setTimeout(() => setTrimResult(null), 4000)
     } catch (err) {
-      console.error('Failed to trim memory', err)
+      console.error('Failed to trim memory', err?.message || err)
       setTrimError(err?.message || 'Failed to compact the heap.')
     } finally {
       setTrimming(false)

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { CAPABILITIES } from './data/capabilities'
 
@@ -15,13 +15,30 @@ import { CAPABILITIES } from './data/capabilities'
  */
 export default function CapabilitiesExplorer() {
   const [activeId, setActiveId] = useState(CAPABILITIES[0].id)
+  const tabRefs = useRef({})
   const active = CAPABILITIES.find((cap) => cap.id === activeId) ?? CAPABILITIES[0]
   const ActiveIcon = active.icon
+
+  // APG tablist keys for the roving-tabindex pattern (see BenchmarksSection).
+  const handleKeyDown = (event, currentIndex) => {
+    let nextIndex = null
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % CAPABILITIES.length
+    else if (event.key === 'ArrowLeft')
+      nextIndex = (currentIndex - 1 + CAPABILITIES.length) % CAPABILITIES.length
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = CAPABILITIES.length - 1
+    if (nextIndex == null) return
+
+    event.preventDefault()
+    const nextTab = CAPABILITIES[nextIndex]
+    setActiveId(nextTab.id)
+    tabRefs.current[nextTab.id]?.focus()
+  }
 
   return (
     <div className="lx-capabilities">
       <div className="lx-capabilities__nav" role="tablist" aria-label="Capabilities">
-        {CAPABILITIES.map((cap) => {
+        {CAPABILITIES.map((cap, index) => {
           const Icon = cap.icon
           const selected = cap.id === active.id
 
@@ -31,11 +48,15 @@ export default function CapabilitiesExplorer() {
               type="button"
               role="tab"
               id={`cap-tab-${cap.id}`}
+              ref={(el) => {
+                tabRefs.current[cap.id] = el
+              }}
               aria-selected={selected}
               aria-controls={`cap-panel-${cap.id}`}
               tabIndex={selected ? 0 : -1}
               className="lx-capability"
               onClick={() => setActiveId(cap.id)}
+              onKeyDown={(event) => handleKeyDown(event, index)}
             >
               <span className="lx-capability__icon">
                 <Icon size={16} strokeWidth={1.5} aria-hidden="true" />

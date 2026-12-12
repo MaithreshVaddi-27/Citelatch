@@ -17,7 +17,7 @@ export function useKnowledgeBaseSelection() {
       setError(null)
     } catch (err) {
       if (!mountedRef.current) return
-      console.error('Failed to load knowledge bases:', err)
+      console.error('Failed to load knowledge bases:', err?.message || err)
       setError(err.message || 'Failed to load knowledge bases')
       setKnowledgeBases([])
     } finally {

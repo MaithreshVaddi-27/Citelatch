@@ -22,7 +22,7 @@ export default function AuthLayout({ children, title, subtitle }) {
 
         <div className="lx-auth__brand lx-enter">
           <Link to="/" aria-label="TrustRAG home">
-            <TrustRagEmblem size={52} framed />
+            <TrustRagEmblem size={52} />
           </Link>
           <div>
             <p className="lx-auth__wordmark">TRUSTRAG</p>

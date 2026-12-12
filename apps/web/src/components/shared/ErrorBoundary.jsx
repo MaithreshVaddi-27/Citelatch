@@ -22,7 +22,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     // Log for diagnostics; never crash the host app.
-    console.error('ErrorBoundary caught:', error, info?.componentStack)
+    console.error('ErrorBoundary caught:', error?.message || error, info?.componentStack)
   }
 
   handleReset = () => {

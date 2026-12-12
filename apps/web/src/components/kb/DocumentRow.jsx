@@ -43,7 +43,9 @@ const DocumentRow = memo(function DocumentRow({ doc, onDelete }) {
         </span>
 
         <span className="lx-docrow__value">
-          {formatDistanceToNow(new Date(doc.created_at))} ago
+          {Number.isNaN(new Date(doc.created_at).getTime())
+            ? '—'
+            : `${formatDistanceToNow(new Date(doc.created_at))} ago`}
         </span>
 
         <span className="lx-docrow__value lx-docrow__value--end">
