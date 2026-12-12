@@ -456,9 +456,12 @@ Record the active model/configuration version in each analysis.
 
 ---
 
-## 7. Gemini + LangChain
+## 7. LLM Providers + LangChain
 
-Use Gemini through LangChain's Google integration.
+Local-first by default: MLX on native Apple Silicon macOS, llama.cpp elsewhere;
+Ollama and Gemini (opt-in `cloud` extra) are selectable providers. See
+[Local LLM Engines](#local-llm-engines) for current model IDs, ports, and the
+provider contract in `apps/api/config/models.yaml` (single source of truth).
 
 The application-facing dependency must be:
 
@@ -467,23 +470,16 @@ TRUSTRAG
  ↓
 LangChain
  ↓
-langchain-google-genai
+provider implementations (app/llm/providers/)
  ↓
-Gemini API
+MLX / llama.cpp / Ollama / Gemini API
 ```
 
-Do not scatter direct Google SDK usage throughout the application.
+Do not scatter direct provider SDK usage throughout the application; route all
+generation through the provider layer and LangChain interfaces.
 
-Use LangChain model/embedding interfaces such as:
-
-```text
-ChatGoogleGenerativeAI
-GoogleGenerativeAIEmbeddings
-```
-
-where supported.
-
-The exact Gemini model ID must remain configurable and must be verified before deployment.
+Every provider model ID must remain configurable in `models.yaml` and must be
+verified before deployment.
 
 ---
 
@@ -727,7 +723,7 @@ Verification may combine:
 
 - deterministic checks;
 - semantic/NLI verification;
-- Gemini-based structured verification.
+- provider-based structured verification (decoupled verifier; never the generator judging itself).
 
 No single LLM judgment is ground truth.
 
@@ -1546,7 +1542,7 @@ The MVP is complete only when a user can:
 4. inspect document metadata/provenance;
 5. ask a question;
 6. retrieve evidence;
-7. generate a Gemini-backed answer through LangChain;
+7. generate a provider-backed answer through LangChain (local MLX/llama.cpp by default; Gemini opt-in);
 8. inspect claims;
 9. inspect claim-level evidence;
 10. see verification states;
@@ -1559,7 +1555,7 @@ The MVP is complete only when a user can:
 17. see live SSE progress;
 18. inspect evidence provenance;
 19. compare experiments;
-20. run the system using online MongoDB Atlas and Qdrant Cloud;
+20. run the system using MongoDB (Atlas or local) and Qdrant (embedded `local`, server, or cloud);
 21. deploy frontend/backend without changing application architecture.
 
 ---

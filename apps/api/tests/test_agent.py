@@ -957,6 +957,10 @@ def test_select_recovery_strategy_diagnosis_mapping():
     state = {"attempts": 1, "diagnosis_type": "VERIFICATION_ERROR"}
     assert _select_recovery_strategy(state, cfg) == "regenerate"
 
+    # VERIFICATION_FAILURE (evidence present, zero claims) → regenerate
+    state = {"attempts": 1, "diagnosis_type": "VERIFICATION_FAILURE"}
+    assert _select_recovery_strategy(state, cfg) == "regenerate"
+
     # GENERATION_ERROR → regenerate
     state = {"attempts": 1, "diagnosis_type": "GENERATION_ERROR"}
     assert _select_recovery_strategy(state, cfg) == "regenerate"
@@ -1423,5 +1427,5 @@ async def test_verification_node_empty_claims_with_chunks_distinguishes_message(
 
     res = await verification_node(state)
     assert res["verdict_status"] == "FAIL"
-    assert res["diagnosis_type"] == "RETRIEVAL_FAILURE"
+    assert res["diagnosis_type"] == "VERIFICATION_FAILURE"
     assert "retrieved evidence was non-empty" in res["diagnosis_failures"][0]

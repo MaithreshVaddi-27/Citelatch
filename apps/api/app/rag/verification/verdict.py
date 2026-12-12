@@ -288,6 +288,10 @@ class DiagnosisType(StrEnum):
     # scored as unsupported evidence).
     VERIFICATION_UNAVAILABLE = "VERIFICATION_UNAVAILABLE"
     VERIFICATION_ERROR = "VERIFICATION_ERROR"
+    # Retrieval succeeded but decomposition produced no verifiable claims.
+    # Distinct from RETRIEVAL_FAILURE: recovery must regenerate the answer,
+    # not rewrite the query.
+    VERIFICATION_FAILURE = "VERIFICATION_FAILURE"
     # The configured LLM could not be constructed (missing optional extra,
     # invalid key, unknown provider). Never reported as an evidence shortage.
     GENERATION_ERROR = "GENERATION_ERROR"
@@ -325,6 +329,7 @@ def compute_verdict(
     answer: str | None = None,
     unchecked: int = 0,
     query: str | None = None,
+    evidence_count: int | None = None,
 ) -> VerdictResult:
     """
     Compute the unified trust verdict from claim verification counts.
@@ -342,6 +347,9 @@ def compute_verdict(
             TRUSTED: an unverified sentence is an unknown, not trust. Reported as
             VERIFICATION_UNAVAILABLE, never LOW_COVERAGE, so a verifier outage is
             never misattributed to insufficient evidence.
+        evidence_count: Optional number of retrieved evidence chunks. With
+            ``total == 0`` claims, a non-empty evidence set means decomposition
+            failed (VERIFICATION_FAILURE), not retrieval (RETRIEVAL_FAILURE).
         query: Optional user query string. If provided, answers that are completely
             non-responsive to the query topic (e.g. answering about backups when
             asked about deletion requests) are downgraded to UNCERTAIN / LOW_COVERAGE
@@ -391,7 +399,19 @@ def compute_verdict(
                 diagnosis_type=DiagnosisType.RETRIEVAL_FAILURE,
                 diagnosis_failures=["Model abstained: insufficient grounded evidence"],
             )
-        # No claims verified — treat as retrieval failure
+        # No claims verified. Evidence present → decomposition failed, not
+        # retrieval; recovery regenerates instead of rewriting the query.
+        if evidence_count:
+            return VerdictResult(
+                verdict_status=VerdictStatus.FAIL,
+                reliability_status=ReliabilityStatus.FAILED,
+                reliability_score=0.0,
+                diagnosis_type=DiagnosisType.VERIFICATION_FAILURE,
+                diagnosis_failures=[
+                    "No verifiable claims extracted from the generated answer "
+                    "(retrieved evidence was non-empty)"
+                ],
+            )
         return VerdictResult(
             verdict_status=VerdictStatus.FAIL,
             reliability_status=ReliabilityStatus.FAILED,
@@ -491,4 +511,5 @@ def verdict_from_state(
         answer=answer,
         unchecked=unchecked,
         query=query,
+        evidence_count=len(state.get("chunks") or []),
     )

@@ -182,7 +182,9 @@ async def verification_node(state: AgentState) -> AgentState:
         )
         state["verdict_status"] = "FAIL"
         state["reliability_score"] = 0.0
-        state["diagnosis_type"] = "RETRIEVAL_FAILURE"
+        state["diagnosis_type"] = (
+            "VERIFICATION_FAILURE" if state.get("chunks") else "RETRIEVAL_FAILURE"
+        )
         state["diagnosis_failures"] = [
             "No claims extracted from the generated answer (retrieved evidence was non-empty)"
             if state.get("chunks")
@@ -227,6 +229,7 @@ async def verification_node(state: AgentState) -> AgentState:
         answer=state.get("answer"),
         unchecked=unchecked,
         query=state.get("query"),
+        evidence_count=len(state.get("chunks") or []),
     )
 
     state["verdict_status"] = verdict.verdict_status.value

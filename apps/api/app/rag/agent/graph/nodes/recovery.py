@@ -143,7 +143,7 @@ def _select_recovery_strategy(
     Mapping per UPGRADE_PLAN §8:
     - RETRIEVAL_FAILURE / RETRIEVAL_OUTAGE / RETRIEVAL_ERROR → query_rewrite
     - LOW_COVERAGE / EVIDENCE_CONFLICT → re_retrieve (expand search)
-    - VERIFICATION_TIMEOUT / VERIFICATION_ERROR → regenerate
+    - VERIFICATION_TIMEOUT / VERIFICATION_ERROR / VERIFICATION_FAILURE → regenerate
     - GENERATION_ERROR → regenerate
     - Fallback to config priority for undiagnosed failures
     """
@@ -155,7 +155,12 @@ def _select_recovery_strategy(
         return "query_rewrite"
     if diagnosis in ("LOW_COVERAGE", "EVIDENCE_CONFLICT"):
         return "re_retrieve"
-    if diagnosis in ("VERIFICATION_TIMEOUT", "VERIFICATION_ERROR", "GENERATION_ERROR"):
+    if diagnosis in (
+        "VERIFICATION_TIMEOUT",
+        "VERIFICATION_ERROR",
+        "VERIFICATION_FAILURE",
+        "GENERATION_ERROR",
+    ):
         return "regenerate"
 
     # Fallback: round-robin from config priority
