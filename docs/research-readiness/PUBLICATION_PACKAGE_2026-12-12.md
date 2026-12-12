@@ -27,11 +27,11 @@ name; paper differentiates):
 
 | Gate | Status | Evidence / remaining |
 |---|---|---|
-| 1 Engineering & evaluator integrity | **Complete** | 997 backend + 112 frontend tests; provenance/decoupled-verifier wiring |
-| 2 Benchmarks, splits & leakage | **Partial→advanced** | Dataset freeze manifest (33 files SHA-256 + licences); WikiContradict identity verified, data unlocated; mirror provenance still unaudited |
-| 3 Identical-budget baselines | **Pilot complete, full NOT RUN** | Gate-3-lite: 27-query fixture pilot across local providers (gemma3:1b, qwen3:1.7b, MLX Llama-3.2-3B, llama.cpp LFM2.5) + RAGTruth-QA 30-item generation pilot. Still missing: B1–B5 formal systems, ≥3B decoupled verifier at scale, frontier generator leg |
-| 4 Human evaluation | **Kit ready, NOT RUN** | `ANNOTATION_KIT.md` + blinded sample generation in pilot scripts; needs 2 annotators + adjudicator (human task, cannot be faked) |
-| 5 Metrics/ablations/stats | **Partial** | Holm–Bonferroni applied to stored families; bootstrap B=10,000; snippet-overlap + keyword-hit pilot metrics with Wilson CIs. Missing: pipeline-level ablations (5), Span F1, ALCE P/R, AUARC on system outputs |
+| 1 Engineering & evaluator integrity | **Complete** | 1009 backend + 112 frontend tests, lint/mypy gates green; provenance/decoupled-verifier wiring |
+| 2 Benchmarks, splits & leakage | **Partial→advanced** | Dataset freeze manifest (33 files SHA-256); mirror licences identified via HF metadata 2026-12-12 — `hugosousa/TimeQA` bsd-3-clause-clear, `copenlu/fever_gold_evidence` cc-by-sa-3.0+gpl-3.0 (dual — redistribution constraint), `lucadiliello/hotpotqa` **no licence tag**; content provenance vs official releases still unaudited. WikiContradict identity verified, data unlocated |
+| 3 Identical-budget baselines | **Pilot complete, full NOT RUN** | Gate-3-lite: 27-query fixture pilot ×4 legs (gemma3:1b historical, llama.cpp LFM2.5, MLX Llama-3.2-3B, MLX+reranker ablation) + RAGTruth-QA n=30 + ALCE ASQA n=20 generation pilots. Still missing: formal B1–B5/T-Full systems at scale, ≥3B decoupled verifier at scale, frontier generator leg |
+| 4 Human evaluation | **Kit + sample ready, NOT RUN** | `ANNOTATION_KIT.md`, blinded 30-item sample generated from RAGTruth-QA records, κ scorer (`score_annotations.py`). Needs 2 annotators + adjudicator (human task, cannot be faked) |
+| 5 Metrics/ablations/stats | **Partial→advanced** | Holm–Bonferroni; bootstrap B=10,000; AUARC on pilot outputs (MLX risk 0.016); reranker ablation (null effect, +54% latency). Missing: remaining pipeline ablations (recovery 0/1/2), Span F1, official ALCE P/R at scale |
 | 6 Reproducibility package | **Partial→advanced** | Clean-tree freeze manifest + dataset freeze manifest; raw predictions preserved per experiment. Remaining: re-freeze at submission commit, versioned release directory |
 
 ## Paper outline (measurement + system hybrid)
@@ -101,8 +101,8 @@ exploratory everywhere.
 
 ## Remaining blockers to submission (in order)
 
-1. Gate 4 human annotation (needs people; kit ready).
+1. Gate 4 human annotation (needs people; kit + blinded sample + κ scorer ready).
 2. Full Gate 3: formal B1–B5 + T-Full at identical budgets with ≥3B generator.
-3. ALCE citation scoring; WikiContradict data sourcing (author contact).
-4. Mirror provenance audits (TimeQA/FEVER/HotpotQA) + licence texts.
+3. Official ALCE P/R at scale (pilot proxy done); WikiContradict data sourcing (author contact).
+4. Mirror content-provenance audits vs official releases (licences now identified; FEVER mirror dual GPL/CC-BY-SA constrains redistribution; HotpotQA mirror untagged).
 5. Submission-commit re-freeze + versioned release directory.
