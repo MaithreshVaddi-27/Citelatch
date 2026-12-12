@@ -145,7 +145,7 @@ def test_cli_exports_every_attempt_with_separate_latency_samples(monkeypatch, tm
             "--out-dir",
             str(out),
             "--token",
-            "test",
+            "aaa.bbb.ccc",  # JWT-shaped (runner validates token shape upfront)
             "--poll-timeout",
             "2",
             "--poll-interval",

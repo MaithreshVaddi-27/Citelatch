@@ -40,6 +40,11 @@ from scripts.bench.bench_auth import register_or_login
 
 # parents[0]=verify, [1]=scripts, [2]=api, [3]=apps, [4]=repo root.
 REPO = Path(__file__).resolve().parents[4]
+
+# Platform flag as a module constant: tests patch THIS, never the shared
+# os.name (patching os.name poisons pathlib flavour process-wide and
+# crashes unrelated test teardown — observed live as WindowsPath errors).
+_IS_WINDOWS = os.name == "nt"
 API_DIR = REPO / "apps" / "api"
 START_SCRIPT = API_DIR / "scripts" / "start_local_services.sh"
 
@@ -76,7 +81,7 @@ def _cmdline(pid: int) -> str:
 def _term_pid(pid: int) -> bool:
     """Graceful terminate one PID (SIGTERM / taskkill without /F)."""
     try:
-        if os.name == "nt":
+        if _IS_WINDOWS:
             subprocess.run(  # noqa: S603 — resolved binary, numeric PID from our pid file
                 [_windows_tool("taskkill"), "/PID", str(pid)],
                 capture_output=True,
@@ -102,7 +107,7 @@ def _stop_recorded(pid_name: str, expect: str) -> bool:
         pid = int(pid_file.read_text(encoding="utf-8").strip())
     except (OSError, ValueError):
         return False
-    if os.name != "nt":
+    if not _IS_WINDOWS:
         cmdline = _cmdline(pid)
         if expect not in cmdline:
             print(f"[stop] {pid_name}: pid {pid} cmdline mismatch ({cmdline[:80]!r}); refusing")
@@ -112,7 +117,7 @@ def _stop_recorded(pid_name: str, expect: str) -> bool:
 
 def _stop_scoped_mongod() -> bool:
     """Fallback: mongod processes whose dbpath is OUR scratch mongodata."""
-    if os.name == "nt":
+    if _IS_WINDOWS:
         return False
     pgrep = shutil.which("pgrep")
     if not pgrep:
@@ -149,7 +154,7 @@ def _stop(pattern: str) -> bool:
 
 def _repair() -> None:
     """Bring the local services back up on any platform."""
-    if os.name == "nt":
+    if _IS_WINDOWS:
         powershell = shutil.which("powershell") or shutil.which("powershell.exe")
         if not powershell:
             return
