@@ -1,7 +1,8 @@
 # Remaining work to publication (2026-12-12)
 
-Paper updated: `main.tex` → `TrustRAG_Research_Paper.pdf` (4 pp., workshop
-format). Previous Dec-8 PDF preserved as
+Paper updated: `main.tex` → `TrustRAG_Research_Paper.pdf` (10 pp. LNCS
+journal/conference format with TikZ architecture figure, full system
+sections, 3 tables). Previous Dec-8 PDF preserved as
 `TrustRAG_Research_Paper_2026-12-08_superseded.pdf` (also in git history).
 All pilot servers stopped at user request (Mongo/MLX/API/Vite/runner down,
 verified); the recovery-off ablation was killed at 9/27 and is excluded.
