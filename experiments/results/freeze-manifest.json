@@ -1,8 +1,8 @@
 {
   "manifest_version": "1.0",
-  "generated_at": "2026-12-12T14:49:42.513278+00:00",
+  "generated_at": "2026-12-12T16:39:27.396014+00:00",
   "git": {
-    "commit": "91b09a4b484bc47fba7c8b5b6bec94d79e50da4f",
+    "commit": "48942b0f98264744a38ba2362328b502b2b56592",
     "branch": "feature/trustrag-refined",
     "dirty": false
   },
@@ -15,8 +15,8 @@
     "models_yaml": {
       "path": "apps/api/config/models.yaml",
       "present": true,
-      "sha256": "7be34ef4ea3436028097d6e5c9f352eee1ea6b853155910e533f32afec2907c9",
-      "bytes": 20941
+      "sha256": "9cd07d47fb162439c228d5d3b62602ea1b3b69c0afc98fb13d27e2eee4346c97",
+      "bytes": 21053
     },
     "ports_yaml": {
       "path": "config/ports.yaml",
@@ -59,6 +59,20 @@
       "present": true,
       "sha256": "8b0fe5bc3c5ddc752524552d8e081baa7726e389b1d23396e56ad31d69b88d52",
       "bytes": 90964641
+    }
+  ],
+  "prompts": [
+    {
+      "path": "apps/api/app/rag/generation/prompt.py",
+      "present": true,
+      "sha256": "a8bef6eacb6f27ec436ed271b58579e0b682d52dc1268c267e8412cff4d8f377",
+      "bytes": 9079
+    },
+    {
+      "path": "apps/api/app/rag/verification/prompts.py",
+      "present": true,
+      "sha256": "39d275c99d2ff7784107e88f71bc93dfead3354adf1fa1d33ca81ccaf6445c94",
+      "bytes": 7258
     }
   ]
 }
