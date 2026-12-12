@@ -123,10 +123,16 @@ def main() -> int:
             ]
     configs = []
     for artifact in sorted(root.rglob("*.json")):
-        if artifact.name.startswith("summary") or any(
+        if artifact.name.startswith(("summary", "auarc")) or any(
             "rejected" in part for part in artifact.parts
         ):
             continue
+        try:
+            art = json.loads(artifact.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if "queries" not in art:
+            continue  # aggregate/summary files (ragtruth-qa-summary.json etc.)
         try:
             configs.append(score_config(artifact, gold, gold_snippets))
         except Exception as exc:  # runner aggregate files etc.
