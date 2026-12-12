@@ -100,6 +100,30 @@ def test_snapshot_vector_outage_does_not_mark_copy_complete():
     coll.update_one.assert_not_awaited()
 
 
+def test_snapshot_failure_cleans_up_partial_snapshot():
+    """A failed copy must delete the partial snapshot, not orphan it."""
+    coll = MagicMock()
+    coll.find_one = AsyncMock(return_value=_kb_doc(KB_ID))
+    coll.insert_one = AsyncMock(return_value=MagicMock(inserted_id=ObjectId(SNAP_ID)))
+    coll.update_one = AsyncMock()
+    coll.delete_many = AsyncMock()
+    coll.delete_one = AsyncMock()
+    coll.find.return_value = _FakeCursor([])
+    qdrant = MagicMock()
+    qdrant.collection_exists = AsyncMock(side_effect=RuntimeError("store unavailable"))
+
+    with (
+        patch("app.services.kb_service.get_collection", return_value=coll),
+        patch("app.services.kb_service.get_qdrant_client", return_value=qdrant),
+    ):
+        response = client.post(f"/api/v1/knowledge-bases/{KB_ID}/snapshots")
+
+    assert response.status_code == 503
+    # Cleanup ran: copied docs/chunks by snapshot kb id, then the KB row.
+    assert coll.delete_many.await_count >= 1
+    coll.delete_one.assert_awaited_once_with({"_id": ObjectId(SNAP_ID)})
+
+
 # ── Routes ───────────────────────────────────────────────────────────────────
 
 

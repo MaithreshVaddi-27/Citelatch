@@ -38,8 +38,16 @@ _PORTS_YAML_PATH = _API_ROOT.parent.parent / "config" / "ports.yaml"
 # os.environ). Without this, .env values like AI_PROVIDER
 # were silently ignored and models.yaml defaults won. Loading .env into
 # os.environ here keeps both paths consistent.
-load_dotenv(_API_ROOT / ".env", override=False)
+# ONLY the repo-root .env is loaded. An apps/api/.env would shadow it
+# (later-file precedence in pydantic-settings; override=False here) and an
+# empty duplicate entry would silently erase real secrets — the exact
+# failure CONTRIBUTING.md warns about. Warn loudly if one exists.
 load_dotenv(_API_ROOT.parent.parent / ".env", override=False)
+if (_API_ROOT / ".env").exists():
+    logger.warning(
+        "apps/api/.env exists but is IGNORED (single repo-root .env is canonical); "
+        "delete it to avoid secret-shadowing confusion"
+    )
 
 
 def _load_ports_yaml() -> dict[str, int]:
@@ -106,20 +114,11 @@ class Settings(BaseSettings):
     Model/AI configuration is read from models.yaml via model_config property.
     """
 
-    # pydantic-settings applies env files in order with LATER files winning,
-    # so list least-precedence first. Anchored entries last guarantee Settings
-    # reads the same files as the module-level load_dotenv() calls
-    # (repo-root .env, then apps/api/.env wins) no matter which directory
-    # uvicorn/pytest starts from. CWD-relative entries stay as fallback for
-    # exotic layouts. Missing files are skipped.
+    # Single canonical env file: repo-root .env only (see load_dotenv note
+    # above). Anchored absolute path so Settings reads the same file no
+    # matter which directory uvicorn/pytest starts from. Missing = skipped.
     model_config = SettingsConfigDict(
-        env_file=(
-            "../../.env",
-            "../.env",
-            ".env",
-            str(_API_ROOT.parent.parent / ".env"),
-            str(_API_ROOT / ".env"),
-        ),
+        env_file=str(_API_ROOT.parent.parent / ".env"),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
