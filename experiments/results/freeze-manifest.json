@@ -1,8 +1,8 @@
 {
   "manifest_version": "1.0",
-  "generated_at": "2026-12-12T13:17:48.269382+00:00",
+  "generated_at": "2026-12-12T14:42:49.392803+00:00",
   "git": {
-    "commit": "d3bc602f119b574e03446508273d46c0b7e1730c",
+    "commit": "26d4a71b80166cc3dbad48e501a642b582b537c3",
     "branch": "feature/trustrag-refined",
     "dirty": false
   },
@@ -15,8 +15,8 @@
     "models_yaml": {
       "path": "apps/api/config/models.yaml",
       "present": true,
-      "sha256": "f60e3e52179b56780eae5d5d2e6a3234b776f509809c8eab37949f711132b8b2",
-      "bytes": 20744
+      "sha256": "7be34ef4ea3436028097d6e5c9f352eee1ea6b853155910e533f32afec2907c9",
+      "bytes": 20941
     },
     "ports_yaml": {
       "path": "config/ports.yaml",
