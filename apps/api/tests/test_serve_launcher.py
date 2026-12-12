@@ -114,12 +114,26 @@ def test_clear_stale_listeners_keeps_tracked_pid(monkeypatch) -> None:
     stopped = []
     monkeypatch.setattr(serve, "port_pids", lambda _port: {100, 200})
     monkeypatch.setattr(serve, "terminate", lambda pid: stopped.append(pid))
+    monkeypatch.setattr(serve, "_pid_cmdline", lambda _pid: "uvicorn app.main:app")
     monkeypatch.setattr(serve.os, "getpid", lambda: 999)
     state = {"backend": {"pid": 100}}
 
     serve.clear_stale_listeners("backend", serve.DEFAULT_PORTS, state)
 
     assert stopped == [200]
+
+
+def test_clear_stale_listeners_leaves_unattributed_pid_alone(monkeypatch) -> None:
+    """A foreign process holding the port must never be killed (PID reuse)."""
+    stopped = []
+    monkeypatch.setattr(serve, "port_pids", lambda _port: {200})
+    monkeypatch.setattr(serve, "terminate", lambda pid: stopped.append(pid))
+    monkeypatch.setattr(serve, "_pid_cmdline", lambda _pid: "python other_project.py")
+    monkeypatch.setattr(serve.os, "getpid", lambda: 999)
+
+    serve.clear_stale_listeners("backend", serve.DEFAULT_PORTS, {})
+
+    assert stopped == []
 
 
 @pytest.mark.parametrize(
