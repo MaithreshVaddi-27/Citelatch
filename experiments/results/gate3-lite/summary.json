@@ -1,5 +1,5 @@
 {
-  "n_configs": 3,
+  "n_configs": 4,
   "configs": [
     {
       "config": "gate3_gemma3_1b",
@@ -165,6 +165,61 @@
         "calls": 93,
         "nli_fallback_calls": 0
       }
+    },
+    {
+      "config": "gate3_mlx_llama32_3b_rerankon",
+      "artifact": "experiments/results/gate3-lite/mlx-llama3.2-3b-rerank-on/gate3_mlx_llama32_3b_rerankon_1.30_20261212T142704Z.json",
+      "n_queries": 27,
+      "outcomes": {
+        "completed": 20,
+        "abstained": 7
+      },
+      "outcome_match_rate": 0.8518518518518519,
+      "recall_at_k_mean": null,
+      "hit_rate_at_k_mean": null,
+      "snippet_overlap_recall": {
+        "k": 24,
+        "n": 24,
+        "rate": 1.0,
+        "wilson95": [
+          0.862,
+          1.0
+        ],
+        "note": "gold snippet (first 60 chars, case-insensitive) present in served contexts"
+      },
+      "keyword_hit_any": {
+        "k": 20,
+        "n": 23,
+        "rate": 0.8696,
+        "wilson95": [
+          0.6787,
+          0.9546
+        ]
+      },
+      "keyword_hit_all": {
+        "k": 19,
+        "n": 23,
+        "rate": 0.8261,
+        "wilson95": [
+          0.6286,
+          0.9302
+        ]
+      },
+      "acceptance_ms": {
+        "median": 93.7,
+        "p95": 180.6
+      },
+      "observed_terminal_ms": {
+        "median": 9423.0,
+        "p95": 27346.4
+      },
+      "token_totals_recorded": {
+        "prompt_tokens": 0,
+        "completion_tokens": 814,
+        "total_tokens": 814,
+        "calls": 103,
+        "nli_fallback_calls": 0
+      }
     }
   ],
   "paired_keyword_hit": [
@@ -191,6 +246,17 @@
       "p_value": 0.012939
     },
     {
+      "a": "gate3_gemma3_1b",
+      "b": "gate3_mlx_llama32_3b_rerankon",
+      "metric": "keyword_hit_any",
+      "n_common": 27,
+      "a_only": 2,
+      "b_only": 12,
+      "discordant": 14,
+      "method": "exact_binomial",
+      "p_value": 0.012939
+    },
+    {
       "a": "gate3_llamacpp_lfm25_1p2b",
       "b": "gate3_mlx_llama32_3b",
       "metric": "keyword_hit_any",
@@ -200,6 +266,28 @@
       "discordant": 7,
       "method": "exact_binomial",
       "p_value": 0.125
+    },
+    {
+      "a": "gate3_llamacpp_lfm25_1p2b",
+      "b": "gate3_mlx_llama32_3b_rerankon",
+      "metric": "keyword_hit_any",
+      "n_common": 27,
+      "a_only": 1,
+      "b_only": 6,
+      "discordant": 7,
+      "method": "exact_binomial",
+      "p_value": 0.125
+    },
+    {
+      "a": "gate3_mlx_llama32_3b",
+      "b": "gate3_mlx_llama32_3b_rerankon",
+      "metric": "keyword_hit_any",
+      "n_common": 27,
+      "a_only": 0,
+      "b_only": 0,
+      "discordant": 0,
+      "method": "exact_binomial",
+      "p_value": 1.0
     }
   ]
 }
