@@ -214,8 +214,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  /* 44px minimum touch target (WCAG 2.5.8 AA); do not shrink per-site. */
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-control);
   border: 1px solid transparent;
   color: var(--color-silver-400);

@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Check, AlertTriangle, Copy } from 'lucide-react'
@@ -6,7 +5,7 @@ import AppLayout from '@/layouts/AppLayout'
 import PageHeader from '@/components/shared/PageHeader'
 import AsyncState from '@/components/shared/AsyncState'
 import { kbService } from '@/services/api'
-import { copyToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/lib/useCopyFeedback'
 import { ThinkingOrbs } from '@/components/workbench/ThinkingOrbs'
 
 /**
@@ -38,10 +37,8 @@ const DESCRIPTION =
 
 export default function DocumentPage() {
   const { id } = useParams()
-  const [copied, setCopied] = useState(false)
-  const copyTimerRef = useRef(null)
-
-  useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
+  const { copy, isCopied } = useCopyFeedback(1600)
+  const copied = isCopied('main')
 
   const {
     data: doc,
@@ -57,6 +54,7 @@ export default function DocumentPage() {
 
   const {
     data: collection,
+    isError: collectionError,
   } = useQuery({
     queryKey: ['knowledge-base', doc?.knowledge_base_id],
     queryFn: () => kbService.get(doc.knowledge_base_id),
@@ -66,6 +64,9 @@ export default function DocumentPage() {
   const {
     data: chunks = [],
     isLoading: isLoadingChunks,
+    isError: chunksError,
+    error: chunksErrorDetail,
+    refetch: refetchChunks,
   } = useQuery({
     queryKey: ['document-chunks', id],
     queryFn: () => kbService.getDocumentChunks(id, { limit: 50 }),
@@ -78,11 +79,7 @@ export default function DocumentPage() {
   const isDegraded = doc?.ingestion_status === 'degraded'
 
   const handleCopy = async () => {
-    const ok = await copyToClipboard(doc?.content_hash)
-    if (!ok) return
-    window.clearTimeout(copyTimerRef.current)
-    setCopied(true)
-    copyTimerRef.current = window.setTimeout(() => setCopied(false), 1600)
+    await copy('main', doc?.content_hash)
   }
 
   return (
@@ -148,7 +145,7 @@ export default function DocumentPage() {
                           <button
                             type="button"
                             onClick={handleCopy}
-                            className="lx-icon-btn h-10 w-10 shrink-0"
+                            className="lx-icon-btn shrink-0"
                             title="Copy the content hash"
                             aria-label="Copy the content hash"
                           >
@@ -168,7 +165,7 @@ export default function DocumentPage() {
                           </button>
                         ) : (
                           <span
-                            className="lx-icon-btn h-10 w-10 shrink-0"
+                            className="lx-icon-btn shrink-0"
                             aria-hidden="true"
                           />
                         )}
@@ -232,9 +229,11 @@ export default function DocumentPage() {
                     <dt className="lx-deflist__key">Vector space</dt>
                     <dd className="lx-deflist__value lx-deflist__value--grow">
                       <span className="lx-value-line">
-                        {collection
-                          ? (collection.embedding_model ?? 'Not pinned')
-                          : '—'}
+                        {collectionError
+                          ? 'Unavailable'
+                          : collection
+                            ? (collection.embedding_model ?? 'Not pinned')
+                            : '—'}
                       </span>
                     </dd>
                   </div>
@@ -242,7 +241,7 @@ export default function DocumentPage() {
                   <div className="lx-deflist__row">
                     <dt className="lx-deflist__key">Collection</dt>
                     <dd className="lx-deflist__value">
-                      {collection?.name ?? '—'}
+                      {collectionError ? 'Unavailable' : (collection?.name ?? '—')}
                     </dd>
                   </div>
 
@@ -294,6 +293,30 @@ export default function DocumentPage() {
                 <div className="lx-panel-block__body flex items-center gap-2 text-[var(--size-body-sm)] text-slate-400">
                   <ThinkingOrbs size="sm" />
                   <span>Loading indexed segments…</span>
+                </div>
+              ) : chunksError ? (
+                <div className="lx-panel-block__body">
+                  <div className="lx-message lx-message--alarm" role="alert">
+                    <AlertTriangle
+                      size={14}
+                      strokeWidth={1.75}
+                      className="lx-message__icon"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <span className="lx-message__title">Indexed segments could not be loaded</span>
+                      <span className="lx-message__body">
+                        {chunksErrorDetail?.message || 'The segment list request failed.'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => refetchChunks()}
+                      className="lx-btn lx-btn--secondary shrink-0"
+                    >
+                      Retry
+                    </button>
+                  </div>
                 </div>
               ) : chunks.length === 0 ? (
                 <div className="lx-panel-block__body">

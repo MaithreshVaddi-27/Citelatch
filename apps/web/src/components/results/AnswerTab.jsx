@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { Sparkles, Clock, Copy, Check, Download, AlertTriangle } from 'lucide-react'
 import { RecoveryTimeline } from '@/components/workbench/ExecutionTrace'
-import { copyToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/lib/useCopyFeedback'
 import { normalizeClaimState } from '@/lib/claimState'
 
 // The Markdown renderer and its parser stack are the heaviest dependency in
@@ -25,10 +25,8 @@ const FormattedAnswer = lazy(() =>
  * that can precede it: a failed run and an abstention.
  */
 export function AnswerTab({ analysis, selectedProvider, recoveryRuns, onExportDossier }) {
-  const [copied, setCopied] = useState(false)
-  const copyTimerRef = useRef(null)
-
-  useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
+  const { copy, isCopied } = useCopyFeedback(2000)
+  const copied = isCopied('main')
 
   if (!analysis) return null
 
@@ -39,11 +37,7 @@ export function AnswerTab({ analysis, selectedProvider, recoveryRuns, onExportDo
 
   const handleCopy = async () => {
     if (!analysis?.answer) return
-    const ok = await copyToClipboard(analysis.answer)
-    if (!ok) return
-    window.clearTimeout(copyTimerRef.current)
-    setCopied(true)
-    copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000)
+    await copy('main', analysis.answer)
   }
 
   const failed =

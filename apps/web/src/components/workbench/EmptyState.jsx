@@ -50,12 +50,14 @@ export function EmptyState({ enableWebSearch = false }) {
   return (
     // This pane scrolls, and it holds no focusable children of its own —
     // so without a tab stop a keyboard user cannot scroll it. WCAG 2.1.1.
+    /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- scrollable region tab stop (WCAG 2.1.1) */
     <div
       className="flex min-h-0 flex-1 flex-col overflow-y-auto"
       role="region"
       aria-label="Verification workbench"
       tabIndex={0}
     >
+      {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
       <div className="px-5 py-8 sm:px-8 sm:py-10">
         <div className="mx-auto w-full max-w-3xl space-y-8">
           <div>

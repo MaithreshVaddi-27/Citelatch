@@ -235,7 +235,7 @@ export function ResultsPanel({
             <button
               type="button"
               onClick={() => setExportError('')}
-              className="lx-icon-btn h-8 w-8 shrink-0"
+              className="lx-icon-btn shrink-0"
               aria-label="Dismiss export error"
             >
               <X size={13} strokeWidth={1.75} aria-hidden="true" />

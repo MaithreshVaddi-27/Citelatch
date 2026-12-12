@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Activity } from 'lucide-react'
 import ReliabilityAreaChart from '@/components/charts/ReliabilityAreaChart'
 import { format } from 'date-fns'
+import { normalizeScore } from '@/lib/claimState'
 
 /**
  * ReliabilityChart — the reliability trajectory against the safety threshold.
@@ -41,7 +42,9 @@ export function ReliabilityChart({ analyses, historyWindow, setHistoryWindow }) 
     const chronologicalSlice = [...answered].slice(0, limit).reverse()
 
     return chronologicalSlice.map((analysis, index) => {
-      const scoreValue = Math.round(analysis.reliability.score * 100)
+      // Chart contract is 0–100; normalizeScore makes the input scale-proof
+      // (raw *100 doubles a score the backend already sent as 0–100).
+      const scoreValue = Math.round((normalizeScore(analysis.reliability.score) ?? 0) * 100)
       const createdDate = analysis.created_at
         ? new Date(analysis.created_at)
         : new Date()

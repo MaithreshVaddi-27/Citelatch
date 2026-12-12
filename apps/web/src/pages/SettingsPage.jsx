@@ -14,7 +14,7 @@ import AccountPanel from '@/components/settings/AccountPanel'
 import { useAuthStore } from '@/store/authStore'
 import { authService } from '@/services/auth'
 import { healthService, modelService } from '@/services/api'
-import { copyToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/lib/useCopyFeedback'
 import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton'
 
 /**
@@ -27,18 +27,16 @@ import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton'
 export default function SettingsPage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
-  const [copied, setCopied] = useState(false)
+  const { copy, isCopied } = useCopyFeedback(2000)
+  const copied = isCopied('main')
   const [trimming, setTrimming] = useState(false)
   const [trimResult, setTrimResult] = useState(null)
   const [trimError, setTrimError] = useState('')
   const [confirmLogout, setConfirmLogout] = useState(false)
   const trimTimerRef = useRef(null)
-  const copyTimerRef = useRef(null)
-
   useEffect(
     () => () => {
       window.clearTimeout(trimTimerRef.current)
-      window.clearTimeout(copyTimerRef.current)
     },
     [],
   )
@@ -83,11 +81,7 @@ export default function SettingsPage() {
 
   const copyUserId = async () => {
     if (!user?.id) return
-    const ok = await copyToClipboard(user.id)
-    if (!ok) return
-    window.clearTimeout(copyTimerRef.current)
-    setCopied(true)
-    copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000)
+    await copy('main', user.id)
   }
 
   const doLogout = async () => {

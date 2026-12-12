@@ -1,7 +1,7 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { BookOpen, Search, Globe, Database } from 'lucide-react'
 import EvidenceChunk from './EvidenceChunk'
-import { copyToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/lib/useCopyFeedback'
 import { isWebSource } from '@/lib/claimState'
 
 /**
@@ -24,10 +24,7 @@ export const EvidenceViewer = memo(function EvidenceViewer({ chunks = [], unavai
   const [searchTerm, setSearchTerm] = useState('')
   const [sourceFilter, setSourceFilter] = useState('ALL')
   const [methodFilter, setMethodFilter] = useState('ALL')
-  const [copiedIndex, setCopiedIndex] = useState(null)
-  const copyTimerRef = useRef(null)
-
-  useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
+  const { copy, isCopied: checkCopied } = useCopyFeedback(1800)
 
   const rankByChunk = useMemo(() => {
     const map = new Map()
@@ -73,11 +70,7 @@ export const EvidenceViewer = memo(function EvidenceViewer({ chunks = [], unavai
   )
 
   const handleCopy = async (text, rank) => {
-    const ok = await copyToClipboard(text)
-    if (!ok) return
-    window.clearTimeout(copyTimerRef.current)
-    setCopiedIndex(rank)
-    copyTimerRef.current = window.setTimeout(() => setCopiedIndex(null), 1800)
+    await copy(rank, text)
   }
 
   if (chunks.length === 0) {
@@ -192,7 +185,7 @@ export const EvidenceViewer = memo(function EvidenceViewer({ chunks = [], unavai
                 chunk={chunk}
                 rank={rank}
                 onCopy={() => handleCopy(chunk.text, rank)}
-                isCopied={copiedIndex === rank}
+                isCopied={checkCopied(rank)}
               />
             )
           })}
