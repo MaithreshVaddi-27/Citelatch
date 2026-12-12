@@ -174,18 +174,68 @@ Data still unlocated after: GitHub repository search (0 repos), Hugging Face dat
 Formally excluded from current claims; next step is the paper's data-availability statement /
 author contact (P1). Conflict-detection claims must not cite it until sourced.
 
-## 10. Internal fixture — `baseline_v1.jsonl` (27 queries)
+## 10. Internal fixture — `baseline_v1.jsonl` (27 queries) + Gate-3-lite pilot (2026-12-12)
 
 Regression-smoke corpus under `apps/api/tests/eval/datasets/`. Internal unit/regression use only;
-**never cite as benchmark evidence** (Gate 1 rule).
+**never cite as benchmark evidence** (Gate 1 rule). The Gate-3-lite pilot below reuses this
+fixture corpus with the REAL pipeline over HTTP — it is a systems pilot (identical budgets,
+paired queries), explicitly not publication benchmark evidence.
+
+**Design:** 27 fixture queries, identical corpus/budgets per leg, keyword-hit-any vs gold
+answer keywords (23 scored queries), Wilson 95% CIs, exact McNemar paired tests, snippet-overlap
+retrieval recall (identity-based recall@k is null on this corpus — gold document names do not
+resolve to chunk IDs; labelled runner limitation). Artifacts:
+`experiments/results/gate3-lite/` (+ `summary.json`, `auarc.json`).
+
+| Leg | kw-hit-any (23) | Outcome-match | Completed/Abstained | Terminal p50/p95 |
+|---|---|---|---|---|
+| gemma3:1b (Ollama, historical) | 10/23 = 0.43 [0.26, 0.63] | 0.556 | 16/11 | 6.0s / 12.1s |
+| LFM2.5-1.2B Q4_K_M (llama.cpp) | 15/23 = 0.65 [0.45, 0.81] | 0.741 | 17/10 | 6.0s / 6.1s |
+| Llama-3.2-3B-4bit (MLX) | 20/23 = 0.87 [0.68, 0.95] | 0.889 | 21/6 | 6.1s / 12.1s |
+| MLX + reranker ON (ablation) | 20/23 = 0.87 [0.68, 0.95] | 0.852 | 20/7 | 9.4s / 27.3s |
+
+- **Paired:** MLX vs gemma3 discordant 2/12, exact p=0.013 (significant at pilot n);
+  MLX vs llama.cpp 1/6, p=0.125 (n.s.); **reranker ON vs OFF: 0 discordant pairs, p=1.0** —
+  keyword-hit identical per query, at +54% median latency. Consistent with the RGB finding
+  that this reranker does not help here (different level: pipeline vs pool).
+- **Retrieval saturates the fixture:** snippet-overlap recall 1.0 on every leg — the
+  end-to-end differences above are generation/verification behaviour, not retrieval.
+- **AUARC (risk area, lower better;** confidence = system-internal claims-with-evidence rate,
+  citation tiebreak — self-referential caveat): MLX 0.016, llama.cpp 0.108, gemma3 0.453.
+  Top-75% selective keyword accuracy is 1.0 for MLX (errors rank last), but n=23 and the
+  confidence signal saturates (23/27 queries at evidence-rate 1.0).
+- **Rejected evidence preserved:** qwen3:1.7b Ollama leg (all-422 deep-reasoning config) and
+  the token-expired partial reranker leg (q001–q007 valid, then JWT expiry) are kept under
+  `*-rejected*` directories and excluded from scoring.
+
+## 11. RAGTruth-QA generation pilot (2026-12-12, MLX Llama-3.2-3B)
+
+30 deterministic QA test sources (sorted source_id — convenience sample), per-item KBs,
+TrustRAG answer vs original RAGTruth response scored by the frozen negated-EMB detector
+(threshold tuned on train-QA; exploratory corrected direction, §1). Records:
+`experiments/results/gate3-lite/ragtruth-qa-records.jsonl` + `ragtruth-qa-summary.json`.
+
+- Outcomes: 12 completed / 18 abstained.
+- All-items mean unsupported: ours 0.690 vs original 0.207 — **dominated by abstentions**:
+  refusal texts (2 sentences) score unsupported=1.0 under the detector, an artifact of
+  scoring "I cannot answer from the evidence" against passage support.
+- **Completed-only (n=12): ours 0.224 vs original 0.144 unsupported; paired 3 wins / 8 losses
+  / 1 tie.** Direction is negative at pilot scale: a 3B local generator + this pipeline does
+  not beat the original (frontier-generated) responses under this detector. Reported as-run;
+  no superiority claim survives.
+- Gate-4 bridge set generated from these records: `annotation-sample.csv` (30 blinded items,
+  A/B order randomised, seed 42) + separate `annotation-key.csv` (withhold from annotators;
+  scoring via `experiments/scripts/score_annotations.py`).
 
 ---
 
 ## Cross-cutting threats to validity
 
-1. **Proxies ≠ pipeline.** Every DONE item measures a relevance/detector proxy over given texts.
-   B1–B5/T-Full identical-budget generation (Gate 3), blind human evaluation (Gate 4), and served
-   k=3/k=8 metrics + 5 remaining ablations (Gate 5) have not run.
+1. **Proxies ≠ pipeline (partially closed 2026-12-12).** Gate-3-lite pilots (§10–11) run the real
+   pipeline end-to-end at identical budgets, but at pilot scale (n=27 fixture, n=30 RAGTruth-QA,
+   n=20 ALCE). Formal B1–B5/T-Full systems (Gate 3 complete), blind human evaluation (Gate 4 —
+   kit + blinded sample ready, annotators pending), and served k=3/k=8 metrics + remaining
+   ablations (Gate 5; reranker ablation done §10) have not run.
 2. **Sampling frames.** RAGBench/TimeQA samples are first-N file-order slices, not seeded random
    draws; HaluEval every-5th inherits file ordering.
 3. **Statistics to spec.** Bootstrap now B=10,000 (RGB rerun, RAGBench). Holm–Bonferroni applied
@@ -205,6 +255,8 @@ Regression-smoke corpus under `apps/api/tests/eval/datasets/`. Internal unit/reg
 | Temporal/provenance constraints improve wrong-version detection | **None** (untested hypothesis) |
 | Relevance proxies suffice for hallucination filtering | **Refuted** (HaluEval anti-correlation; RAGTruth polarity) |
 | Cross-encoder rerank after EMB helps ranking | Refuted within RGB pools (refine significant harm; fact n.s.) — pool-conditional |
+| Reranker improves end-to-end fixture answers | **No effect at pilot scale** (identical keyword-hit, 0 discordant pairs; +54% median latency) §10 |
+| TrustRAG (3B local) beats original RAGTruth responses on support | **Not supported at pilot scale** (completed-only 0.224 vs 0.144 unsupported, n=12) §11 |
 
 ## Appendix — branch protection (APPLIED 2026-12-12)
 
