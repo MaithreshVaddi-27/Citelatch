@@ -1,6 +1,6 @@
 {
   "manifest_version": "1.0",
-  "generated_at": "2026-12-12T13:13:28.364217+00:00",
+  "generated_at": "2026-12-12T16:41:14.545865+00:00",
   "data_root": "experiments/data (gitignored; this manifest is the versioned record)",
   "datasets": {
     "alce": {
@@ -229,6 +229,19 @@
           "path": "timeqa/test_rows400-500.json",
           "bytes": 998424,
           "sha256": "2563b3d4e7145f7b1c07e3371cd6f73483c85324e333d8cff78d37828dd0dda2"
+        }
+      ]
+    },
+    "wikicontradict": {
+      "source": "ibm-research/Wikipedia_contradict_benchmark (HF; via arXiv:2406.13805 ibm.biz link)",
+      "licence": "MIT (verified on dataset card 2026-12-12)",
+      "n_files": 1,
+      "total_bytes": 304596,
+      "files": [
+        {
+          "path": "wikicontradict/WikiContradict_dataset_v1_rag_qa.csv",
+          "bytes": 304596,
+          "sha256": "cef10054f8aad3e36bca95a0873c2cbb0de8ab4d7b716cadacc5da7aa179ff2b"
         }
       ]
     }
