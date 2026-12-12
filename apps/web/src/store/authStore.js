@@ -1,12 +1,18 @@
 /**
  * Auth store — minimal global state for the current user session.
- * Uses localStorage to persist the token across page refreshes.
- * No external state library needed for MVP.
+ *
+ * The durable session credential is the httpOnly `trustrag_access` cookie
+ * (set by the API on login; JS cannot read or steal it). The access JWT
+ * returned by login is kept in MEMORY only — never localStorage — so an
+ * XSS payload cannot exfiltrate a reusable token. After a reload the
+ * session is restored from the cookie via GET /auth/me
+ * (authService.restoreSession). Only the non-secret user profile is
+ * cached in localStorage, for instant paint.
  */
 
 import { useState, useCallback, useEffect } from 'react'
 
-const TOKEN_KEY = 'trustrag_token'
+const TOKEN_KEY = 'trustrag_token' // legacy (pre-cookie) — purged on init
 const USER_KEY  = 'trustrag_user'
 
 /**
@@ -55,20 +61,20 @@ function loadUser() {
 
 // Module-level state + subscribers (lightweight pub/sub without React context re-renders)
 let _user  = loadUser()
-let _token = localStorage.getItem(TOKEN_KEY)
+let _token = null // memory-only; the cookie is the durable credential
 
-// Auto-clear expired token on module initialization
-if (isTokenExpired(_token)) {
-  _token = null
-  _user  = null
-  localStorage.removeItem(TOKEN_KEY)
-  localStorage.removeItem(USER_KEY)
-}
+// Purge any pre-cookie persisted token from earlier app versions.
+localStorage.removeItem(TOKEN_KEY)
 
 const _subscribers = new Set()
 let sessionVersion = 0
 // Stay active until subscribers have been told, even after lazy expiry.
-let sessionActive = !!_token
+let sessionActive = false
+// True after a cookie-backed /me restore succeeds (setSession sets it too:
+// login also establishes the cookie server-side).
+let _cookieSession = false
+// True while a restoreSession() probe is in flight (route guards wait).
+let _restoring = false
 
 function notify() {
   sessionVersion++
@@ -77,34 +83,51 @@ function notify() {
 
 export const authStore = {
   getState: () => {
-    // Re-sync from localStorage if token in memory was lost
-    if (!_token) {
-      _token = localStorage.getItem(TOKEN_KEY)
-      _user  = loadUser()
-    }
-    // Lazily evict expired tokens so any part of the app calling getState()
-    // always sees a consistent, non-expired auth state.
-    if (isTokenExpired(_token)) {
+    // Lazily evict an expired in-memory token so any part of the app calling
+    // getState() always sees a consistent, non-expired auth state. The
+    // cookie session (if any) is server-owned expiry — a 401 clears it via
+    // the httpClient interceptor.
+    if (_token && isTokenExpired(_token)) {
       _token = null
-      _user  = null
-      localStorage.removeItem(TOKEN_KEY)
-      localStorage.removeItem(USER_KEY)
     }
-    return { user: _user, token: _token, isAuthenticated: !!_token, sessionVersion }
+    return {
+      user: _user,
+      token: _token,
+      isAuthenticated: !!_token || _cookieSession,
+      sessionRestoring: _restoring,
+      sessionVersion,
+    }
   },
 
   setSession(token, user) {
     _token = token
     _user  = user
+    _cookieSession = true
     sessionActive = true
-    localStorage.setItem(TOKEN_KEY, token)
     localStorage.setItem(USER_KEY, JSON.stringify(user))
     notify()
+  },
+
+  // Cookie-session restore succeeded (GET /auth/me): adopt the profile.
+  setCookieSession(user) {
+    _user  = user
+    _cookieSession = true
+    sessionActive = true
+    localStorage.setItem(USER_KEY, JSON.stringify(user))
+    notify()
+  },
+
+  setRestoring(restoring) {
+    if (_restoring !== restoring) {
+      _restoring = restoring
+      notify()
+    }
   },
 
   clearSession() {
     _token = null
     _user  = null
+    _cookieSession = false
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
     if (sessionActive) {

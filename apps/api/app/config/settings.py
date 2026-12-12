@@ -133,6 +133,8 @@ class Settings(BaseSettings):
     # ── Security ──────────────────────────────────────────────────────────────
     jwt_secret: str
     jwt_expiry_minutes: int = 60
+    # Session cookies: None = secure iff production (see cookie_is_secure).
+    cookie_secure: bool | None = None
     jwt_issuer: str = "trustrag-api"
     jwt_audience: str = "trustrag-client"
     cors_origins: str = "http://localhost:5173"
@@ -294,6 +296,12 @@ class Settings(BaseSettings):
 
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    def cookie_is_secure(self) -> bool:
+        """Secure flag for session cookies: explicit override wins, else production-only."""
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return self.is_production()
 
     def is_development(self) -> bool:
         return self.app_env == "development"

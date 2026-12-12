@@ -16,6 +16,8 @@ const API_BASE_URL = (
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  // Cookie session: send the httpOnly access + CSRF cookies on every call.
+  withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
   // No request may hang forever. A read that never returns would otherwise
   // leave the interface waiting on a response that is never coming — the
@@ -47,6 +49,19 @@ api.interceptors.request.use((config) => {
   if (token && sameOrigin) {
     config.headers.Authorization = `Bearer ${token}`
     config.sessionVersion = sessionVersion
+  }
+  // CSRF double-submit: echo the readable csrf cookie on mutations. The
+  // server requires it only for cookie-authenticated requests without a
+  // Bearer header; sending it whenever present is harmless. Same-origin
+  // only — never leak the token to a third-party origin.
+  const method = (config.method || 'get').toLowerCase()
+  if (sameOrigin && !['get', 'head', 'options'].includes(method)) {
+    const csrfCookie = document.cookie
+      .split('; ')
+      .find((row) => row.startsWith('trustrag_csrf='))
+    if (csrfCookie) {
+      config.headers['x-csrf-token'] = decodeURIComponent(csrfCookie.split('=')[1])
+    }
   }
   if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
     delete config.headers['Content-Type']
