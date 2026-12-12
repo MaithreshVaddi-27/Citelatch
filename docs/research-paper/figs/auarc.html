@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrustRAG AUARC</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital@0;1&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --color-paper:#ffffff; --color-ink:#1b2739; --color-muted:#45566e; --font-sans:'Source Sans 3',system-ui,sans-serif; --font-serif:'Source Serif 4',Georgia,serif; --font-mono:'IBM Plex Mono',ui-monospace,monospace; }
+  body { font-family: var(--font-sans); background:#ffffff; color:var(--color-ink); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:3rem 2rem; }
+  .frame { max-width:1240px; width:100%; }
+  .diagram-container { width:100%; overflow-x:auto; }
+  .eyebrow { font-family:var(--font-mono); font-size:0.66rem; font-weight:500; letter-spacing:0.18em; text-transform:uppercase; color:var(--color-muted); margin-bottom:0.5rem; }
+  h1 { font-family:var(--font-serif); font-size:clamp(1.5rem,2.4vw+0.75rem,2rem); font-weight:400; letter-spacing:-0.02em; line-height:1.15; margin-bottom:1.5rem; }
+  svg { width:100%; min-width:1240px; display:block; background:#ffffff; }
+  @media print { .diagram-container{overflow-x:visible} svg{min-width:0} }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Line chart · Selective risk</p>
+  <h1>AUARC risk-coverage by leg</h1>
+  <div class="diagram-container">
+  <svg viewBox="0 0 1240 660" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="trustrag-auarc-title trustrag-auarc-desc">
+    <title id="trustrag-auarc-title">AUARC risk-coverage by leg</title>
+    <desc id="trustrag-auarc-desc">Selective accuracy versus coverage for three fixture-pilot legs; the MLX Llama-3.2-3B leg sustains the highest selective accuracy at every coverage.</desc>
+<rect x="110" y="56" width="1060" height="456" fill="#ffffff" stroke="#c3cad4" stroke-width="1"/>
+<line x1="110" y1="398.0" x2="1170" y2="398.0" stroke="#1b2739" stroke-opacity="0.08" stroke-width="1"/>
+<text x="96" y="404.0" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="end">0.25</text>
+<line x1="110" y1="284.0" x2="1170" y2="284.0" stroke="#1b2739" stroke-opacity="0.08" stroke-width="1"/>
+<text x="96" y="290.0" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="end">0.50</text>
+<line x1="110" y1="170.0" x2="1170" y2="170.0" stroke="#1b2739" stroke-opacity="0.08" stroke-width="1"/>
+<text x="96" y="176.0" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="end">0.75</text>
+<line x1="110" y1="56.0" x2="1170" y2="56.0" stroke="#1b2739" stroke-opacity="0.08" stroke-width="1"/>
+<text x="96" y="62.0" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="end">1.00</text>
+<text x="96" y="518" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="end">0.00</text>
+<text x="110" y="544" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="middle">0</text>
+<text x="375.0" y="544" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="middle">0.25</text>
+<text x="640.0" y="544" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="middle">0.50</text>
+<text x="905.0" y="544" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="middle">0.75</text>
+<text x="1170.0" y="544" font-size="19" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="middle">1.0</text>
+<polyline points="156.1,56.0 202.2,56.0 248.2,56.0 294.3,56.0 340.4,56.0 386.6,56.0 432.6,56.0 478.7,56.0 524.8,56.0 570.9,56.0 617.0,56.0 663.0,56.0 709.1,56.0 755.2,56.0 801.3,56.0 847.4,56.0 893.4,56.0 939.6,56.0 985.7,80.0 1031.8,78.8 1077.8,77.7 1123.9,97.5 1170.0,115.5" fill="none" stroke="#2456a6" stroke-width="3.2" stroke-linejoin="round" />
+<circle cx="156.1" cy="56.0" r="5" fill="#2456a6"/>
+<circle cx="294.3" cy="56.0" r="5" fill="#2456a6"/>
+<circle cx="432.6" cy="56.0" r="5" fill="#2456a6"/>
+<circle cx="570.9" cy="56.0" r="5" fill="#2456a6"/>
+<circle cx="709.1" cy="56.0" r="5" fill="#2456a6"/>
+<circle cx="847.4" cy="56.0" r="5" fill="#2456a6"/>
+<circle cx="985.7" cy="80.0" r="5" fill="#2456a6"/>
+<circle cx="1123.9" cy="97.5" r="5" fill="#2456a6"/>
+<circle cx="1170.0" cy="115.5" r="5" fill="#2456a6"/>
+<polyline points="156.1,56.0 202.2,56.0 248.2,56.0 294.3,56.0 340.4,56.0 386.6,56.0 432.6,56.0 478.7,113.0 524.8,106.7 570.9,101.6 617.0,97.5 663.0,94.0 709.1,91.1 755.2,88.6 801.3,86.4 847.4,84.5 893.4,109.6 939.6,132.0 985.7,152.0 1031.8,170.0 1077.8,186.3 1123.9,201.1 1170.0,214.6" fill="none" stroke="#7c8f6f" stroke-width="2.2" stroke-linejoin="round" />
+<polyline points="156.1,512.0 202.2,284.0 248.2,360.0 294.3,284.0 340.4,238.4 386.6,208.0 432.6,186.3 478.7,170.0 524.8,157.3 570.9,192.8 617.0,180.4 663.0,208.0 709.1,231.4 755.2,251.4 801.3,268.8 847.4,284.0 893.4,270.6 939.6,284.0 985.7,272.0 1031.8,284.0 1077.8,294.9 1123.9,304.7 1170.0,313.7" fill="none" stroke="#5e7a9b" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7,4"/>
+<text x="1158.0" y="149.4624" font-size="21" font-weight="600" font-family="'Source Sans 3',sans-serif" fill="#2456a6" text-anchor="end">acc 0.87</text>
+<text x="1158.0" y="248.59679999999997" font-size="21" font-weight="600" font-family="'Source Sans 3',sans-serif" fill="#5f7552" text-anchor="end">acc 0.65</text>
+<text x="1158.0" y="347.7312" font-size="21" font-weight="600" font-family="'Source Sans 3',sans-serif" fill="#5e7a9b" text-anchor="end">acc 0.43</text>
+<text x="640.0" y="584" font-size="20" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="middle" letter-spacing="2">COVERAGE (FRACTION ANSWERED)</text>
+<text x="34" y="284.0" font-size="20" font-family="'IBM Plex Mono',monospace" fill="#45566e" text-anchor="middle" letter-spacing="2" transform="rotate(-90 34 284.0)">SELECTIVE ACCURACY</text>
+<line x1="32" y1="606" x2="1208" y2="606" stroke="#c3cad4" stroke-width="1"/>
+<line x1="110" y1="632" x2="154" y2="632" stroke="#2456a6" stroke-width="3.2" /><text x="166" y="639" font-size="20" font-family="'Source Sans 3',sans-serif" fill="#1b2739">MLX 3B - risk 0.016</text>
+<line x1="426" y1="632" x2="470" y2="632" stroke="#7c8f6f" stroke-width="2.2" /><text x="482" y="639" font-size="20" font-family="'Source Sans 3',sans-serif" fill="#1b2739">llama.cpp 1.2B - risk 0.108</text>
+<line x1="822" y1="632" x2="866" y2="632" stroke="#5e7a9b" stroke-width="2.2" stroke-dasharray="7,4"/><text x="878" y="639" font-size="20" font-family="'Source Sans 3',sans-serif" fill="#1b2739">gemma3:1b hist. - risk 0.453</text>
+  </svg>
+  </div>
+</div>
+</body>
+</html>
