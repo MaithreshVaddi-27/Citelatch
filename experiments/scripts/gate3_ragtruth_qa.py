@@ -20,6 +20,7 @@ source_ids in the records JSONL are skipped on rerun.
 Usage (from repo root):
   apps/api/.venv/bin/python experiments/scripts/gate3_ragtruth_qa.py <creds.json>
 """
+
 import json
 import sys
 import time
@@ -28,7 +29,15 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import DATA, best_threshold, embed, save_json, sentence_scores, sentences_with_offsets, split_sentences  # noqa: E402
+from _common import (
+    DATA,
+    best_threshold,
+    embed,
+    save_json,
+    sentence_scores,
+    sentences_with_offsets,
+    split_sentences,
+)  # noqa: E402
 
 BASE = "http://127.0.0.1:8000/api/v1"
 HERE = Path(__file__).resolve().parent
@@ -62,7 +71,10 @@ def upload(kb_id, token, filename, payload_bytes):
     ).encode()
     raw = head + payload_bytes + f"\r\n--{boundary}--\r\n".encode()
     return call(
-        "POST", f"/knowledge-bases/{kb_id}/documents", token=token, raw=raw,
+        "POST",
+        f"/knowledge-bases/{kb_id}/documents",
+        token=token,
+        raw=raw,
         ctype=f"multipart/form-data; boundary={boundary}",
     )
 
@@ -78,7 +90,8 @@ def load_sources():
 def tune_threshold(src):
     resps = [json.loads(l) for l in open(DATA / "ragtruth" / "response.jsonl", encoding="utf-8")]
     train = [
-        r for r in resps
+        r
+        for r in resps
         if r.get("split") == "train" and src.get(r["source_id"], {}).get("task_type") == "QA"
     ][:N_TRAIN_TUNE]
     scores, labels = [], []
@@ -89,7 +102,10 @@ def tune_threshold(src):
         for (a, b, _s), (emb_max, _rer) in zip(sentences_with_offsets(resp["response"]), per_sent):
             labels.append(1 if any(a < l["end"] and l["start"] < b for l in labs) else 0)
             scores.append(-emb_max)  # unsupported direction
-    return best_threshold(scores, labels), {"n_train_sentences": len(labels), "pos_rate": sum(labels) / max(1, len(labels))}
+    return best_threshold(scores, labels), {
+        "n_train_sentences": len(labels),
+        "pos_rate": sum(labels) / max(1, len(labels)),
+    }
 
 
 def _source_text(source_record):
@@ -120,8 +136,12 @@ def unsupported_rate(text, source_text, threshold):
 def run_item(token, source_id, source_record, original_response):
     question = _question(source_record)
     passages = _source_text(source_record)
-    kb = call("POST", "/knowledge-bases", token=token,
-              body={"name": f"gate3-rt-{source_id}", "description": "RAGTruth-QA pilot per-item KB"})
+    kb = call(
+        "POST",
+        "/knowledge-bases",
+        token=token,
+        body={"name": f"gate3-rt-{source_id}", "description": "RAGTruth-QA pilot per-item KB"},
+    )
     kb_id = kb.get("id") or kb.get("_id")
     doc = upload(kb_id, token, f"passages-{source_id}.txt", passages.encode())
     doc_id = doc.get("id") or doc.get("_id")
@@ -129,17 +149,26 @@ def run_item(token, source_id, source_record, original_response):
     while time.time() < deadline:
         docs = call("GET", f"/knowledge-bases/{kb_id}/documents", token=token)
         items = docs if isinstance(docs, list) else docs.get("documents") or []
-        status = next((d.get("ingestion_status") for d in items
-                       if (d.get("id") or d.get("_id")) == doc_id), None)
+        status = next(
+            (d.get("ingestion_status") for d in items if (d.get("id") or d.get("_id")) == doc_id),
+            None,
+        )
         if status in ("completed", "degraded"):
             break
         if status == "failed":
             return {"source_id": source_id, "error": "ingestion failed"}
         time.sleep(3)
-    created = call("POST", "/analyses", token=token, body={
-        "knowledge_base_id": kb_id, "query": question,
-        "llm_provider": "ollama", "llm_model": MODEL,
-    })
+    created = call(
+        "POST",
+        "/analyses",
+        token=token,
+        body={
+            "knowledge_base_id": kb_id,
+            "query": question,
+            "llm_provider": "ollama",
+            "llm_model": MODEL,
+        },
+    )
     analysis_id = created.get("id") or created.get("_id") or created.get("analysis_id")
     analysis, status = {}, "timeout"
     deadline = time.time() + 300
@@ -155,7 +184,13 @@ def run_item(token, source_id, source_record, original_response):
         try:
             detail = call("GET", f"/analyses/{analysis_id}/detail", token=token)
             da = detail.get("analysis") or {}
-            answer = da.get("answer_cited") or analysis.get("answer_cited") or da.get("answer") or analysis.get("answer") or ""
+            answer = (
+                da.get("answer_cited")
+                or analysis.get("answer_cited")
+                or da.get("answer")
+                or analysis.get("answer")
+                or ""
+            )
             claims = detail.get("claims") or []
             claims_summary = {
                 "n": len(claims),
@@ -182,7 +217,9 @@ def main() -> int:
     token = creds["token"]
     src = load_sources()
     threshold, tune_info = tune_threshold(src)
-    print(f"detector threshold (negated EMB, train-QA tuned): {threshold:.4f} {tune_info}", flush=True)
+    print(
+        f"detector threshold (negated EMB, train-QA tuned): {threshold:.4f} {tune_info}", flush=True
+    )
 
     resps = [json.loads(l) for l in open(DATA / "ragtruth" / "response.jsonl", encoding="utf-8")]
     test_by_source = {}
@@ -194,7 +231,11 @@ def main() -> int:
     RESULTS.mkdir(parents=True, exist_ok=True)
     done = set()
     if RECORDS.exists():
-        done = {json.loads(l)["source_id"] for l in RECORDS.read_text(encoding="utf-8").splitlines() if l.strip()}
+        done = {
+            json.loads(l)["source_id"]
+            for l in RECORDS.read_text(encoding="utf-8").splitlines()
+            if l.strip()
+        }
 
     with open(RECORDS, "a", encoding="utf-8") as fh:
         for sid in source_ids:
@@ -205,24 +246,47 @@ def main() -> int:
             if "error" not in rec:
                 passages = _source_text(src[sid])
                 rec["ours_detector"] = unsupported_rate(rec.get("answer"), passages, threshold)
-                rec["original_detector"] = unsupported_rate(rec.get("original_response"), passages, threshold)
+                rec["original_detector"] = unsupported_rate(
+                    rec.get("original_response"), passages, threshold
+                )
             fh.write(json.dumps(rec) + "\n")
             fh.flush()
-            print(f"[{sid}] status={rec.get('status')} verdict={rec.get('verdict_status')} "
-                  f"ours={rec.get('ours_detector')} orig={rec.get('original_detector')}", flush=True)
+            print(
+                f"[{sid}] status={rec.get('status')} verdict={rec.get('verdict_status')} "
+                f"ours={rec.get('ours_detector')} orig={rec.get('original_detector')}",
+                flush=True,
+            )
 
     records = [json.loads(l) for l in RECORDS.read_text(encoding="utf-8").splitlines() if l.strip()]
-    paired = [r for r in records if (r.get("ours_detector") or {}).get("unsupported_rate") is not None
-              and (r.get("original_detector") or {}).get("unsupported_rate") is not None]
+    paired = [
+        r
+        for r in records
+        if (r.get("ours_detector") or {}).get("unsupported_rate") is not None
+        and (r.get("original_detector") or {}).get("unsupported_rate") is not None
+    ]
     summary = {
         "design": "30 deterministic QA test sources (sorted source_id), per-item KB, gemma3:1b identical budgets",
-        "detector": {"threshold_negated_emb": threshold, **tune_info,
-                     "note": "exploratory corrected direction; pipeline verdicts are system-internal, not ground truth"},
+        "detector": {
+            "threshold_negated_emb": threshold,
+            **tune_info,
+            "note": "exploratory corrected direction; pipeline verdicts are system-internal, not ground truth",
+        },
         "n_items": len(records),
-        "status_counts": {s: sum(1 for r in records if r.get("status") == s) for s in sorted({r.get("status") for r in records})},
+        "status_counts": {
+            s: sum(1 for r in records if r.get("status") == s)
+            for s in sorted({r.get("status") for r in records})
+        },
         "paired_n": len(paired),
-        "mean_unsupported_ours": round(sum(r["ours_detector"]["unsupported_rate"] for r in paired) / len(paired), 4) if paired else None,
-        "mean_unsupported_original": round(sum(r["original_detector"]["unsupported_rate"] for r in paired) / len(paired), 4) if paired else None,
+        "mean_unsupported_ours": round(
+            sum(r["ours_detector"]["unsupported_rate"] for r in paired) / len(paired), 4
+        )
+        if paired
+        else None,
+        "mean_unsupported_original": round(
+            sum(r["original_detector"]["unsupported_rate"] for r in paired) / len(paired), 4
+        )
+        if paired
+        else None,
     }
     save_json("gate3-lite/ragtruth-qa-summary.json", summary)
     print(json.dumps(summary, indent=2))
