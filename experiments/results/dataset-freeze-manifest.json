@@ -1,6 +1,6 @@
 {
   "manifest_version": "1.0",
-  "generated_at": "2026-12-12T16:41:14.545865+00:00",
+  "generated_at": "2026-12-12T17:48:02.532993+00:00",
   "data_root": "experiments/data (gitignored; this manifest is the versioned record)",
   "datasets": {
     "alce": {
@@ -102,6 +102,19 @@
           "path": "halueval/qa_data.json",
           "bytes": 6164420,
           "sha256": "89ed139ec5e3a3169a0b30e45569ac1283846f76f27f7bb5e908ee6deed57e88"
+        }
+      ]
+    },
+    "hotpotqa-mrqa": {
+      "source": "lucadiliello/hotpotqa validation parquet via HF (MRQA-2019 format)",
+      "licence": "untagged on mirror (unverified) \u2014 see E1 script provenance note",
+      "n_files": 1,
+      "total_bytes": 4423762,
+      "files": [
+        {
+          "path": "hotpotqa-mrqa/validation.parquet",
+          "bytes": 4423762,
+          "sha256": "e306703506f37b5be54fd3b0386df0bdf97c5c2da1b8b4e0e33a80edaa3c3f2e"
         }
       ]
     },

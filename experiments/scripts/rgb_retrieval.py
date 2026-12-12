@@ -39,7 +39,7 @@ def run_rgb(filename, label):
         emb_scores = doc_embs[idx] @ q_embs[i]
         order_emb = list(np.argsort(-emb_scores)); rank_metrics(order_emb, "EMB")
         top20 = order_emb[:20]
-        cand = [((r["positive"] + r["negative"])[j], r["query"]) for j in top20]
+        cand = [(r["query"], (r["positive"] + r["negative"])[j]) for j in top20]  # CE: (query, document)
         rs = np.array(ce.predict(cand)) if cand else np.array([])
         rank_metrics([top20[j] for j in np.argsort(-rs)] + order_emb[20:], "EMB+RERANK")
     out = {"dataset": filename, "subset_label": label, "n_queries": len(recs),

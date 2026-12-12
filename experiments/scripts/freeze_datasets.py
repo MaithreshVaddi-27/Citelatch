@@ -34,6 +34,10 @@ PROVENANCE = {
         "source": "HF mirror hugosousa/TimeQA (unaudited)",
         "licence": "unverified",
     },
+    "hotpotqa-mrqa": {
+        "source": "lucadiliello/hotpotqa validation parquet via HF (MRQA-2019 format)",
+        "licence": "untagged on mirror (unverified) — see E1 script provenance note",
+    },
     "wikicontradict": {
         "source": "ibm-research/Wikipedia_contradict_benchmark (HF; via arXiv:2406.13805 ibm.biz link)",
         "licence": "MIT (verified on dataset card 2026-12-12)",
