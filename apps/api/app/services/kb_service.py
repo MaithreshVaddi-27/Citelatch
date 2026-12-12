@@ -660,6 +660,22 @@ async def rollback_kb_to_snapshot(
         if ref is not None and page_images_mod.resolve_page_image_path(ref) is None:
             raise ConflictError("Snapshot is missing an OCR page image")
     await _verify_snapshot_vectors(str(snapshot_kb_id), refs)
+
+    # Never roll back over in-flight work on the ORIGINAL KB: promotion +
+    # cleanup below deletes its docs/chunks while ingestion or analysis
+    # tasks may still be writing against them (orphaned writes, lost work).
+    original_rows = {"knowledge_base_id": kb_id}
+    pending_docs = await get_collection(Collections.DOCUMENTS).count_documents(
+        {**original_rows, "ingestion_status": {"$in": ["pending", "processing"]}}
+    )
+    if pending_docs:
+        raise ConflictError("Knowledge base has documents still ingesting; rollback refused")
+    pending_analyses = await get_collection(Collections.ANALYSES).count_documents(
+        {**original_rows, "status": {"$in": ["pending", "processing"]}}
+    )
+    if pending_analyses:
+        raise ConflictError("Knowledge base has analyses in flight; rollback refused")
+
     snapshot_kb = serialize_kb(target, len(docs))
 
     # MongoDB, Qdrant and OCR files do not share a transaction. Never remove
@@ -728,13 +744,11 @@ async def delete_document(doc_id_str: str, user_id_str: str) -> None:
     kb_id_str = str(doc["knowledge_base_id"])
     await get_kb(kb_id_str, user_id_str)
 
-    # 1. Delete chunks in MongoDB
-    await get_collection(Collections.DOCUMENT_CHUNKS).delete_many({"document_id": doc_id})
-
-    # 2. Delete points from Qdrant collection. Fail CLOSED on vector-store
+    # 1. Delete points from Qdrant FIRST. Fail CLOSED on vector-store
     # errors: swallowing them here would delete the metadata below while the
-    # points keep serving evidence for a "deleted" document. The record below
-    # is only removed after vectors are gone, so a failure stays retry-safe.
+    # points keep serving evidence for a "deleted" document. Nothing has
+    # been deleted yet at this point, so a failure stays retry-safe
+    # (mirrors delete_kb's vectors-before-metadata ordering).
     client = await get_qdrant_client()
     collection_name = get_collection_name(kb_id_str)
     if await client.collection_exists(collection_name):
@@ -759,6 +773,9 @@ async def delete_document(doc_id_str: str, user_id_str: str) -> None:
                 error=str(exc),
             )
             raise
+
+    # 2. Delete chunks in MongoDB (vectors already gone).
+    await get_collection(Collections.DOCUMENT_CHUNKS).delete_many({"document_id": doc_id})
 
     # 3. Delete document record itself
     await doc_coll.delete_one({"_id": doc_id})

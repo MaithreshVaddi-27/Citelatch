@@ -172,6 +172,8 @@ def _completed_target(coll, qdrant, *, empty=False):
     )
     coll.find_one = AsyncMock(side_effect=[_kb_doc(KB_ID), snapshot])
     coll.find = MagicMock(side_effect=[_FakeCursor(docs), _FakeCursor(chunks)])
+    # Rollback refuses over in-flight original-KB work; fixtures have none.
+    coll.count_documents = AsyncMock(return_value=0)
     qdrant.collection_exists = AsyncMock(return_value=not empty)
     qdrant.count = AsyncMock(return_value=MagicMock(count=len(chunks)))
     qdrant.scroll = AsyncMock(return_value=([] if empty else [_point(SNAP_ID, doc_id)], None))

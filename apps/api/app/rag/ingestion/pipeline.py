@@ -144,6 +144,13 @@ async def _index_parsed_chunks(
                 },
             )
 
+        # Tombstone re-check: a concurrent delete_document may have removed
+        # the record after our fetch above. Never write chunks/vectors for a
+        # deleted document (they would serve evidence for a gone doc).
+        if await doc_coll.find_one({"_id": doc_id}, {"_id": 1}) is None:
+            logger.warning("Ingestion aborted: document deleted mid-ingestion", doc_id=doc_id_str)
+            return
+
         # Store chunks in MongoDB for future integrity audits
         # Dedup on retry/re-ingest: Qdrant upsert is idempotent (deterministic
         # point IDs) but Mongo insert_many is not — clear this doc's chunks first.
@@ -319,7 +326,16 @@ async def _index_parsed_chunks(
         else:
             await doc_coll.update_one(
                 {"_id": doc_id},
-                {"$set": {"ingestion_status": "completed", "chunk_count": len(points)}},
+                {
+                    "$set": {
+                        "ingestion_status": "completed",
+                        "chunk_count": len(points),
+                        # Clear stats from a PRIOR failed/degraded attempt:
+                        # this attempt produced no OCR failures.
+                        "ocr_pages_failed": 0,
+                        "error_message": None,
+                    }
+                },
             )
         logger.info("Ingestion completed successfully", doc_id=doc_id_str, chunks=len(points))
 
