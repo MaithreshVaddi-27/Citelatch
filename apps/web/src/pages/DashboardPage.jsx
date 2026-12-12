@@ -14,7 +14,7 @@ import { PipelineArchitecture } from '@/components/dashboard/PipelineArchitectur
 import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton'
 import { ThinkingOrbs } from '@/components/workbench/ThinkingOrbs'
 import { kbService, analysisService, claimService, conflictService } from '@/services/api'
-import { normalizeClaimState } from '@/lib/claimState'
+import { normalizeClaimState, normalizeScore } from '@/lib/claimState'
 
 /**
  * DashboardPage — the operator's overview.
@@ -114,15 +114,14 @@ export default function DashboardPage() {
     // A run that abstained scores zero because there was no answer, not
     // because the answer was unreliable. Averaging those into "mean
     // reliability" would conflate "no answer" with "a bad answer".
-    const answeredRuns = analyses.filter(
-      (analysis) =>
-        analysis.status === 'completed' &&
-        analysis.reliability?.score !== undefined &&
-        analysis.reliability?.score !== null,
-    )
-    const meanScore = answeredRuns.length
-      ? answeredRuns.reduce((sum, a) => sum + a.reliability.score, 0) /
-        answeredRuns.length
+    // Funnel through normalizeScore: backend may send 0–1 or 0–100, and
+    // averaging raw values would corrupt the mean when scales mix.
+    const answeredScores = analyses
+      .filter((analysis) => analysis.status === 'completed')
+      .map((a) => normalizeScore(a.reliability?.score))
+      .filter((s) => s !== null)
+    const meanScore = answeredScores.length
+      ? answeredScores.reduce((sum, s) => sum + s, 0) / answeredScores.length
       : null
 
     let supported = 0
@@ -187,7 +186,7 @@ export default function DashboardPage() {
           meta:
             meanScore == null
               ? 'No verified answers yet'
-              : `Threshold 50% · ${answeredRuns.length} ${answeredRuns.length === 1 ? 'answer' : 'answers'}`,
+              : `Threshold 50% · ${answeredScores.length} ${answeredScores.length === 1 ? 'answer' : 'answers'}`,
           alarm: meanScore != null && meanScore * 100 < 50,
         },
         claims: {

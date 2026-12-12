@@ -60,7 +60,7 @@ export default function RegisterPage() {
     <AuthLayout title="Create account" subtitle="Get started with TrustRAG">
       <form onSubmit={handleSubmit} className="space-y-4" id="register-form">
         {error && (
-          <div className="lx-alert lx-alert--error" role="alert">
+          <div className="lx-alert lx-alert--error" role="alert" id="register-error">
             <AlertTriangle size={14} strokeWidth={1.75} aria-hidden="true" />
             <span>{error}</span>
           </div>
@@ -87,6 +87,8 @@ export default function RegisterPage() {
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Your name"
             className="lx-field__input"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'register-error' : undefined}
           />
         </div>
 
@@ -104,6 +106,8 @@ export default function RegisterPage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             className="lx-field__input"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'register-error' : undefined}
           />
         </div>
 
@@ -123,6 +127,8 @@ export default function RegisterPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               className="lx-field__input lx-field__input--with-affix"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'register-error' : undefined}
             />
             <button
               type="button"
@@ -157,6 +163,8 @@ export default function RegisterPage() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="••••••••"
               className="lx-field__input lx-field__input--with-affix"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'register-error' : undefined}
             />
             <button
               type="button"

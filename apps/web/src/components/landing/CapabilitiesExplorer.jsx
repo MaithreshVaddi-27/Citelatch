@@ -93,6 +93,7 @@ export default function CapabilitiesExplorer() {
           ))}
         </ul>
 
+        {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- scrollable region needs a tab stop (WCAG 2.1.1) */}
         <pre
           className="lx-code"
           role="region"
@@ -101,6 +102,7 @@ export default function CapabilitiesExplorer() {
         >
           <code>{active.code}</code>
         </pre>
+        {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
       </div>
     </div>
   )

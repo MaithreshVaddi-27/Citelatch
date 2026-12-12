@@ -43,6 +43,8 @@ export function QueryPanel({
   kbEmbeddingPin,
   embeddingMismatch,
   elapsedSec,
+  kbError,
+  onRetryKbs,
 }) {
   return (
     <div className="lx-workbench__pane">
@@ -87,6 +89,8 @@ export function QueryPanel({
               knowledgeBases={knowledgeBases}
               selectedKb={selectedKb}
               loading={loading}
+              kbError={kbError}
+              onRetryKbs={onRetryKbs}
             />
 
             <AIEngineSelector

@@ -1,7 +1,7 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { FileText, Search, Check, ChevronDown, ChevronUp } from 'lucide-react'
 import ClaimRow from './ClaimRow'
-import { copyToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/lib/useCopyFeedback'
 import { normalizeClaimState } from '@/lib/claimState'
 
 /**
@@ -25,10 +25,7 @@ export const ClaimInspector = memo(function ClaimInspector({ claims = [] }) {
   const [filter, setFilter] = useState('ALL')
   const [searchTerm, setSearchTerm] = useState('')
   const [allExpanded, setAllExpanded] = useState(false)
-  const [copiedId, setCopiedId] = useState(null)
-  const copyTimerRef = useRef(null)
-
-  useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
+  const { copy, isCopied: checkCopied } = useCopyFeedback(1800)
 
   const counts = useMemo(() => {
     let supported = 0
@@ -62,11 +59,7 @@ export const ClaimInspector = memo(function ClaimInspector({ claims = [] }) {
   )
 
   const handleCopy = async (claimText, id) => {
-    const ok = await copyToClipboard(claimText)
-    if (!ok) return
-    window.clearTimeout(copyTimerRef.current)
-    setCopiedId(id)
-    copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 1800)
+    await copy(id, claimText)
   }
 
   if (claims.length === 0) {
@@ -196,7 +189,7 @@ export const ClaimInspector = memo(function ClaimInspector({ claims = [] }) {
                 index={index + 1}
                 isForceExpanded={allExpanded}
                 onCopy={() => handleCopy(claim.text, key)}
-                isCopied={copiedId === key}
+                isCopied={checkCopied(key)}
               />
             )
           })}

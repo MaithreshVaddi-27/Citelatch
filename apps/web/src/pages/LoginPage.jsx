@@ -36,7 +36,7 @@ export default function LoginPage() {
     <AuthLayout title="Sign in" subtitle="Access your AI reliability workbench">
       <form onSubmit={handleSubmit} className="space-y-4" id="login-form">
         {error && (
-          <div className="lx-alert lx-alert--error" role="alert">
+          <div className="lx-alert lx-alert--error" role="alert" id="login-error">
             <AlertTriangle size={14} strokeWidth={1.75} aria-hidden="true" />
             <span>{error}</span>
           </div>
@@ -70,6 +70,8 @@ export default function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             className="lx-field__input"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'login-error' : undefined}
           />
         </div>
 
@@ -88,6 +90,8 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               className="lx-field__input lx-field__input--with-affix"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'login-error' : undefined}
             />
             <button
               type="button"

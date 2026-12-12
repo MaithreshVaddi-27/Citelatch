@@ -60,6 +60,8 @@ export default function PlaygroundPage() {
     setKbId,
     knowledgeBases,
     selectedKb,
+    error: kbError,
+    refetch: refetchKbs,
   } = useKnowledgeBaseSelection()
 
   const {
@@ -201,6 +203,8 @@ export default function PlaygroundPage() {
           providersFailed={providersFailed}
           selectedKb={selectedKb}
           knowledgeBases={knowledgeBases}
+          kbError={kbError}
+          onRetryKbs={refetchKbs}
           kbEmbeddingPin={kbEmbeddingPin}
           embeddingMismatch={embeddingMismatch}
         />
