@@ -246,8 +246,11 @@ def _pid_cmdline(pid: int) -> str:
         proc_cmdline = Path(f"/proc/{pid}/cmdline")
         if proc_cmdline.is_file():
             return proc_cmdline.read_bytes().replace(b"\0", b" ").decode(errors="replace")
+        ps_bin = shutil.which("ps")
+        if not ps_bin:
+            return ""
         res = subprocess.run(  # noqa: S603 — resolved binary, numeric pid only
-            ["ps", "-p", str(pid), "-o", "args="],
+            [ps_bin, "-p", str(pid), "-o", "args="],
             capture_output=True,
             text=True,
             check=False,
