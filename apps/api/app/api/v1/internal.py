@@ -19,9 +19,9 @@ from app.api.deps import enforce_service_tenant, require_service_permission
 from app.llm.model_registry import registry_status
 from app.rag.retrieval.retriever import retrieve_hybrid_chunks
 from app.rag.verification.verifier import batch_verify_claims_nli
-from app.security.exceptions import RetrievalOutageError
+from app.security.exceptions import AuthorizationError, NotFoundError, RetrievalOutageError
 from app.security.security import create_service_token
-from app.services.kb_service import add_document
+from app.services.kb_service import add_document, get_kb
 
 # Cost-DoS backstop for service-to-service routes (generous: functionality is
 # already gated by service-token permissions, this only bounds LLM fan-out).
@@ -149,6 +149,17 @@ async def internal_search(
     Requires search:read permission.
     """
     enforce_service_tenant(current_service, kb_id)
+    # A user-bound token without a KB binding must still be confined to that
+    # user's KBs — enforce_service_tenant only checks bound_kb_id here.
+    bound_user = current_service.get("bound_user_id")
+    if bound_user and not current_service.get("bound_kb_id"):
+        try:
+            await get_kb(kb_id, str(bound_user))
+        except (NotFoundError, AuthorizationError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Service token not authorized for this knowledge base",
+            ) from exc
     try:
         top_k = max(1, min(int(top_k), 50))
     except (TypeError, ValueError):
