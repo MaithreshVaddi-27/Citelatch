@@ -18,18 +18,27 @@ import numpy as np  # noqa: E402
 
 _emb = _ce = None
 
+def _onnx_paths():
+    # Resolve via the app registry so model IDs/cache layout stay single-sourced
+    # in apps/api/config/models.yaml (no hardcoded filenames here).
+    from app.llm.model_registry import onnx_model_status
+    st = onnx_model_status()
+    return st["embedding_onnx_path"], st["reranker_onnx_path"]
+
 def emb_engine():
     global _emb
     if _emb is None:
         from app.rag.embedding.engine import ONNXBGEEmbeddings
-        _emb = ONNXBGEEmbeddings(str(REPO / "apps/api/.model_cache/bge-small-en-v1.5.onnx"))
+        emb_path, _ = _onnx_paths()
+        _emb = ONNXBGEEmbeddings(str(emb_path))
     return _emb
 
 def cross_encoder():
     global _ce
     if _ce is None:
         from app.rag.retrieval.onnx_reranker import ONNXCrossEncoder
-        _ce = ONNXCrossEncoder(str(REPO / "apps/api/.model_cache/reranker-ms-marco-MiniLM-L-6-v2_int8.onnx"))
+        _, rnk_path = _onnx_paths()
+        _ce = ONNXCrossEncoder(str(rnk_path))
     return _ce
 
 def embed(texts):
