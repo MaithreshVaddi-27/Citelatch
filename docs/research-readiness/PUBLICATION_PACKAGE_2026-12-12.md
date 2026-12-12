@@ -31,7 +31,7 @@ name; paper differentiates):
 | 2 Benchmarks, splits & leakage | **Partial→advanced** | Dataset freeze manifest (33 files SHA-256); mirror licences identified via HF metadata 2026-12-12 — `hugosousa/TimeQA` bsd-3-clause-clear, `copenlu/fever_gold_evidence` cc-by-sa-3.0+gpl-3.0 (dual — redistribution constraint), `lucadiliello/hotpotqa` **no licence tag**; content provenance vs official releases still unaudited. WikiContradict identity verified, data unlocated |
 | 3 Identical-budget baselines | **Pilot complete, full NOT RUN** | Gate-3-lite: 27-query fixture pilot ×4 legs (gemma3:1b historical, llama.cpp LFM2.5, MLX Llama-3.2-3B, MLX+reranker ablation) + RAGTruth-QA n=30 + ALCE ASQA n=20 generation pilots. Still missing: formal B1–B5/T-Full systems at scale, ≥3B decoupled verifier at scale, frontier generator leg |
 | 4 Human evaluation | **Kit + sample ready, NOT RUN** | `ANNOTATION_KIT.md`, blinded 30-item sample generated from RAGTruth-QA records, κ scorer (`score_annotations.py`). Needs 2 annotators + adjudicator (human task, cannot be faked) |
-| 5 Metrics/ablations/stats | **Partial→advanced** | Holm–Bonferroni; bootstrap B=10,000; AUARC on pilot outputs (MLX risk 0.016); reranker ablation (null effect, +54% latency). Missing: remaining pipeline ablations (recovery 0/1/2), Span F1, official ALCE P/R at scale |
+| 5 Metrics/ablations/stats | **Partial→advanced** | Holm–Bonferroni; bootstrap B=10,000; AUARC on pilot outputs (MLX risk 0.016); reranker ablation (null effect, +54% latency); served-k hit@3=hit@8=1.0 all legs (fixture saturated, `served-k.json`). Missing: recovery sweep 0/1 (0-leg killed 9/27 at teardown, excluded; toggle ready), Span F1, official ALCE P/R at scale |
 | 6 Reproducibility package | **Partial→advanced** | Clean-tree freeze manifest + dataset freeze manifest; raw predictions preserved per experiment. Remaining: re-freeze at submission commit, versioned release directory |
 
 ## Paper outline (measurement + system hybrid)
@@ -96,7 +96,10 @@ exploratory everywhere.
 - Dataset freeze: `experiments/results/dataset-freeze-manifest.json`
 - Proxies: `experiments/results/{ragtruth,halueval,rgb,ragbench}/`
 - Gate-3 pilots: `experiments/results/gate3-lite/` (per-config runner artifacts,
-  `summary.json`, `ragtruth-qa-summary.json` + records JSONL)
+  `summary.json`, `served-k.json`, `ragtruth-qa-summary.json` + records JSONL)
+- Paper: `docs/research-paper/main.tex` → `TrustRAG_Research_Paper.pdf`
+  (updated 2026-12-12; Dec-8 version preserved as `..._2026-12-08_superseded.pdf`);
+  remaining work: `docs/research-paper/REMAINING_WORK.md`
 - Eval report: `docs/research-readiness/EVAL_REPORT_PER_DATASET_2026-12-12.md`
 
 ## Remaining blockers to submission (in order)
