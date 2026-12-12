@@ -7,17 +7,19 @@
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 \emergencystretch=1.2em
+\widowpenalty=1000
+\clubpenalty=1000
 
 \begin{document}
 \title{TrustRAG: Claim-Level Verification, Evidence Integrity, and Budgeted
 Recovery for Local Retrieval-Augmented Generation}
 \titlerunning{TrustRAG: Claim-Level Verification for Local RAG}
 \author{Vaddi Maithresh\inst{1} \and Pandem Varun Sai\inst{1} \and
-Sutrave Aakash\inst{1} \and Sriramula Srishanth\inst{1} \and
+Sutrave Aakash\inst{1} \newline Sriramula Srishanth\inst{1} \and
 Challa Sundeep Babu\inst{1}\thanks{Corresponding author}}
 \authorrunning{V. Maithresh et al.}
 \institute{Keshav Memorial Institute of Technology, Hyderabad, India\\
-\email{sundeepchallakmit@gmail.com}}
+{\footnotesize\email{sundeepchallakmit@gmail.com}}}
 \maketitle
 
 \begin{abstract}
@@ -31,24 +33,20 @@ claims; a claim may support an answer only when verified against evidence
 that is intact and temporally applicable, and failure triggers at most two
 bounded recovery attempts before the system abstains rather than guessing.
 
-This manuscript reports an honest evaluation programme. First, relevance
-proxies are shown to be inverted or degenerate as support detectors on
-public corpora: as-run AUROC 0.294 on RAGTruth (19,999 test sentences),
-0.307 with a single true negative on RAGBench, and at-or-below chance on
-HaluEval-QA ($n{=}2{,}000$). As-run polarity is primary throughout;
-corrections recomputed from saved scores are labelled exploratory. Second,
-an identical-budget pilot on a 27-query fixture across four local
-provider/model legs yields outcome-match from 0.556 (historical 1B leg) to
-0.889 (MLX Llama-3.2-3B), significant only against the weakest leg, with no
-measurable end-to-end reranker effect at this scale. Third, generation
-pilots on RAGTruth-QA ($n{=}30$) and ALCE ASQA ($n{=}20$) are reported as
-pilots: the completed-subset support comparison does not favour TrustRAG,
-and ALCE figures are a labelled proxy, not official ALCE scores. Human
-evaluation, full-scale baselines, and official ALCE scoring remain open
-limitations, not claims.
+We report an honest evaluation. First, relevance proxies are inverted or
+degenerate as support detectors: as-run AUROC 0.294 on RAGTruth (19,999 test
+sentences), 0.307 with one true negative on RAGBench, at-or-below chance on
+HaluEval-QA ($n{=}2{,}000$); as-run polarity is primary, corrections
+exploratory. Second, an identical-budget 27-query fixture pilot across four
+local legs yields outcome-match 0.556 (historical 1B) to 0.889 (MLX
+Llama-3.2-3B), significant only against the weakest leg, with no reranker
+effect at this scale. Third, RAGTruth-QA ($n{=}30$) and ALCE ASQA ($n{=}20$)
+generation pilots are reported as pilots: the completed-subset comparison
+does not favour TrustRAG, and ALCE figures are a labelled proxy, not official
+scores. Human evaluation and full-scale baselines remain open limitations.
 
-\keywords{TrustRAG \and Retrieval-Augmented Generation \and Claim Verification
-\and Abstention \and Evidence Integrity \and Local-First AI}
+\keywords{TrustRAG \and Retrieval-Augmented Generation \and Claim~Verification
+\and Abstention \and Evidence~Integrity \and Local-First~AI}
 \end{abstract}
 
 \section{Introduction}
@@ -138,21 +136,22 @@ credentials only in a single root env file. A leg is thus a configuration
 snapshot plus a provider/model choice, which is what makes identical-budget
 evaluation meaningful.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  box/.style={draw,rounded corners=2pt,minimum height=0.9cm,text width=2.0cm,
-    align=center,font=\scriptsize,fill=blue!4},
+  box/.style={draw,rounded corners=2pt,minimum height=1.0cm,text width=2.12cm,
+    align=center,font=\footnotesize,fill=blue!4},
   arr/.style={->,>=Stealth,line width=0.7pt},
   rec/.style={->,>=Stealth,line width=0.7pt,dashed,red!60!black}]
   \node[box] (router) at (0,0) {Query router\\(deterministic)};
-  \node[box] (retr) at (2.55,0) {Hybrid retrieval\\dense + sparse, RRF};
-  \node[box] (gen) at (5.1,0) {Generator\\segment-cited answer};
-  \node[box] (decomp) at (7.65,0) {Claim decomposition\\atomic claims};
-  \node[box] (verify) at (10.2,0) {NLI verification\\decoupled verifier};
-  \node[box] (audit) at (10.2,-1.7) {Integrity + temporal\\audit (SHA-256)};
-  \node[box] (verdict) at (7.65,-1.7) {Verdict\\ANSWER / ABSTAIN};
-  \node[box] (recover) at (5.1,-1.7) {Bounded recovery\\rewrite / re-retrieve};
+  \node[box] (retr) at (2.65,0) {Hybrid retrieval\\dense + sparse, RRF};
+  \node[box] (gen) at (5.3,0) {Generator\\segment-cited answer};
+  \node[box] (decomp) at (7.95,0) {Claim decomposition\\atomic claims};
+  \node[box] (verify) at (10.6,0) {NLI verification\\decoupled verifier};
+  \node[box] (audit) at (10.6,-1.85) {Integrity + temporal\\audit (SHA-256)};
+  \node[box] (verdict) at (7.95,-1.85) {Verdict\\ANSWER / ABSTAIN};
+  \node[box] (recover) at (5.3,-1.85) {Bounded recovery\\rewrite / re-retrieve};
   \draw[arr] (router) -- (retr);
   \draw[arr] (retr) -- (gen);
   \draw[arr] (gen) -- (decomp);
@@ -160,11 +159,11 @@ evaluation meaningful.
   \draw[arr] (verify) -- (audit);
   \draw[arr] (audit) -- (verdict);
   \draw[rec] (verdict) -- (recover);
-  \draw[rec] (recover) -- (5.1,-0.62) -- (2.55,-0.62) -- (retr);
-  \node[font=\scriptsize,align=center,text width=11cm] at (5.1,-2.6)
+  \draw[rec] (recover.south) -- (5.3,-2.62) -- (2.65,-2.62) -- (retr.south);
+  \node[font=\footnotesize,align=center,text width=10.6cm] at (5.3,-3.25)
     {Stores: Qdrant per-KB vectors (dense 384-d + sparse IDF) $\cdot$
      MongoDB documents, chunks, claims, traces $\cdot$ ONNX BGE embeddings on-device};
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{TrustRAG pipeline. The generator never judges its own output; only
 evidence passing integrity and temporal audits may support an answer.
 Recovery (dashed) is bounded; exhausting the budget yields abstention.}
@@ -278,27 +277,30 @@ and 100-row FEVER/HotpotQA/NQ-open mirror sanity sets were not run, and
 WikiContradict data remain unlocated (identity verified; author contact is
 remaining work, no look-alike substituted).
 
-\begin{table}[t]
-\centering\small
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
 \caption{Evaluation assets. ``Proxy'' = a detector/relevance score stands in
 for support; it measures the proxy, not end-to-end TrustRAG.}
 \label{tab:datasets}
-\begin{tabular}{p{3.4cm}p{3.2cm}p{2.6cm}p{2.6cm}}
+\begin{tabular}{p{5.0cm}p{3.8cm}p{2.6cm}}
 \toprule
-Asset & Size & Role & Status\\
+Asset (role) & Size & Status\\
 \midrule
-RAGTruth (test) & 2,700 resp. / 19,999 sent. & detector proxy & done (polarity caveat)\\
-HaluEval-QA & $n{=}2{,}000$ pairs (of 10,000) & pairwise proxy & done (negative)\\
-RGB refine / fact & 300 / 100 queries & within-pool ranking & done, rerun\\
-RAGBench & 1,249 val / 1,212 test sent. & unsupported proxy & done (as-run inverted)\\
-ALCE ASQA & 20 items (pilot) & cited-QA generation & pilot, proxy scoring\\
-RAGTruth-QA & 30 items (pilot) & QA generation & pilot\\
-baseline\_v1 fixture & 27 queries & regression smoke & fixture only\\
-FEVER / HotpotQA / NQ-open & 100-row mirrors & sanity & not run\\
-TimeQA / FreshQA & --- & temporal QA & not run\\
-WikiContradict & --- & conflict QA & blocked (data unlocated)\\
+RAGTruth test (detector) & 2,700 / 19,999 sent. & done*\\
+HaluEval-QA (pairwise) & $n{=}2{,}000$ pairs & done (neg.)\\
+RGB refine/fact (ranking) & 300 / 100 queries & done, rerun\\
+RAGBench (unsupported) & 1,249 / 1,212 sent. & done$^\dagger$\\
+ALCE ASQA (cited-QA) & 20 items, top-10 & pilot, proxy\\
+RAGTruth-QA (generation) & 30 items & pilot\\
+baseline\_v1 (smoke) & 27 queries & fixture only\\
+FEVER/HotpotQA/NQ (mirrors) & 100-row samples & not run\\
+TimeQA/FreshQA (temporal) & --- & not run\\
+WikiContradict (conflict) & --- & blocked\\
 \bottomrule
 \end{tabular}
+
+\par\smallskip{\footnotesize *polarity caveat. $^\dagger$as-run inverted.}
 \end{table}
 
 \section{Results}\label{sec:results}
@@ -324,7 +326,7 @@ thresholded without polarity/degeneracy checks can invert an evaluation ---
 the empirical justification for entailment verification over
 similarity-thresholded acceptance.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \centering\small
 \caption{Detector-proxy study (as-run is primary; corrected rows exploratory).}
 \label{tab:proxies}
@@ -377,18 +379,19 @@ disabled by default. A recovery-attempts$=0$ leg was started via the env
 override but terminated at 9/27 when pilot servers were stopped; it is
 excluded, and no recovery-effect number is claimed.
 
-\begin{table}[t]
-\centering\small
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
 \caption{Fixture pilot ($n{=}27$, 23 keyword-scored), identical budgets.}
 \label{tab:pilot}
 \begin{tabular}{lcccc}
 \toprule
-Leg & Match & Keyword-hit [Wilson] & Term.\ p50/p95 & AUARC risk\\
+Leg & Match & Keyword-hit [Wilson] & p50/p95 (s) & AUARC\\
 \midrule
-gemma3:1b (hist.) & .556 & 10/23 $=$ .435 [.26,.63] & 6.0/12.1\,s & .453\\
-llama.cpp LFM2.5-1.2B & .741 & 15/23 $=$ .652 [.45,.81] & 6.0/6.1\,s & .108\\
-MLX Llama-3.2-3B & .889 & 20/23 $=$ .870 [.68,.95] & 6.1/12.1\,s & .016\\
-MLX + reranker & .852 & 20/23 $=$ .870 [.68,.95] & 9.4/27.3\,s & ---\\
+gemma3:1b (hist.) & .556 & 10/23 $=$ .435 [.26,.63] & 6.0 / 12.1 & .453\\
+llama.cpp LFM2.5 & .741 & 15/23 $=$ .652 [.45,.81] & 6.0 / 6.1 & .108\\
+MLX Llama-3.2-3B & .889 & 20/23 $=$ .870 [.68,.95] & 6.1 / 12.1 & .016\\
+MLX + reranker & .852 & 20/23 $=$ .870 [.68,.95] & 9.4 / 27.3 & ---\\
 \bottomrule
 \end{tabular}
 \end{table}
