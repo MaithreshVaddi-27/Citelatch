@@ -1,7 +1,6 @@
 # TrustRAG — Complete Re-Check & Phase-by-Phase Plan (2026-12-12)
 
-> Status: **AWAITING APPROVAL** — no new implementation until approved.
-> (Already-running background eval leg is the only in-flight activity.)
+> Status: **EXECUTED 2026-12-12** (all phases; Gate 4 human annotation pending annotators).
 > Prior audits are not modified by this plan; it supersedes their TODOs.
 
 ## 0. Verified baseline (re-checked 2026-12-12, live)
