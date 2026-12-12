@@ -102,8 +102,11 @@ def main() -> int:
         print("TIMEOUT waiting for indexing")
         return 1
 
+    # Password persisted so pilots can re-login when the 60-min JWT expires
+    # mid-campaign (observed live: ablation leg died at q008).
     out_path.write_text(
-        json.dumps({"kb_id": kb_id, "token": token, "email": email}), encoding="utf-8"
+        json.dumps({"kb_id": kb_id, "token": token, "email": email, "password": password}),
+        encoding="utf-8",
     )
     print(f"wrote {out_path}")
     return 0
