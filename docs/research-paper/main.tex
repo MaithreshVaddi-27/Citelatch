@@ -363,15 +363,18 @@ RAGBench & corrected & 0.693 & exploratory; F1 .709\\
 \end{table}
 
 \subsection{RGB ranking}
-Within-pool RGB ranking (300 refine / 100 fact; rerun with the BGE
-query-instruction prefix the first run omitted) recomputes exactly from
+Within-pool RGB ranking (300 refine / 100 fact; reruns with the BGE
+query-instruction prefix applied and correct cross-encoder pair order,
+2026-12-13; earlier offline runs fed reversed pairs and reversed this
+conclusion---both orders are preserved in git history) recomputes exactly from
 saved raw rankings: EMB MRR 0.869 / Recall@1 0.780 (refine) and 0.757 / 0.630
-(fact). Paired reranker-minus-EMB $\Delta$MRR on refine is $-0.073$
-[$-0.104,-0.040$]: the cross-encoder harms an already-strong
-fused ranking inside these pools, and the fact-pool difference is n.s. Lexical ranking
-saturates both pools (1.0), a pool-leakage property of the design that we
-flag rather than celebrate. RGB and the fixture ablation agree: at this
-scale, reranking buys latency, not quality.
+(fact). Paired reranker-minus-EMB $\Delta$MRR is $+0.096$ $[+0.069,+0.123]$
+(refine) and $+0.062$ $[+0.004,+0.121]$, $p=0.038$ (fact): inside these pools
+the cross-encoder improves ranking (refine answer@1 0.777 $\to$ 0.937).
+Lexical ranking saturates both pools (1.0), a pool-leakage property of the
+design that we flag rather than celebrate. The fixture ablation's reranker
+null (Table~\ref{tab:pilot}) is a saturation effect---retrieval there is
+already perfect---not a ranking defect.
 
 \subsection{Identical-budget fixture pilot}
 Table~\ref{tab:pilot} (identical budgets; acceptance median 20--94\,ms vs.\
