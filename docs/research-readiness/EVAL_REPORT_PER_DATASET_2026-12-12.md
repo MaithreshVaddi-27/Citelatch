@@ -18,7 +18,8 @@
 | ALCE (ASQA/QAMPARI/ELI5) | Full tar (MIT); 948/1,000/1,000 per retrieval file | Citation precision/recall | **NOT RUN** (needs generator + judge) |
 | TimeQA | Mirror sample 500 rows, 500/500 `hard` | Temporal answering | **NOT RUN** |
 | FreshQA | Sheet 1, 600 rows | Temporal/false-premise answering | **NOT RUN** (canonical sheet unconfirmed) |
-| FEVER / HotpotQA / NQ-open | 100-row mirror samples | — | **NOT RUN** (sanity only) |
+| FEVER / NQ-open | 100-row mirror samples | — | **NOT RUN** (sanity only) |
+| HotpotQA (E1 scoped) | 1,000 sampled queries / 5,860 corpus | Open-corpus LEX vs EMB vs HYBRID vs EMB+RERANK | **DONE 2026-12-13** (§13) |
 | WikiContradict | Identity verified (NeurIPS 2024); data not located | — | **BLOCKED** — formally excluded until sourced |
 | Internal `baseline_v1` (27 queries) | Repo fixture | Regression smoke | Fixture only, **never benchmark evidence** |
 
@@ -272,6 +273,31 @@ Also added this pass: **E4-lite WikiContradict** open-corpus retrieval
 retrieval drops one conflicting side in ~24% of items before generation.
 Artifact: `experiments/results/wikicontradict/wikicontradict-retrieval.json`.
 
+## 13. E1 scoped open-corpus retrieval — MRQA HotpotQA validation (rerun 2026-12-13)
+
+Seed 42, n=1,000 sampled queries over a deduplicated 5,860-context corpus
+(validation split; licence untagged mirror — see provenance debt). Passage-level
+(full context), **not** TrustRAG chunking; HYBRID = RRF proxy fusion, not Qdrant;
+LEX TF-IDF fit transductively on the corpus. Artifact:
+`experiments/results/e1/e1-hotpot-retrieval.json` (per-query ranks saved; Holm
+over the EMB-vs-others family). First run's EMB+RERANK arm was INVALID (reversed
+CE pair order) and is superseded; LEX/EMB/HYBRID reproduce the first run exactly.
+
+| Arm | Hit@1 | Hit@3 | Hit@8 | Hit@20 | MRR | nDCG@8 |
+|---|---|---|---|---|---|---|
+| LEX | 0.796 | 0.903 | 0.953 | 0.973 | 0.857 | 0.880 |
+| EMB | 0.918 | 0.974 | 0.984 | 0.992 | 0.948 | 0.956 |
+| HYBRID (RRF proxy) | 0.907 | 0.966 | 0.986 | 0.998 | 0.940 | 0.951 |
+| EMB+RERANK | 0.968 | 0.989 | 0.991 | 0.992 | 0.979 | 0.982 |
+
+Paired (bootstrap B=10,000, Holm-adjusted): EMB−LEX hit@8 +0.031 [+0.017, +0.045]
+and MRR +0.090 [+0.071, +0.109], both reject; EMB−HYBRID n.s. on both metrics;
+RERANK−EMB MRR +0.031 [+0.022, +0.041] reject, hit@8 +0.007 [+0.002, +0.013]
+(Holm p=0.050) not rejected. **Reading:** dense retrieval beats
+lexical on open corpus (unlike leakage-saturated RGB pools, §3); RRF proxy adds
+nothing over EMB alone here; cross-encoder rerank improves MRR/Hit@1 again —
+consistent with corrected RGB, opposite the pre-fix artifact.
+
 ## Cross-cutting threats to validity
 
 1. **Proxies ≠ pipeline (partially closed 2026-12-12).** Gate-3-lite pilots (§10–11) run the real
@@ -299,6 +325,7 @@ Artifact: `experiments/results/wikicontradict/wikicontradict-retrieval.json`.
 | Temporal/provenance constraints improve wrong-version detection | **None** (untested hypothesis) |
 | Relevance proxies suffice for hallucination filtering | **Refuted** (HaluEval anti-correlation; RAGTruth polarity) |
 | Cross-encoder rerank after EMB helps ranking | **Supported within RGB pools post pair-order fix** (refine ΔMRR +0.096 [+0.069, +0.123] SIG; fact +0.062 [+0.004, +0.121], p=0.038) — pool-conditional |
+| Dense EMB beats LEX on open corpus; RRF proxy fusion helps | EMB>LEX **supported** E1 (hit@8 +0.031 SIG); HYBRID≈EMB n.s. — RRF proxy adds nothing over EMB alone (§13) |
 | Reranker improves end-to-end fixture answers | **No effect at pilot scale** (identical keyword-hit, 0 discordant pairs; +54% median latency) §10 |
 | TrustRAG (3B local) beats original RAGTruth responses on support | **Not supported at pilot scale** (completed-only 0.224 vs 0.144 unsupported, n=12) §11 |
 
