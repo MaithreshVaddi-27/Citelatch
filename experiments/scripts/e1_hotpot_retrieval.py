@@ -51,9 +51,26 @@ def main() -> None:
     queries = df.iloc[sample_idx]
     print(f"corpus={len(corpus)} passages; sampled queries={len(queries)} (seed={SEED})")
 
-    print("embedding corpus + queries...")
-    doc_embs = embed(corpus)
-    q_embs = embed_queries(queries["question"].astype(str).tolist())
+    print("embedding corpus + queries... (cached by corpus hash)")
+    import hashlib
+
+    from _common import RESULTS
+
+    cache_dir = RESULTS / "e1" / "cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    corpus_hash = hashlib.sha256("\n".join(corpus).encode()).hexdigest()[:16]
+    q_hash = hashlib.sha256(
+        "\n".join(queries["question"].astype(str)).encode()
+    ).hexdigest()[:16]
+    doc_cache, q_cache = cache_dir / f"doc-{corpus_hash}.npy", cache_dir / f"q-{q_hash}.npy"
+    if doc_cache.exists() and q_cache.exists():
+        doc_embs, q_embs = np.load(doc_cache), np.load(q_cache)
+        print("  loaded cached embeddings")
+    else:
+        doc_embs = embed(corpus)
+        q_embs = embed_queries(queries["question"].astype(str).tolist())
+        np.save(doc_cache, doc_embs)
+        np.save(q_cache, q_embs)
     vec = TfidfVectorizer(ngram_range=(1, 2), max_features=50000)
     lex_mat = vec.fit_transform(corpus)
     q_lex = vec.transform(queries["question"].astype(str).tolist())
@@ -65,15 +82,27 @@ def main() -> None:
     ndcg8 = {a: [] for a in arms}
     per_query = []
 
+    # Pass 1: rankings without CE; collect top-20 candidates for one batched
+    # CE predict (per-query predict calls dominated the first run's runtime).
+    staged = []
+    all_pairs: list[tuple[str, str]] = []
     for pos, (idx, row) in enumerate(zip(sample_idx, queries.itertuples())):
-        gold = idx  # deduped corpus index == df row index after reset
         lex_scores = np.asarray((lex_mat @ q_lex[pos].T).todense()).ravel()
         emb_scores = doc_embs @ q_embs[pos]
         lex_order = list(np.argsort(-lex_scores))
         emb_order = list(np.argsort(-emb_scores))
         top20 = emb_order[:20]
-        cand = [(row.question, corpus[j]) for j in top20]  # CE convention: (query, document) — see onnx_reranker.predict
-        rs = np.asarray(ce.predict(cand)) if cand else np.array([])
+        staged.append((idx, row, lex_order, emb_order, top20))
+        # CE convention: (query, document) — see onnx_reranker.predict
+        all_pairs.extend((row.question, corpus[j]) for j in top20)
+    print(f"scoring {len(all_pairs)} CE pairs (batched)...")
+    ce_scores = np.concatenate(
+        [np.asarray(ce.predict(all_pairs[i : i + 1024])) for i in range(0, len(all_pairs), 1024)]
+    ) if all_pairs else np.array([])
+
+    for pos, (idx, row, lex_order, emb_order, top20) in enumerate(staged):
+        gold = idx  # deduped corpus index == df row index after reset
+        rs = ce_scores[pos * 20 : (pos + 1) * 20]
         rerank_order = [top20[j] for j in np.argsort(-rs)] + emb_order[20:]
         orders = {
             "LEX": lex_order,
@@ -83,8 +112,6 @@ def main() -> None:
         }
         rec = {"key": row.key, "corpus_idx": int(idx)}
         for arm_name, order in orders.items():
-            rank = order.index(gold) + 1 if gold in order[:100] else None
-            # gold always present (full ranking); compute exact rank cheaply:
             rank = int(np.where(np.asarray(order) == gold)[0][0]) + 1
             for k in KS:
                 hit[arm_name][k].append(float(rank <= k))
@@ -138,7 +165,7 @@ def main() -> None:
         "n_corpus": len(corpus),
         "n_queries": len(per_query),
         "sample_keys_sha256_note": "sample = RandomState(42).choice(5860, 1000, replace=False), sorted; per-query keys saved",
-        "note": "Passage-level (full context), not TrustRAG chunking. HYBRID = RRF proxy fusion, not Qdrant. LEX fit transductive on corpus.",
+        "note": "Passage-level (full context), not TrustRAG chunking. HYBRID = RRF proxy fusion, not Qdrant. LEX fit transductive on corpus. CE pairs (query, document), batched; supersedes pair-order-invalid first run (see git history).",
         "metrics": metrics,
         "comparisons_emb_vs_others": comparisons,
         "per_query_raw": per_query,
