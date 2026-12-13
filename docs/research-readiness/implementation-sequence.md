@@ -118,6 +118,10 @@ P0 ──► E0 ──► E1 ──► E2 ──► E6/E7 ──► P3
   (~22 GB+) → cloud GPU or labelled surrogate; E3 = char-level span P/R/F1.
   Queued after chain: EVAL §2/§4 + paper detector-table update, `_common`
   embedding cache, E4-full live, E6 recovery sweep.
+- **2026-12-13 (later, user decision): cloud path DECLINED.** No rented GPU;
+  E2/E3 run locally on scoped subsets with labelled proxies per
+  `LOCAL-SCOPED-EVAL-PLAN.md` (cloud plan deleted; runbook bannered
+  superseded). Official AutoAIS/full-n/E5 remain stated future work.
 
 ## Approval gate
 
