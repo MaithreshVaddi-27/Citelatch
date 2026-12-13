@@ -301,6 +301,7 @@ audit-*.png
 
 # ─── Evaluation run artifacts (runner JSON output; methodology stays tracked) ──
 docs/evaluation/results/
+experiments/results/e1/cache/
 # NOTE: docs/backend/*_results.json ARE tracked on purpose. The living backend
 # log cites them as frozen evidence snapshots; do not add a rule here.
 
