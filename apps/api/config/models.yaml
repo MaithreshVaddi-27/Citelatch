@@ -159,6 +159,10 @@ reranker:
 onnx:
   # Execution providers in priority order. CPU-only keeps RAM flat;
   # add CUDAExecutionProvider first on GPU hosts if onnxruntime-gpu is installed.
+  # CoreMLExecutionProvider (macOS) measured 2026-12-13: only 295/606 graph
+  # nodes supported + dynamic-shape recompilation per batch — slower than
+  # capped CPU here; Metal is already used by MLX generation. Revisit only
+  # with fixed-shape padding.
   providers:
     - CPUExecutionProvider
   # Intra-op thread pool. 0 = auto → min(cpu_count, 4): enough parallelism
