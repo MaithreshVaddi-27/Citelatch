@@ -511,6 +511,12 @@ def run_query(
         "retrieval_attempt_id": retrieval_score["retrieval_attempt_id"],
         "retrieval_exclusion": retrieval_score["retrieval_exclusion"],
         "claims_with_evidence_rate": (linked / len(claims)) if claims else None,
+        # E2/E3 adapter contract: persist delivered answer, claim verdicts and
+        # segment provenance so outputs can be scored offline (ALCE/Span-F1)
+        # without refetching the API. Earlier records omitted these.
+        "answer": answer_text or None,
+        "claims": claims,
+        "segment_provenance": segment_provenance,
         "evidence_count": len(evidence),
         "acceptance_ms": acceptance_ms,
         "observed_terminal_ms": observed_terminal_ms,
