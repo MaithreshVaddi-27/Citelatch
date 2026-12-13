@@ -82,6 +82,15 @@ ARM_PRESETS: dict[str, dict[str, str]] = {
         "FUSED_DECOMPOSE_VERIFY": "1",
         "TEMPORAL_FILTER_ENABLED": "1",
     },
+    "T-Full-local": {  # T-Full with two-step NLI verification (no fused LLM call):
+        # on single-server local runs the generator must not be its own
+        # verifier, so the fused decompose+verify path is off (E2-scoped).
+        "VERIFICATION_ENABLED": "1",
+        "RERANKER_ENABLED": "1",
+        "RECOVERY_MAX_ATTEMPTS": "2",
+        "FUSED_DECOMPOSE_VERIFY": "0",
+        "TEMPORAL_FILTER_ENABLED": "1",
+    },
     "T-recovery-1": {  # recovery dose-response midpoint (E6: 0 / 1 / 2 attempts)
         "VERIFICATION_ENABLED": "1",
         "RERANKER_ENABLED": "1",
