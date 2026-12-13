@@ -92,8 +92,8 @@ licence/provenance status — regenerate via `experiments/scripts/freeze_dataset
   **CE pair-order fix 2026-12-13:** offline harnesses fed the cross-encoder
   `(document, query)`; `ONNXCrossEncoder.predict` expects `(query, document)`
   (production code was always correct). Refine rerun 2026-12-13 with correct order
-  + batched scoring REVERSES the rerank conclusion (below). Fact rerank row is
-  pre-fix suspect (†) — rerun pending, do not cite.
+  + batched scoring REVERSES the rerank conclusion (below); fact reran same day,
+  same reversal (pre-fix fact rerank −0.028 n.s. → post-fix +0.062, p=0.038).
 - **Measured:**
 
   | Subset | Method | Recall@1 | MRR |
@@ -103,13 +103,13 @@ licence/provenance status — regenerate via `experiments/scripts/freeze_dataset
   | | EMB+RERANK | 0.9400 | 0.9646 |
   | fact (n=100) | LEX | 1.0000 | 1.0000 |
   | | EMB | 0.6300 | 0.7573 |
-  | | EMB+RERANK† | 0.5900 | 0.7298 |
+  | | EMB+RERANK | 0.7300 | 0.8191 |
 
   Paired ΔMRR: refine EMB−LEX −0.131 [−0.160, −0.103]; **RERANK−EMB +0.096 [+0.069, +0.123]
   (significant, post-fix)** — pre-fix was −0.073 [−0.104, −0.040], an artifact of reversed CE
   pairs. Answer@1 also rises 0.777 → 0.937 post-fix.
-  Fact EMB−LEX −0.243 [−0.308, −0.181]; RERANK−EMB −0.028 [−0.097, +0.042], p=0.45 n.s.†
-  († pre-fix pair order; fact rerun pending 2026-12-13.)
+  Fact EMB−LEX −0.243 [−0.308, −0.181]; **RERANK−EMB +0.062 [+0.004, +0.121], p=0.038 (post-fix)**;
+  pre-fix was −0.028 [−0.097, +0.042], p=0.45. (Fact answer@1 slightly down 0.880 → 0.840, n=100.)
 - **Critical caveat — pool leakage:** positives were retrieved *for* the query by the benchmark
   builders, so LEX perfection measures pool construction, not retriever quality. Any citation of
   these numbers without this caveat is misleading. TF-IDF also fits transductively on the pools.
@@ -284,7 +284,8 @@ Artifact: `experiments/results/wikicontradict/wikicontradict-retrieval.json`.
 3. **Statistics to spec.** Bootstrap now B=10,000 (RGB rerun, RAGBench). Holm–Bonferroni applied
    2026-12-12 to stored paired-comparison families (reanalysis): HaluEval EMB-vs-LEX adj-p≈2e-45
    (SIG), RERANK-vs-EMB 0.31 (n.s.); RGB refine both adj-p≈0 (SIG; rerank−EMB positive
-   post pair-order fix, §3), RGB fact EMB−LEX SIG, RERANK−EMB 0.45 (n.s., pre-fix†). Full Gate 5 application on system outputs remains.
+   post pair-order fix, §3), RGB fact EMB−LEX SIG, RERANK−EMB raw p=0.038 post-fix.
+   Full Gate 5 application on system outputs remains.
 4. **Provenance debt.** TimeQA/FEVER/HotpotQA mirrors and RAGBench/RGB licences unverified;
    FreshQA canonical sheet unconfirmed; generator cutoffs undocumented (no generators run yet).
 5. **Transductive fits.** TF-IDF vectorizers fit on evaluated pools/texts (RGB, HaluEval) — mild
@@ -297,7 +298,7 @@ Artifact: `experiments/results/wikicontradict/wikicontradict-retrieval.json`.
 | Claim-targeted verification improves factual precision | **None** (untested hypothesis) |
 | Temporal/provenance constraints improve wrong-version detection | **None** (untested hypothesis) |
 | Relevance proxies suffice for hallucination filtering | **Refuted** (HaluEval anti-correlation; RAGTruth polarity) |
-| Cross-encoder rerank after EMB helps ranking | **Supported within RGB refine pools post pair-order fix** (ΔMRR +0.096 [+0.069, +0.123], SIG); fact pending rerun († pre-fix numbers suspect) — pool-conditional |
+| Cross-encoder rerank after EMB helps ranking | **Supported within RGB pools post pair-order fix** (refine ΔMRR +0.096 [+0.069, +0.123] SIG; fact +0.062 [+0.004, +0.121], p=0.038) — pool-conditional |
 | Reranker improves end-to-end fixture answers | **No effect at pilot scale** (identical keyword-hit, 0 discordant pairs; +54% median latency) §10 |
 | TrustRAG (3B local) beats original RAGTruth responses on support | **Not supported at pilot scale** (completed-only 0.224 vs 0.144 unsupported, n=12) §11 |
 
