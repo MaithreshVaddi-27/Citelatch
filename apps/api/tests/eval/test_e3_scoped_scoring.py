@@ -21,9 +21,20 @@ def test_unsupported_claim_rate():
 
 def test_score_arm_counts_and_means():
     records = [
-        {"source_id": "1", "status": "completed", "answer": "A", "served_contexts": ["A"],
-         "claims": [{"state": "SUPPORTED"}, {"state": "CONTRADICTED"}]},
-        {"source_id": "2", "status": "abstained", "answer": "", "served_contexts": [], "claims": []},
+        {
+            "source_id": "1",
+            "status": "completed",
+            "answer": "A",
+            "served_contexts": ["A"],
+            "claims": [{"state": "SUPPORTED"}, {"state": "CONTRADICTED"}],
+        },
+        {
+            "source_id": "2",
+            "status": "abstained",
+            "answer": "",
+            "served_contexts": [],
+            "claims": [],
+        },
     ]
     out = mod.score_arm(records, support_fn=lambda a, c: 0.4)
     agg = out["aggregate"]

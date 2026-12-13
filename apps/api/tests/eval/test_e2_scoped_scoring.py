@@ -31,7 +31,12 @@ def test_str_metrics_hit_requires_all_pairs():
 
 def test_score_arm_aggregates_completed_only():
     records = [
-        {"sample_idx": 0, "status": "completed", "answer": "Paris [Segment 1]", "served_contexts": ["Paris is in France."]},
+        {
+            "sample_idx": 0,
+            "status": "completed",
+            "answer": "Paris [Segment 1]",
+            "served_contexts": ["Paris is in France."],
+        },
         {"sample_idx": 1, "status": "abstained", "answer": "", "served_contexts": []},
     ]
     alce = {
