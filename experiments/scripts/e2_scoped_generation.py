@@ -61,6 +61,55 @@ def upload(kb_id, token, filename, payload_bytes):
                 ctype=f"multipart/form-data; boundary={boundary}")
 
 
+def refresh_token(creds: dict) -> str:
+    """Fresh JWT via persisted password (setup writes it for this); the
+    stored token expires ~60 min, arm runs take longer. Falls back to the
+    stored token when no password is present."""
+    if creds.get("email") and creds.get("password"):
+        login = call("POST", "/auth/login", body={"email": creds["email"], "password": creds["password"]})
+        return login["access_token"]
+    return creds["token"]
+
+
+def find_or_create_kb(token, name, description):
+    """Reuse a KB from a previous arm run (same eval user) instead of
+    re-ingesting per arm: ingest once, analyze under every arm preset."""
+    kbs = call("GET", "/knowledge-bases?limit=500", token=token)
+    for kb in kbs if isinstance(kbs, list) else []:
+        if kb.get("name") == name:
+            return kb.get("id") or kb.get("_id")
+    created = call("POST", "/knowledge-bases", token=token, body={"name": name, "description": description})
+    return created.get("id") or created.get("_id")
+
+
+def ensure_ingested(token, kb_id, filename, payload_bytes) -> bool:
+    """Upload unless a completed doc with this filename already exists."""
+    docs = call("GET", f"/knowledge-bases/{kb_id}/documents", token=token)
+    items = docs if isinstance(docs, list) else docs.get("documents") or []
+    doc_id = None
+    for d in items:
+        if d.get("filename") == filename:
+            if d.get("ingestion_status") in ("completed", "degraded"):
+                return True
+            doc_id = d.get("id") or d.get("_id")
+            break
+    if doc_id is None:
+        doc = upload(kb_id, token, filename, payload_bytes)
+        doc_id = doc.get("id") or doc.get("_id")
+    deadline = time.time() + 600
+    while time.time() < deadline:
+        docs = call("GET", f"/knowledge-bases/{kb_id}/documents", token=token)
+        items = docs if isinstance(docs, list) else docs.get("documents") or []
+        status = next((d.get("ingestion_status") for d in items
+                       if (d.get("id") or d.get("_id")) == doc_id), None)
+        if status in ("completed", "degraded"):
+            return True
+        if status == "failed":
+            return False
+        time.sleep(3)
+    return False
+
+
 def merged_doc(item: dict, top_k: int = 10) -> str:
     parts = []
     for k, doc in enumerate((item.get("docs") or [])[:top_k], start=1):
@@ -69,22 +118,9 @@ def merged_doc(item: dict, top_k: int = 10) -> str:
 
 
 def run_item(token, sample_idx, item):
-    kb = call("POST", "/knowledge-bases", token=token,
-              body={"name": f"e2-asqa-{sample_idx}", "description": "E2-scoped ASQA generation"})
-    kb_id = kb.get("id") or kb.get("_id")
-    doc = upload(kb_id, token, "docs.txt", merged_doc(item).encode())
-    doc_id = doc.get("id") or doc.get("_id")
-    deadline = time.time() + 600
-    while time.time() < deadline:
-        docs = call("GET", f"/knowledge-bases/{kb_id}/documents", token=token)
-        items = docs if isinstance(docs, list) else docs.get("documents") or []
-        status = next((d.get("ingestion_status") for d in items
-                       if (d.get("id") or d.get("_id")) == doc_id), None)
-        if status in ("completed", "degraded"):
-            break
-        if status == "failed":
-            return {"sample_idx": sample_idx, "error": "ingestion failed"}
-        time.sleep(3)
+    kb_id = find_or_create_kb(token, f"e2-asqa-{sample_idx}", "E2-scoped ASQA generation")
+    if not ensure_ingested(token, kb_id, "docs.txt", merged_doc(item).encode()):
+        return {"sample_idx": sample_idx, "error": "ingestion failed"}
     created = call("POST", "/analyses", token=token, body={
         "knowledge_base_id": kb_id, "query": item["question"],
         "llm_provider": "mlx", "llm_model": MLX_MODEL})
@@ -147,7 +183,7 @@ def main() -> int:
         for idx in sample_idx:
             if idx in done:
                 continue
-            rec = run_item(creds["token"], idx, items[idx])
+            rec = run_item(refresh_token(creds), idx, items[idx])
             rec["arm"] = arm
             out.write(json.dumps(rec) + "\n")
             out.flush()
