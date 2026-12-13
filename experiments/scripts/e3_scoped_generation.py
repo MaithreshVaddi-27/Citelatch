@@ -59,24 +59,35 @@ def upload(kb_id, token, filename, payload_bytes):
                 ctype=f"multipart/form-data; boundary={boundary}")
 
 
+def _source_text(source_record) -> str:
+    info = source_record.get("source_info") if isinstance(source_record, dict) else None
+    if isinstance(info, dict):
+        return str(info.get("passages") or "")
+    return _to_text(info)
+
+
+def _question(source_record) -> str:
+    info = source_record.get("source_info") if isinstance(source_record, dict) else None
+    return str(info.get("question") or "") if isinstance(info, dict) else ""
+
+
 def qa_test_items() -> tuple[dict, list[dict]]:
+    # Schema (verified vs gate3_ragtruth_qa.py): response.jsonl has no
+    # task_type/question; both live on source_info records.
     src = {}
     for line in open(DATA / "ragtruth" / "source_info.jsonl"):
         d = json.loads(line)
-        src[d["source_id"]] = _to_text(d["source_info"])
-    items = []
+        src[d["source_id"]] = d
+    seen: dict[str, dict] = {}
     for line in open(DATA / "ragtruth" / "response.jsonl"):
         d = json.loads(line)
-        if d.get("split") == "test" and d.get("task_type") == "QA":
-            items.append({
+        rec = src.get(d.get("source_id")) or {}
+        if d.get("split") == "test" and rec.get("task_type") == "QA":
+            seen.setdefault(d["source_id"], {
                 "source_id": d["source_id"],
-                "question": d.get("question") or "",
-                "source_text": src.get(d["source_id"], ""),
+                "question": _question(rec),
+                "source_text": _source_text(rec),
             })
-    # one item per source (first response's question defines the item)
-    seen: dict[str, dict] = {}
-    for it in items:
-        seen.setdefault(it["source_id"], it)
     return src, sorted(seen.values(), key=lambda x: x["source_id"])
 
 
