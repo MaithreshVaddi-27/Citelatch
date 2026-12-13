@@ -39,10 +39,10 @@ def test_docs_ordered_by_segment_number():
 
 
 def test_convert_skips_answerless_and_maps_dataset_fields():
-    alce = {"What?": {"question": "What?", "annotations": [{"long_answer": "gold"}], "qa_pairs": []}}
-    items, skipped = adapter.convert(
-        [_rec("Done [Segment 1]"), _rec("", provenance=None)], alce
-    )
+    alce = {
+        "What?": {"question": "What?", "annotations": [{"long_answer": "gold"}], "qa_pairs": []}
+    }
+    items, skipped = adapter.convert([_rec("Done [Segment 1]"), _rec("", provenance=None)], alce)
     assert len(items) == 1 and skipped == ["q1"]
     assert items[0]["output"] == "Done [1]"
     assert items[0]["annotations"] == [{"long_answer": "gold"}]
