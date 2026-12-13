@@ -5,6 +5,8 @@ Usage: apps/api/.venv/bin/python experiments/scripts/rgb_retrieval.py [--only re
 Output: experiments/results/rgb/rgb-retrieval-{refine,fact}.json
 Caveat: RGB pools were constructed by retrieving positives for the query — LEX perfection
 is a suspected pool-construction artifact (see experiments/EVALUATION_COMPARISON.md).
+CE pairs use (query, document) order and one batched predict (2026-12-13);
+earlier runs fed (document, query) — treat pre-fix rerank numbers as suspect.
 """
 import argparse, json
 import numpy as np
@@ -15,35 +17,47 @@ def run_rgb(filename, label):
     recs = [json.loads(l) for l in open(DATA / "rgb" / filename) if l.strip()]
     passages = [p for r in recs for p in r["positive"] + r["negative"]]
     vec = TfidfVectorizer(ngram_range=(1, 2), max_features=50000); vec.fit(passages)
-    print(f"[rgb:{label}] {len(recs)} queries, {len(passages)} passages; embedding...")
+    print(f"[rgb:{label}] {len(recs)} queries, {len(passages)} passages; embedding...", flush=True)
     doc_embs = embed(passages); q_embs = embed_queries([r["query"] for r in recs])
     lex = vec.transform(passages); qlex = vec.transform([r["query"] for r in recs])
     ce = cross_encoder()
     mrr = {k: [] for k in ["LEX", "EMB", "EMB+RERANK"]}
     hits = {k: {1: [], 3: [], 5: []} for k in mrr}; ans_hit1 = {k: [] for k in mrr}
-    off = 0
+
+    # Pass 1: LEX/EMB orders + collect CE pairs for one batched predict.
+    staged, all_pairs, off = [], [], 0
     for i, r in enumerate(recs):
         np_, nn_ = len(r["positive"]), len(r["negative"])
         idx = list(range(off, off + np_ + nn_)); off += np_ + nn_
         ispos = np.zeros(len(idx), bool); ispos[:np_] = True
-        _ans = r["answer"]
-        gold_answers = [a.lower() for grp in _ans for a in (grp if isinstance(grp, list) else [grp])]
+        pool = r["positive"] + r["negative"]
+        gold_answers = [a.lower() for grp in r["answer"] for a in (grp if isinstance(grp, list) else [grp])]
+        lex_scores = (lex[idx] @ qlex[i].T).toarray()[0]
+        lex_order = list(np.argsort(-lex_scores))
+        emb_scores = doc_embs[idx] @ q_embs[i]
+        emb_order = list(np.argsort(-emb_scores))
+        top20 = emb_order[:20]
+        staged.append((r, pool, ispos, gold_answers, lex_order, emb_order, top20, len(all_pairs)))
+        all_pairs.extend((r["query"], pool[j]) for j in top20)  # CE: (query, document)
+    print(f"[rgb:{label}] scoring {len(all_pairs)} CE pairs (batched)...", flush=True)
+    ce_scores = np.concatenate(
+        [np.asarray(ce.predict(all_pairs[s:s + 1024])) for s in range(0, len(all_pairs), 1024)]
+    ) if all_pairs else np.array([])
+
+    # Pass 2: metrics in original per-query order.
+    for pos, (r, pool, ispos, gold_answers, lex_order, emb_order, top20, pstart) in enumerate(staged):
         def rank_metrics(order, key):
             ranked_pos = [ispos[j] for j in order]
             for k in (1, 3, 5): hits[key][k].append(float(any(ranked_pos[:k])))
             mrr[key].append(next((1.0 / (j + 1) for j, p in enumerate(ranked_pos) if p), 0.0))
-            top_text = (r["positive"] + r["negative"])[order[0]].lower() if order else ""
+            top_text = pool[order[0]].lower() if order else ""
             ans_hit1[key].append(float(any(a in top_text for a in gold_answers)))
-        lex_scores = (lex[idx] @ qlex[i].T).toarray()[0]
-        rank_metrics(list(np.argsort(-lex_scores)), "LEX")
-        emb_scores = doc_embs[idx] @ q_embs[i]
-        order_emb = list(np.argsort(-emb_scores)); rank_metrics(order_emb, "EMB")
-        top20 = order_emb[:20]
-        cand = [(r["query"], (r["positive"] + r["negative"])[j]) for j in top20]  # CE: (query, document)
-        rs = np.array(ce.predict(cand)) if cand else np.array([])
-        rank_metrics([top20[j] for j in np.argsort(-rs)] + order_emb[20:], "EMB+RERANK")
+        rank_metrics(lex_order, "LEX")
+        rank_metrics(emb_order, "EMB")
+        rs = ce_scores[pstart:pstart + len(top20)] if top20 else np.array([])
+        rank_metrics([top20[j] for j in np.argsort(-rs)] + emb_order[20:], "EMB+RERANK")
     out = {"dataset": filename, "subset_label": label, "n_queries": len(recs),
-           "note": "primary=refine; candidate pool = positive+negative passages as given; no generator; BGE query prefix applied",
+           "note": "primary=refine; candidate pool = positive+negative passages as given; no generator; BGE query prefix applied; CE (query,document) batched (fixed 2026-12-13)",
            "metrics": {},
            "per_query_raw": [
                {
