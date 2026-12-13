@@ -89,19 +89,27 @@ licence/provenance status — regenerate via `experiments/scripts/freeze_dataset
   document path — handicapped lower bounds) and per-query raw rankings saved; bootstrap B=10,000.
   MRR recomputed from `per_query_raw`: exact match, both subsets.
   `experiments/results/rgb/rgb-retrieval-{refine,fact}.json`
+  **CE pair-order fix 2026-12-13:** offline harnesses fed the cross-encoder
+  `(document, query)`; `ONNXCrossEncoder.predict` expects `(query, document)`
+  (production code was always correct). Refine rerun 2026-12-13 with correct order
+  + batched scoring REVERSES the rerank conclusion (below). Fact rerank row is
+  pre-fix suspect (†) — rerun pending, do not cite.
 - **Measured:**
 
   | Subset | Method | Recall@1 | MRR |
   |---|---|---|---|
   | refine (n=300) | LEX | 1.0000 | 1.0000 |
   | | EMB | 0.7800 | 0.8686 |
-  | | EMB+RERANK | 0.6700 | 0.7960 |
+  | | EMB+RERANK | 0.9400 | 0.9646 |
   | fact (n=100) | LEX | 1.0000 | 1.0000 |
   | | EMB | 0.6300 | 0.7573 |
-  | | EMB+RERANK | 0.5900 | 0.7298 |
+  | | EMB+RERANK† | 0.5900 | 0.7298 |
 
-  Paired ΔMRR: refine EMB−LEX −0.131 [−0.160, −0.103]; RERANK−EMB −0.073 [−0.104, −0.040] (significant).
-  Fact EMB−LEX −0.243 [−0.308, −0.181]; RERANK−EMB −0.028 [−0.097, +0.042], p=0.45 n.s.
+  Paired ΔMRR: refine EMB−LEX −0.131 [−0.160, −0.103]; **RERANK−EMB +0.096 [+0.069, +0.123]
+  (significant, post-fix)** — pre-fix was −0.073 [−0.104, −0.040], an artifact of reversed CE
+  pairs. Answer@1 also rises 0.777 → 0.937 post-fix.
+  Fact EMB−LEX −0.243 [−0.308, −0.181]; RERANK−EMB −0.028 [−0.097, +0.042], p=0.45 n.s.†
+  († pre-fix pair order; fact rerun pending 2026-12-13.)
 - **Critical caveat — pool leakage:** positives were retrieved *for* the query by the benchmark
   builders, so LEX perfection measures pool construction, not retriever quality. Any citation of
   these numbers without this caveat is misleading. TF-IDF also fits transductively on the pools.
@@ -202,8 +210,10 @@ resolve to chunk IDs; labelled runner limitation). Artifacts:
 
 - **Paired:** MLX vs gemma3 discordant 2/12, exact p=0.013 (significant at pilot n);
   MLX vs llama.cpp 1/6, p=0.125 (n.s.); **reranker ON vs OFF: 0 discordant pairs, p=1.0** —
-  keyword-hit identical per query, at +54% median latency. Consistent with the RGB finding
-  that this reranker does not help here (different level: pipeline vs pool).
+  keyword-hit identical per query, at +54% median latency. At pool level the corrected RGB
+  refine rerun shows reranking helps ranking (§3, post-fix); on this saturated fixture
+  retrieval is already perfect, so no end-to-end effect is measurable (different level:
+  pipeline vs pool).
 - **Retrieval saturates the fixture:** snippet-overlap recall 1.0 on every leg — the
   end-to-end differences above are generation/verification behaviour, not retrieval.
 - **AUARC (risk area, lower better;** confidence = system-internal claims-with-evidence rate,
@@ -273,8 +283,8 @@ Artifact: `experiments/results/wikicontradict/wikicontradict-retrieval.json`.
    draws; HaluEval every-5th inherits file ordering.
 3. **Statistics to spec.** Bootstrap now B=10,000 (RGB rerun, RAGBench). Holm–Bonferroni applied
    2026-12-12 to stored paired-comparison families (reanalysis): HaluEval EMB-vs-LEX adj-p≈2e-45
-   (SIG), RERANK-vs-EMB 0.31 (n.s.); RGB refine both adj-p≈0 (SIG), RGB fact EMB−LEX SIG,
-   RERANK−EMB 0.45 (n.s.). No conclusion changes. Full Gate 5 application on system outputs remains.
+   (SIG), RERANK-vs-EMB 0.31 (n.s.); RGB refine both adj-p≈0 (SIG; rerank−EMB positive
+   post pair-order fix, §3), RGB fact EMB−LEX SIG, RERANK−EMB 0.45 (n.s., pre-fix†). Full Gate 5 application on system outputs remains.
 4. **Provenance debt.** TimeQA/FEVER/HotpotQA mirrors and RAGBench/RGB licences unverified;
    FreshQA canonical sheet unconfirmed; generator cutoffs undocumented (no generators run yet).
 5. **Transductive fits.** TF-IDF vectorizers fit on evaluated pools/texts (RGB, HaluEval) — mild
@@ -287,7 +297,7 @@ Artifact: `experiments/results/wikicontradict/wikicontradict-retrieval.json`.
 | Claim-targeted verification improves factual precision | **None** (untested hypothesis) |
 | Temporal/provenance constraints improve wrong-version detection | **None** (untested hypothesis) |
 | Relevance proxies suffice for hallucination filtering | **Refuted** (HaluEval anti-correlation; RAGTruth polarity) |
-| Cross-encoder rerank after EMB helps ranking | Refuted within RGB pools (refine significant harm; fact n.s.) — pool-conditional |
+| Cross-encoder rerank after EMB helps ranking | **Supported within RGB refine pools post pair-order fix** (ΔMRR +0.096 [+0.069, +0.123], SIG); fact pending rerun († pre-fix numbers suspect) — pool-conditional |
 | Reranker improves end-to-end fixture answers | **No effect at pilot scale** (identical keyword-hit, 0 discordant pairs; +54% median latency) §10 |
 | TrustRAG (3B local) beats original RAGTruth responses on support | **Not supported at pilot scale** (completed-only 0.224 vs 0.144 unsupported, n=12) §11 |
 
