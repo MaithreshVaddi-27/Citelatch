@@ -1,7 +1,10 @@
 """E2-scoped scoring pure functions: STR-EM semantics + arm aggregation."""
 
 import importlib.util
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "experiments" / "scripts"))
 
 _SPEC = importlib.util.spec_from_file_location(
     "e2_scoped_scoring",
