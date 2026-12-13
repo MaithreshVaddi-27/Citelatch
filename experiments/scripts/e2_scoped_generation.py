@@ -62,12 +62,17 @@ def upload(kb_id, token, filename, payload_bytes):
 
 
 def refresh_token(creds: dict) -> str:
-    """Fresh JWT via persisted password (setup writes it for this); the
-    stored token expires ~60 min, arm runs take longer. Falls back to the
-    stored token when no password is present."""
+    """Fresh JWT via persisted password, cached 50 min in the creds dict.
+    Per-item login trips the auth rate limiter (429 observed 2026-12-13);
+    the stored token expires ~60 min, so reuse until near expiry."""
     if creds.get("email") and creds.get("password"):
+        now = time.time()
+        if creds.get("_token_at") and now - creds["_token_at"] < 3000 and creds.get("token"):
+            return creds["token"]
         login = call("POST", "/auth/login", body={"email": creds["email"], "password": creds["password"]})
-        return login["access_token"]
+        creds["token"] = login["access_token"]
+        creds["_token_at"] = now
+        return creds["token"]
     return creds["token"]
 
 

@@ -72,10 +72,16 @@ def _question(source_record) -> str:
 
 
 def refresh_token(creds: dict) -> str:
-    """Fresh JWT via persisted password (stored token expires ~60 min)."""
+    """Fresh JWT via persisted password, cached 50 min in the creds dict
+    (per-item login trips the auth rate limiter; JWT lives ~60 min)."""
     if creds.get("email") and creds.get("password"):
+        now = time.time()
+        if creds.get("_token_at") and now - creds["_token_at"] < 3000 and creds.get("token"):
+            return creds["token"]
         login = call("POST", "/auth/login", body={"email": creds["email"], "password": creds["password"]})
-        return login["access_token"]
+        creds["token"] = login["access_token"]
+        creds["_token_at"] = now
+        return creds["token"]
     return creds["token"]
 
 
