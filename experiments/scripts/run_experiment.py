@@ -82,6 +82,13 @@ ARM_PRESETS: dict[str, dict[str, str]] = {
         "FUSED_DECOMPOSE_VERIFY": "1",
         "TEMPORAL_FILTER_ENABLED": "1",
     },
+    "T-recovery-1": {  # recovery dose-response midpoint (E6: 0 / 1 / 2 attempts)
+        "VERIFICATION_ENABLED": "1",
+        "RERANKER_ENABLED": "1",
+        "RECOVERY_MAX_ATTEMPTS": "1",
+        "FUSED_DECOMPOSE_VERIFY": "1",
+        "TEMPORAL_FILTER_ENABLED": "1",
+    },
 }
 
 

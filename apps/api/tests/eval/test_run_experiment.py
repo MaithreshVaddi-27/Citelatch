@@ -34,13 +34,14 @@ def test_ablations_differ_from_tfull_by_one_factor():
         ("T-no-temporal", "TEMPORAL_FILTER_ENABLED"),
         ("T-no-claim-retrieval", "MAX_CLAIM_RETRIEVALS"),
         ("T-no-recovery", "RECOVERY_MAX_ATTEMPTS"),
+        ("T-recovery-1", "RECOVERY_MAX_ATTEMPTS"),
     ):
         env = run_experiment.preset_env(arm)
         diffs = {k for k in tf.keys() | env.keys() if tf.get(k) != env.get(k)}
         # MAX_CLAIM_RETRIEVALS absent in T-Full preset means yaml default (>0);
         # ablation sets it to 0 — still a single-factor change.
         assert diffs == {key} or diffs == {key, "MAX_CLAIM_RETRIEVALS"}, (arm, diffs)
-        assert env[key] == "0"
+        assert env[key] in ("0", "1")  # recovery dose-response: 0 / 1 / 2 (T-Full)
 
 
 def test_unknown_arm_rejected():
