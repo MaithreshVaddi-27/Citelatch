@@ -3,7 +3,7 @@
 Methods: LEX = TF-IDF cosine · EMB = bge-small ONNX · EMB+RERANK = EMB top-k -> MiniLM cross-encoder.
 These are relevance/detector proxies, NOT entailment verifiers or TrustRAG pipeline results.
 """
-import importlib.util, json, pathlib, re, sys
+import hashlib, importlib.util, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REPO = ROOT.parent
@@ -41,12 +41,27 @@ def cross_encoder():
         _ce = ONNXCrossEncoder(str(rnk_path))
     return _ce
 
+_CACHE = RESULTS / "_cache"
+
+def _cached(texts, kind, compute):
+    """Hash-keyed .npy cache (content-addressed; same texts -> same file)."""
+    key = hashlib.sha256("\x1f".join(texts).encode()).hexdigest()[:20]
+    path = _CACHE / f"{kind}-{key}.npy"
+    if path.exists():
+        return np.load(path)
+    out = compute(texts)
+    _CACHE.mkdir(parents=True, exist_ok=True)
+    np.save(path, out)
+    return out
+
 def embed(texts):
-    return np.array(emb_engine().embed_documents(list(texts)), dtype=np.float32)
+    texts = list(texts)
+    return _cached(texts, "doc", lambda ts: np.array(emb_engine().embed_documents(ts), dtype=np.float32))
 
 def embed_queries(texts):
+    texts = list(texts)
     eng = emb_engine()
-    return np.array([eng.embed_query(t) for t in texts], dtype=np.float32)
+    return _cached(texts, "query", lambda ts: np.array([eng.embed_query(t) for t in ts], dtype=np.float32))
 
 def embed_all(texts, chunk=1000):
     out = []
