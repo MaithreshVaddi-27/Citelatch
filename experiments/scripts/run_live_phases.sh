@@ -68,14 +68,18 @@ setup_creds() {
   fi
 }
 
-fresh_token() { # prints a live JWT from persisted email/password
-  "$PY" -c "
+fresh_token() { # prints a live JWT; retry while backend finishes startup (Mongo/ONNX init)
+  for _ in $(seq 1 18); do
+    tok=$("$PY" -c "
 import json, urllib.request
 c = json.load(open('$CREDS'))
 req = urllib.request.Request('http://127.0.0.1:8000/api/v1/auth/login',
     data=json.dumps({'email': c['email'], 'password': c['password']}).encode(), method='POST')
 print(json.loads(urllib.request.urlopen(req, timeout=30).read())['access_token'])
-"
+" 2>/dev/null) && [ -n "$tok" ] && { printf '%s' "$tok"; return 0; }
+    sleep 15
+  done
+  return 1
 }
 
 start_mlx || exit 1
