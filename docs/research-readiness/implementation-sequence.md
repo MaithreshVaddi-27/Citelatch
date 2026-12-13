@@ -118,6 +118,13 @@ P0 ──► E0 ──► E1 ──► E2 ──► E6/E7 ──► P3
   (~22 GB+) → cloud GPU or labelled surrogate; E3 = char-level span P/R/F1.
   Queued after chain: EVAL §2/§4 + paper detector-table update, `_common`
   embedding cache, E4-full live, E6 recovery sweep.
+- **2026-12-13 (later still): detector chain stopped by user direction**
+  (`don't wait... if not stop and continue`). RAGTruth/RAGBench CE reruns are
+  NOT on the live-phase critical path; restart after live phases with the
+  `_common` embedding cache (chunk-cached, resumable):
+  `ONNX_INTRA_OP_THREADS=2 ... python -u ragtruth_detection.py && ... ragbench_support.py`.
+  Sunk cost: ~1h embedding/CE progress in the killed leg (old code, no cache
+  writes). E1/RGB artifacts unaffected (committed).
 - **2026-12-13 (later, user decision): cloud path DECLINED.** No rented GPU;
   E2/E3 run locally on scoped subsets with labelled proxies per
   `LOCAL-SCOPED-EVAL-PLAN.md` (cloud plan deleted; runbook bannered
