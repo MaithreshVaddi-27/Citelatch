@@ -1,5 +1,11 @@
 # E2/E3 runbook — official scoring protocols (verified 2026-12-13)
 
+> **SUPERSEDED 2026-12-13 (user decision): no cloud execution.** Official
+> T5-XXL AutoAIS scoring is not run; evaluation is local-only on scoped
+> subsets with labelled proxies (`LOCAL-SCOPED-EVAL-PLAN.md`). This file is
+> retained as the protocol reference explaining why official P/R is future
+> work, not a scoped result.
+
 > **Status:** preparation only. E2/E3 remain blocked on the compute decision
 > (16 GB+ Apple Silicon OR verified cloud generator + decoupled verifier).
 > Sources fetched 2026-12-13: `princeton-nlp/ALCE` repo (`eval.py`, README),
