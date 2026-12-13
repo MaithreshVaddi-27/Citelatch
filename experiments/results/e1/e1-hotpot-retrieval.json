@@ -5,7 +5,7 @@
   "n_corpus": 5860,
   "n_queries": 1000,
   "sample_keys_sha256_note": "sample = RandomState(42).choice(5860, 1000, replace=False), sorted; per-query keys saved",
-  "note": "Passage-level (full context), not TrustRAG chunking. HYBRID = RRF proxy fusion, not Qdrant. LEX fit transductive on corpus. EMB+RERANK arm INVALID (pair order) \u2014 see rerank_arm_status.",
+  "note": "Passage-level (full context), not TrustRAG chunking. HYBRID = RRF proxy fusion, not Qdrant. LEX fit transductive on corpus. CE pairs (query, document), batched; supersedes pair-order-invalid first run (see git history).",
   "metrics": {
     "LEX": {
       "hit@1": {
@@ -105,24 +105,24 @@
     },
     "EMB+RERANK": {
       "hit@1": {
-        "rate": 0.409,
+        "rate": 0.968,
         "wilson95": [
-          0.3789,
-          0.4398
+          0.9552,
+          0.9772
         ]
       },
       "hit@3": {
-        "rate": 0.638,
+        "rate": 0.989,
         "wilson95": [
-          0.6077,
-          0.6672
+          0.9804,
+          0.9938
         ]
       },
       "hit@8": {
-        "rate": 0.851,
+        "rate": 0.991,
         "wilson95": [
-          0.8276,
-          0.8717
+          0.983,
+          0.9953
         ]
       },
       "hit@20": {
@@ -132,8 +132,8 @@
           0.9959
         ]
       },
-      "mrr": 0.5611702637018686,
-      "ndcg@8": 0.6221324203399256
+      "mrr": 0.9787499939475433,
+      "ndcg@8": 0.9816899830018779
     }
   },
   "comparisons_emb_vs_others": [
@@ -180,19 +180,19 @@
     {
       "comparison": "EMB vs EMB+RERANK",
       "metric": "hit@8",
-      "mean_diff": 0.133,
-      "ci_low": 0.111,
-      "ci_high": 0.156,
-      "p_value": 0.0,
-      "holm_adjusted_p": 0.0,
-      "holm_reject": true
+      "mean_diff": -0.007,
+      "ci_low": -0.013,
+      "ci_high": -0.002,
+      "p_value": 0.0168,
+      "holm_adjusted_p": 0.0504,
+      "holm_reject": false
     },
     {
       "comparison": "EMB vs EMB+RERANK",
       "metric": "mrr",
-      "mean_diff": 0.3864809817719269,
-      "ci_low": 0.36276304460503445,
-      "ci_high": 0.4106603448065531,
+      "mean_diff": -0.031098748473748473,
+      "ci_low": -0.041194780219780215,
+      "ci_high": -0.021786660561660565,
       "p_value": 0.0,
       "holm_adjusted_p": 0.0,
       "holm_reject": true
@@ -205,7 +205,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3b7be4fd78bb48d9895e5ce77bd0142e",
@@ -221,7 +221,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "582b024a19a446d5a013d4598096e313",
@@ -237,7 +237,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "be34c19fb61943c79af6762488cab41c",
@@ -245,7 +245,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ab52d2df6b1543309e42bfbfcc2c10ce",
@@ -253,7 +253,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "37b89177cbab471e87db93f3cff60e0a",
@@ -285,7 +285,7 @@
       "LEX_rank": 3,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d37852b5ba464d4f8235c6bbe433aa1f",
@@ -293,7 +293,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a96ade04716546ee815ad3903be5db7d",
@@ -301,7 +301,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0ecd3613257f4858aacb71528d61e40c",
@@ -317,7 +317,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "55ac97dd7db8456b92909903f9287399",
@@ -341,7 +341,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b246986957a546c3b10f69eeeb505de8",
@@ -365,7 +365,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9e711dce2ec544778bb3fb718fddad17",
@@ -373,7 +373,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d844f1b8a9354dde87ff13292ed2213b",
@@ -389,7 +389,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2919d052a63f4834af5fc4e86800e644",
@@ -397,7 +397,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e8772a61dc064afeabddba36cb838f8c",
@@ -413,7 +413,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d331a142d20e4fa3a32a81241a66d941",
@@ -421,7 +421,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f844881510784b5382d20b4690c84169",
@@ -445,7 +445,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b339e53095884ce8841a0c5bdd7325f6",
@@ -453,7 +453,7 @@
       "LEX_rank": 6,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "fe6a20c6b7ec4db88f453fc075d44eeb",
@@ -461,7 +461,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a4ef07796de045f79d3f5fbe2f92d5ed",
@@ -477,7 +477,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "903a6be20ed7431490f941b69b77d912",
@@ -493,7 +493,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8705fe8fdb804bf2a1a19cdf44bb53b7",
@@ -501,7 +501,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 18
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5e42a2c74ddc4a9e8710db8b41139c16",
@@ -517,7 +517,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "fa46bd2bad354501a8176896670c149a",
@@ -533,7 +533,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "869e9a9ff1e040c3b347507a03632af4",
@@ -541,7 +541,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "06f39774f67c46f3ab7ad9b7b2756224",
@@ -549,7 +549,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a67e0330b1fa4b04ade0d6055bc459df",
@@ -565,7 +565,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "cce144830ba04a6484478461ac6eff67",
@@ -573,7 +573,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7b5a7dd7d0e44b90ba8f7ceb787fb7f7",
@@ -581,7 +581,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f3509b5b83ee4080832dda5751a624d7",
@@ -589,7 +589,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f432c0151aa349c8942b4f4d355a2acd",
@@ -597,7 +597,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2759d90192d94cf98289662754c39433",
@@ -605,7 +605,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a7351b8cbaf545cd9521a169683631da",
@@ -621,7 +621,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3becefef156742c4b42c50f7025d046b",
@@ -653,7 +653,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a04235e846f244e0af9a7944050dd103",
@@ -669,7 +669,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "187d32a9fa1a465885d222d2c2ec3e54",
@@ -685,7 +685,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "589d46b9f94c45ab9ca1bb790e887f81",
@@ -709,7 +709,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "11ff657caabe45c497740be16ed76889",
@@ -717,7 +717,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "73a9a84935ff4c1691c4e9a6a3f929e2",
@@ -741,7 +741,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4cf326d91838475e923aaff768c847bf",
@@ -749,7 +749,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e426b56e973b432da906b70ae500bd0b",
@@ -765,7 +765,7 @@
       "LEX_rank": 104,
       "EMB_rank": 1,
       "HYBRID_rank": 4,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9c3aa1b338394e1b93bf5f3e186a3070",
@@ -773,7 +773,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "68c23c95609c4d0e98ae0571af9a8953",
@@ -789,7 +789,7 @@
       "LEX_rank": 2,
       "EMB_rank": 3,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8118e56409cb49c4adcc8115017f130c",
@@ -797,7 +797,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "26721734ed1e4f4fbc4c352358537452",
@@ -805,7 +805,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c163b650d8ae4fffba515a076ed851a0",
@@ -813,7 +813,7 @@
       "LEX_rank": 1,
       "EMB_rank": 7,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a4da6c2a42de4192bbf1cbf23a77f032",
@@ -821,7 +821,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "540e83f9ed144cbca1b1dead86610b9e",
@@ -829,7 +829,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "caeff36c4d474be39580bce1eb85b932",
@@ -845,7 +845,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "876ec3c86f1a430495b4b8713981d6f2",
@@ -853,7 +853,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ea299fef1ae1491da27fe7a114f7d150",
@@ -869,7 +869,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3de3d4f3070c45a98d03120ec75b8276",
@@ -877,7 +877,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5c4f4ba26d67402e82829ea37c457db8",
@@ -901,7 +901,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2416a3893b374073ba3b79a3d1b9cd0a",
@@ -909,7 +909,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7e4c3eaf4b50403e93d3e541392adee5",
@@ -917,7 +917,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1b1d5bd4077541b1a7dba1b37c55b356",
@@ -925,7 +925,7 @@
       "LEX_rank": 7,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "be7b2523298f4549a56f14959991f459",
@@ -933,7 +933,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d03075c62df04e16a77d439b092d4662",
@@ -941,7 +941,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c404fb990af74e7cb8533f2eecf0e7ae",
@@ -957,7 +957,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ce2e708a1e4547a0b409c9182e23afa2",
@@ -965,7 +965,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "93d2c0d92bc347c9bc24b5c0572d5f51",
@@ -997,7 +997,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f95b01ff1a904793b32f31720bf45294",
@@ -1029,7 +1029,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c4c07e4473a94e869bcfba972afe042d",
@@ -1061,7 +1061,7 @@
       "LEX_rank": 59,
       "EMB_rank": 1,
       "HYBRID_rank": 6,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "25163217bb91470abaccd3e60bc551ee",
@@ -1069,7 +1069,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "55d7696b36bc40f080f4fcd11600f113",
@@ -1077,7 +1077,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9abf82c839f742b4a04c4b7c2d6c1721",
@@ -1085,7 +1085,7 @@
       "LEX_rank": 1385,
       "EMB_rank": 1,
       "HYBRID_rank": 12,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ca653b7860154df489f5671344ded324",
@@ -1117,7 +1117,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e9fb57da5bb2420d8763ef5cdfabb0ed",
@@ -1133,7 +1133,7 @@
       "LEX_rank": 189,
       "EMB_rank": 1,
       "HYBRID_rank": 4,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f38eb8e3e5984d1b94a56f86709b34e4",
@@ -1149,7 +1149,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "43ffd19bcf9f42eba8039fb8c7fb7621",
@@ -1173,7 +1173,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "47ff230a31fd40cb90459c46efa13088",
@@ -1181,7 +1181,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "80b20ee04263481b8dd91681699c364e",
@@ -1189,7 +1189,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8257e791dc3343619735002f8ccd6284",
@@ -1197,7 +1197,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c51344fb501a4c16bfe4655b5e96f570",
@@ -1213,7 +1213,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "14ecddf8d6594db19e7353c62d8a0ef7",
@@ -1229,7 +1229,7 @@
       "LEX_rank": 3,
       "EMB_rank": 2,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "24cc95c16c7b406c92ec38c73f75b2bb",
@@ -1237,7 +1237,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "074d1084e6e844cb839e326c26308680",
@@ -1245,7 +1245,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e303c2460f4848f6b68022da9a98afef",
@@ -1261,7 +1261,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b11a273e94b6439d89c5d4787dde18a6",
@@ -1269,7 +1269,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "47bd7ca4ba394a34a0caa9c4305bd7a3",
@@ -1277,7 +1277,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "856ba765f73a4b70b186746e1e5dfa01",
@@ -1301,7 +1301,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "80aa929d765a4c4494eaa193d6c3ae98",
@@ -1309,7 +1309,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6bf4bfd78ddc486fa868587ad0a170e4",
@@ -1325,7 +1325,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a09369556e1b42aa80cd36d614a497d1",
@@ -1333,7 +1333,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7bb2919fe94a4c91b731dd1ad40771ec",
@@ -1341,7 +1341,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "33a0f841e725470889238f13c4f133e7",
@@ -1357,7 +1357,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7f131e24558d425797757eae1c1ee7c6",
@@ -1365,7 +1365,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f6652222d2ec42c3961bb682665f0686",
@@ -1389,7 +1389,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ecc900851c3c4f4d937ace9509907dc5",
@@ -1397,7 +1397,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "698248bc9e6e44c984a9fe2f98b183a9",
@@ -1405,7 +1405,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5223907a99de4377be9512ce4b2aaa2b",
@@ -1413,7 +1413,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e0f2732d959c4d4ebb9bf866c84544f5",
@@ -1437,7 +1437,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7365741aebde4686929353d99967cba9",
@@ -1445,7 +1445,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d95aadccccce4b46b9ed8a478ba9b789",
@@ -1453,7 +1453,7 @@
       "LEX_rank": 5,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "622b46270ee844c2aab4152fb61574ab",
@@ -1477,7 +1477,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8f2bf24669534347a340c283fe90dee2",
@@ -1501,7 +1501,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f0f33890e2fb4febbe39faef039ccbac",
@@ -1509,7 +1509,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8dfb828f81da4b8a862c4b9bfabf4aa4",
@@ -1517,7 +1517,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "66414e71f652490cb538df6102ece726",
@@ -1541,7 +1541,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "43f84fbc81ea43d2993eb94a6512ac4d",
@@ -1557,7 +1557,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c6aae66ed4184f96a19c962cf0ebddc6",
@@ -1565,7 +1565,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "97d3958136954412a8bd70c67360758d",
@@ -1581,7 +1581,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a5a20636f27d4790a7a8030522cffe22",
@@ -1589,7 +1589,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2e5fb8d6b24e4862b9ef39e00965cf55",
@@ -1597,7 +1597,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9fecbbdcc5064ed78490e6c150ab6096",
@@ -1613,7 +1613,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6c3d9d27c1e9414d91eefb2dd981c187",
@@ -1629,7 +1629,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f681c9d7e12842d6af6034b2a5f7b28e",
@@ -1645,7 +1645,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "874ef72a25864c3699794470b682aa3d",
@@ -1669,7 +1669,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "56a2c8f850f841308ce265ae090a4101",
@@ -1677,7 +1677,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "dcc572a680404911abd729421f00088a",
@@ -1685,7 +1685,7 @@
       "LEX_rank": 4,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2df22588a3b64baa8c85cd19ede02765",
@@ -1701,7 +1701,7 @@
       "LEX_rank": 1,
       "EMB_rank": 9,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "affbd8685e654ac8b0c427bfc9acfa7c",
@@ -1709,7 +1709,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b85947a847294765a2593f108e5ffa1c",
@@ -1717,7 +1717,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 19
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "bd67bd8f382740639be8dcf183666193",
@@ -1725,7 +1725,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "af15210e2314456185b4c0cbae76f240",
@@ -1733,7 +1733,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "10520bfda19f4f01a03f22e383342ff3",
@@ -1741,7 +1741,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d87f9b9f21bf462a991857d4418252dd",
@@ -1749,7 +1749,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c13bcf88f8ca454c96041c690843320b",
@@ -1765,7 +1765,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "db642f5659f749c3894e089ed61ebbe5",
@@ -1773,7 +1773,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 18
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "08ccb0377ecf4c69b05169233bb44f2b",
@@ -1781,7 +1781,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "93f0ad32319640d7ba2446edbce05239",
@@ -1797,7 +1797,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0c22a795cb5342f59f72284635e40bdb",
@@ -1805,7 +1805,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 19
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0db4542d915a45a7a761f861ac14380a",
@@ -1821,7 +1821,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e14d6cc712b64518917e2ea63fb5c184",
@@ -1829,7 +1829,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1c5625de95dc436791bd817a5310ac44",
@@ -1837,7 +1837,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7990272e8f0848e885bf237bc3dba3fd",
@@ -1845,7 +1845,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a9bc25cab35c45e6ab2e9ca469df8ba8",
@@ -1853,7 +1853,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5cf647892414435b96a7698b17394cdc",
@@ -1861,7 +1861,7 @@
       "LEX_rank": 5,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "05df4e90f210491280f76f2a4a46e0b8",
@@ -1893,7 +1893,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "abc29edbe185447da1551484cf5da91b",
@@ -1901,7 +1901,7 @@
       "LEX_rank": 11,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "224fbc0fc2c44efdb98ae43742d60dfe",
@@ -1917,7 +1917,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b2a0591742e6488088c73b13d5aca9eb",
@@ -1925,7 +1925,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1cbadcace4c04bbcac43a12bdb5fa394",
@@ -1941,7 +1941,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 19
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "57425e4016914daeafa05d1c32534f31",
@@ -1957,7 +1957,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "012f64603e0f41a3a4cf4d2ec73cb5cc",
@@ -1965,7 +1965,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "eee21f65ec1747a8905c01f71716009b",
@@ -1973,7 +1973,7 @@
       "LEX_rank": 1,
       "EMB_rank": 3,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e00aa1a72ea8459ea25daa3ba60ebb0e",
@@ -1981,7 +1981,7 @@
       "LEX_rank": 16,
       "EMB_rank": 1,
       "HYBRID_rank": 4,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4c621b0b25c444f4b8ed6f369eee1024",
@@ -1989,7 +1989,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c2dc2c349bd14d6b97e0c905ffc30e56",
@@ -1997,7 +1997,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4db14462c9d54705afab0f3c9811a214",
@@ -2005,7 +2005,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a52d6ca0fc5448daba59805b4de0c8a4",
@@ -2029,7 +2029,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "73a1eeae9cb94667ab55628a3bb4a771",
@@ -2053,7 +2053,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f43efa16858b45efad5fbbe1b353fab6",
@@ -2061,7 +2061,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5df366019df048b88f6f24d8f1b10a07",
@@ -2069,7 +2069,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9d6dc0d4fd63414f90f1c60d50a28630",
@@ -2093,7 +2093,7 @@
       "LEX_rank": 5,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d387add648454b5db293a2e15bbc21c1",
@@ -2109,7 +2109,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "19962603a6384c3eb755f367ce20a08c",
@@ -2141,7 +2141,7 @@
       "LEX_rank": 8,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9100e73f230c41df8bff57fdac7b0f12",
@@ -2149,7 +2149,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ef06c2ad4d2d4535829c4b67f94cd51b",
@@ -2157,7 +2157,7 @@
       "LEX_rank": 5,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ec07c5142ee949c4b902e51de60b161b",
@@ -2165,7 +2165,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0297507519844b6a87220a211242035d",
@@ -2189,7 +2189,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f6c3601e14484bbeac463ba73e13be8e",
@@ -2213,7 +2213,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "901449ba370f40679905c47f048e0160",
@@ -2221,7 +2221,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c4598fba2c75462ba38761e0b01b510b",
@@ -2229,7 +2229,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3784937134fb46f5b9112df9cea00cd8",
@@ -2237,7 +2237,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "94534309a75446f1806a3b1858544421",
@@ -2253,7 +2253,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7b93b24023ea40ba9cd2122576ba6bf9",
@@ -2269,7 +2269,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3697fd826a0849a2bc7a61f06c201c01",
@@ -2285,7 +2285,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 17
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "106cdbaa63f6415d9b91ac5216a9603b",
@@ -2301,7 +2301,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "bf6be2beb726455aa4aeeaf89a16d413",
@@ -2309,7 +2309,7 @@
       "LEX_rank": 5,
       "EMB_rank": 7,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "657ef74cfb7d4cd5a9ae6759c22b42b1",
@@ -2317,7 +2317,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a6d69b644ad54862aa431693c6c5dcd0",
@@ -2333,7 +2333,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7162efc7100546d6972cf22124086e6f",
@@ -2365,7 +2365,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ab03ad6f879e455a9586a2c524a22984",
@@ -2373,7 +2373,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d5ea1544d8734f7a961eaa292264aac3",
@@ -2389,7 +2389,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2878ef7dc5c747bcba6365bf734ab2b3",
@@ -2397,7 +2397,7 @@
       "LEX_rank": 5,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "26134c274b5d444eb0a69a7da1623a46",
@@ -2413,7 +2413,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 19
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a4dd669783374edc979970eddf2c0f55",
@@ -2429,7 +2429,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2f747126ad3e483d81f13e09e3aebcc2",
@@ -2445,7 +2445,7 @@
       "LEX_rank": 9,
       "EMB_rank": 2,
       "HYBRID_rank": 4,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8140ed4e4fa7414c9bd9aaadcb2b79bc",
@@ -2461,7 +2461,7 @@
       "LEX_rank": 34,
       "EMB_rank": 1,
       "HYBRID_rank": 5,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "669da6f646b24b82a1038ff2b83e3e62",
@@ -2501,7 +2501,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8c25f87cc8254aaa86325ed96fa580ab",
@@ -2509,7 +2509,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "12fc6ed4bf6b4afb81ac94c4e02eb87c",
@@ -2517,7 +2517,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2b46abfe57124d4dae34fe29f41c529c",
@@ -2533,7 +2533,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d8fb5da5a2d9455cb7b6bb7ae2998871",
@@ -2541,7 +2541,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "228145168f774272b4a30022562211de",
@@ -2549,7 +2549,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5fa14114312942c992df5d246e17663a",
@@ -2557,7 +2557,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "07dae291540a49a08de29a1bf8fdf4f8",
@@ -2565,7 +2565,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f3f89917ec2e4152b05dd31b91b80357",
@@ -2573,7 +2573,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9561123c6c9046afaea707c7eec5ff2b",
@@ -2589,7 +2589,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c7c283bcd96e4a9d906f285ac0e71d8f",
@@ -2597,7 +2597,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "abf6b5db75894226b599171c7a40127e",
@@ -2605,7 +2605,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a5095cf6e95c4cb6a9a50a0c141b78f8",
@@ -2613,7 +2613,7 @@
       "LEX_rank": 16,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "64144b544ed547ee97aab40224cd848b",
@@ -2621,7 +2621,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "dc2fc545cb1346cd9470bb4f3ea06184",
@@ -2629,7 +2629,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9aa0bae8df4742d6ac9958eb8c6a0616",
@@ -2645,7 +2645,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 18
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "838d0fbbb4f44ddaae66bf7cbd470bbe",
@@ -2653,7 +2653,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "741ba5e7dd08485698228abdd04cf50c",
@@ -2701,7 +2701,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "cbf57236ffb84000a268f57406a171fd",
@@ -2709,7 +2709,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "684f198370da4a1f9d681a3c87c472bc",
@@ -2725,7 +2725,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "99c09ed654fa4a649c1b2846e3623187",
@@ -2741,7 +2741,7 @@
       "LEX_rank": 1,
       "EMB_rank": 4,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 13
     },
     {
       "key": "89739402a03e41afb3bc5a61578f39c6",
@@ -2749,7 +2749,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3f06f8bc1ca44878b72a06fd1918c66a",
@@ -2765,7 +2765,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ed3a472ea57a40028ecd5ae92f0d6148",
@@ -2773,7 +2773,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "14499bd41eb84d9f828ace5dc3010769",
@@ -2781,7 +2781,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f29144b8f7544968a0f074da911b689d",
@@ -2789,7 +2789,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 18
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d65f35912cdf4bff9cc933b3947d6ec3",
@@ -2797,7 +2797,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "727701ee87864a5591f6866bed1d4e1a",
@@ -2813,7 +2813,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b8b44a5933aa4575819a93d05edbd8d3",
@@ -2821,7 +2821,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "313d4154b9be45d09ec28abc6fcf1735",
@@ -2845,7 +2845,7 @@
       "LEX_rank": 1,
       "EMB_rank": 3,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c7ac9f4400ee4c08bb6709c60ed6daf0",
@@ -2853,7 +2853,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "cd4889536e7342fc85ba54c5c193e0a0",
@@ -2869,7 +2869,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6e1ffc3060f04831a224b304b01a24b9",
@@ -2877,7 +2877,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "593a28fe03f64109abeef5030fccbf9b",
@@ -2909,7 +2909,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7781ebecf9a84d89a4464ef2e5b01f7c",
@@ -2917,7 +2917,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9f898334b7ff4080a8dd05ef686ead20",
@@ -2941,7 +2941,7 @@
       "LEX_rank": 8,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "431264069e9a4a778b804117ff862ea0",
@@ -2949,7 +2949,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9e4f04dd2c8643e0977fe64f413fca69",
@@ -2957,7 +2957,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b11498520b8440e993481f465e58dbc1",
@@ -2965,7 +2965,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "38e1f3a42993445d98daa570b95bdff3",
@@ -2981,7 +2981,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "47a37306d6ae499db121f14662a68bd3",
@@ -2989,7 +2989,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c3eac8f6f6114b36acf6499b194a694b",
@@ -3005,7 +3005,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 17
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c122681920c94183a0012185000ee7db",
@@ -3013,7 +3013,7 @@
       "LEX_rank": 1,
       "EMB_rank": 3,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e060593fa4be44b9b4be513d44fef375",
@@ -3029,7 +3029,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "35b2eb998da544dabdbdbc19303bfdd3",
@@ -3045,7 +3045,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "88289dccbf9347a094d872075db20f54",
@@ -3069,7 +3069,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c48534b78c3f479a90e898aa7a3609c3",
@@ -3117,7 +3117,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "69406831e3d641c99818d956e4c2ab6d",
@@ -3125,7 +3125,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2162b2a0250946e7b025fd3432328b7c",
@@ -3157,7 +3157,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "deb6b89a6bd6474bb254080d806d8986",
@@ -3181,7 +3181,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d9e20017cf2646b9a7e041191e65bbcc",
@@ -3205,7 +3205,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5989b886ab5640f6a4b3b59b3f689b44",
@@ -3213,7 +3213,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d283ac708c4f421e96623bd816206bc8",
@@ -3221,7 +3221,7 @@
       "LEX_rank": 6,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 18
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c721d8ef9f414a0cad9779bc18e4cbb0",
@@ -3229,7 +3229,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "11d34643bc06405cb53aff4542d4c2d1",
@@ -3237,7 +3237,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "025ca823007e4b04b2521bf5599c1d63",
@@ -3245,7 +3245,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 17
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a23d38e56ae64987a243219a8a2c789a",
@@ -3253,7 +3253,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "31427cc2989c45d5b5c7cd095b3e987f",
@@ -3261,7 +3261,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7384e857c2274149a2ef3555f4e8495b",
@@ -3277,7 +3277,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "707e646dc0d84cf682bd41fdff47ea5a",
@@ -3293,7 +3293,7 @@
       "LEX_rank": 1,
       "EMB_rank": 10,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 3
     },
     {
       "key": "fc1fb38d83b64cd1b7b3487bbf4f93c2",
@@ -3301,7 +3301,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c0148428e89744f7b883159ed18afeca",
@@ -3317,7 +3317,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a1e01a99fd7f434db59ddfa4f96c9b56",
@@ -3333,7 +3333,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9666ce7aa58a4a0e8ecd575e477852f9",
@@ -3341,7 +3341,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e62d834cd4c142188749b87559422391",
@@ -3349,7 +3349,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "20d5ec067b134ed9a6e51dc6bcda973f",
@@ -3357,7 +3357,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c7ab4d7211b54977884514e6040e8c45",
@@ -3389,7 +3389,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ee746d1e0b42490fbdefa0c6e99fbee7",
@@ -3397,7 +3397,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "fa2b747a55de4f07ad03455881558a99",
@@ -3413,7 +3413,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "dae4e38961b54718a6bd8f84481603be",
@@ -3453,7 +3453,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e0efe87f82dc4e86aaa07c9c31f49c57",
@@ -3461,7 +3461,7 @@
       "LEX_rank": 1,
       "EMB_rank": 5,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "052be6e852a143a4816c686b72d4e113",
@@ -3485,7 +3485,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "86dbbf4942db48d3947097cc9ebdccbf",
@@ -3501,7 +3501,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 17
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3bab4fdd8f6f4a4a96530af253a921fe",
@@ -3517,7 +3517,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c6f0682ebc1b41b2a23e810dbe95af28",
@@ -3533,7 +3533,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c3aa2ae460664d4c81cd9cb75429d9ad",
@@ -3557,7 +3557,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "143be86da0064d9cb5053ef4c84bb4af",
@@ -3565,7 +3565,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "687328440146418ca6d8adbab021e17f",
@@ -3573,7 +3573,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2f6a9efe96594a44a64e2c7eb1809a61",
@@ -3581,7 +3581,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0f213b707719453882421814edccf951",
@@ -3589,7 +3589,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "22a806f5eee1489f8f36dfe660b8c5d0",
@@ -3621,7 +3621,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "01ebb0cd5486411aa64b6dc11ba376b7",
@@ -3629,7 +3629,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0257048bb2ef40e791c99f4a8b2ba613",
@@ -3637,7 +3637,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "32f88c062f8a4dbdb25e27e95ff37e68",
@@ -3645,7 +3645,7 @@
       "LEX_rank": 5,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d0e739c462554db7bc2338b801d2354c",
@@ -3669,7 +3669,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a098087b2296488ca8ca0e8a8abe39d7",
@@ -3677,7 +3677,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3853f56fa9ef407f80400aa0046deedd",
@@ -3701,7 +3701,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7c47ff56f0284fa4911458720741dfa3",
@@ -3709,7 +3709,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8452ca30ea6345baa78e4994df61c0da",
@@ -3717,7 +3717,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "91f34b0537634e099b2571776d65c301",
@@ -3725,7 +3725,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "992c0f59de3a49c0ac759af87d6e4a61",
@@ -3733,7 +3733,7 @@
       "LEX_rank": 40,
       "EMB_rank": 1,
       "HYBRID_rank": 4,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ae97040d1e9c411a9c9540d6420738a5",
@@ -3741,7 +3741,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e59e2e76767043f783ab6b64a5396cdf",
@@ -3749,7 +3749,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a031732e0cee4a4b80f43c6a7e4bbcda",
@@ -3757,7 +3757,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4e1623142d5247cdbdd10d98d9f3a381",
@@ -3773,7 +3773,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "567e99b14848407b95fe8271aac0c557",
@@ -3781,7 +3781,7 @@
       "LEX_rank": 6,
       "EMB_rank": 1,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4c5673caaa5841efaaf2286415f2c504",
@@ -3789,7 +3789,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 1
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "d8fb7f50f8c147859381946be04c2717",
@@ -3805,7 +3805,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "26308c2d0c7a47b2824caa361ec6be19",
@@ -3813,7 +3813,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f0b5d8bbc9c24ad2830104565f565fbf",
@@ -3845,7 +3845,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d65ed44634204d37872deffdc2ac99e4",
@@ -3853,7 +3853,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "94ea1d42bc6b44cc8b14a9deb1b36db1",
@@ -3869,7 +3869,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d160200a67ba4fbd8805e5b6a04f4d59",
@@ -3877,7 +3877,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e2ab0adf3729452db09005e7f4c3a0f5",
@@ -3885,7 +3885,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d9944cabbd094f989522346f4f57258c",
@@ -3893,7 +3893,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "88b73749bb4440738deb6ecfb1352005",
@@ -3933,7 +3933,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2dc22bb9cf244a048dfdd2d064b8f885",
@@ -3949,7 +3949,7 @@
       "LEX_rank": 9,
       "EMB_rank": 1,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "373472a1d1a34a149d19da79efc7c7f9",
@@ -3981,7 +3981,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "36ade8da1ce447909d07009ddf4b5dec",
@@ -3989,7 +3989,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "113ce79815fd406bb5a4761be3695870",
@@ -4005,7 +4005,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b044bd4c79194b8892b16cdc334bdc72",
@@ -4013,7 +4013,7 @@
       "LEX_rank": 8,
       "EMB_rank": 14,
       "HYBRID_rank": 7,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "73b5e8d2641e44c7965b9d2e22abcf26",
@@ -4029,7 +4029,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6c9d7d6a9a3e4209a30122b77e789537",
@@ -4045,7 +4045,7 @@
       "LEX_rank": 4,
       "EMB_rank": 12,
       "HYBRID_rank": 6,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f412a858c3bf4c20878e6d14ea826679",
@@ -4053,7 +4053,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e830a2237cf74e78959a99434dbe0635",
@@ -4061,7 +4061,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a96e753478b748eab6d01268f847d8e3",
@@ -4069,7 +4069,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "76665a9c89d74deca98c5cc49f792168",
@@ -4085,7 +4085,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6b51343ae60549f1a47c9ff9f39dc01f",
@@ -4093,7 +4093,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2916153054c741a5bdf97ed8ba5c2736",
@@ -4101,7 +4101,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3b6a56b5dec84b5e991365687cf3ff2a",
@@ -4117,7 +4117,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ffbdc661185d453db44dd741f5b06d3d",
@@ -4125,7 +4125,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "322b888452104786ba4488016cbb3a1a",
@@ -4133,7 +4133,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ec15bdec1a384b4ba40430ce3f99d41e",
@@ -4141,7 +4141,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "6d37bdcef331461bad4c0b20c37dceef",
@@ -4157,7 +4157,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1621a890406444e583e4168194cdb768",
@@ -4173,7 +4173,7 @@
       "LEX_rank": 29,
       "EMB_rank": 1,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a25e509e8d8b4b28810adc1964e9427e",
@@ -4181,7 +4181,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "09e2b8ddd2d849e09ba092fb70d192dd",
@@ -4205,7 +4205,7 @@
       "LEX_rank": 3,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "9be4f8758e914e299fc0c784f57a601b",
@@ -4237,7 +4237,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7f521dd508b34db2ac72dd5366344c92",
@@ -4245,7 +4245,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a3e9a350fb3d4b12ab4d943f8c96db25",
@@ -4253,7 +4253,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c44f25acc3d044859fb937eb8b7f6235",
@@ -4269,7 +4269,7 @@
       "LEX_rank": 5,
       "EMB_rank": 2,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4d28255cdd0e4c67ad18f56ddb8b8de5",
@@ -4293,7 +4293,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "91155f44e56942b6baf44e7fb17fc17b",
@@ -4309,7 +4309,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a34d910114ed44b1ac6454420380cedc",
@@ -4317,7 +4317,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3605ce8a17ad48319b13ec6c39939172",
@@ -4325,7 +4325,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c4b6fcd4437a483fa80a59032e61629a",
@@ -4341,7 +4341,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "34d6fb53fcb642e88bfef99b2751e690",
@@ -4381,7 +4381,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "75c79f1b4f1643f88283eadca4782fee",
@@ -4397,7 +4397,7 @@
       "LEX_rank": 7,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "294fc533a18445e9b844b8f01312c459",
@@ -4413,7 +4413,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4a45493b045a4c4fb555c00368e0175f",
@@ -4421,7 +4421,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5ff362453155493ab7faf30f2bf1f862",
@@ -4429,7 +4429,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "01adcf7a628a49e0b665de3a53336b0f",
@@ -4437,7 +4437,7 @@
       "LEX_rank": 1,
       "EMB_rank": 3,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "44d437115d88460c8878905fdc123794",
@@ -4445,7 +4445,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "15a5a712885647fd85e5d6de6fcafa77",
@@ -4469,7 +4469,7 @@
       "LEX_rank": 5,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 19
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2fa4084a677245b586735df8d3114cef",
@@ -4501,7 +4501,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e7f1d404a8aa408285a24cb2a4ee3522",
@@ -4509,7 +4509,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ee5d057c03e34564949c309e77344aaf",
@@ -4533,7 +4533,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9b9e67f439454514ad02a51fbe99fe7d",
@@ -4541,7 +4541,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4a9237dd223d4597a3a82bf212053fd1",
@@ -4549,7 +4549,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "44d9a51f5f44459b9eee53c63f158dc7",
@@ -4573,7 +4573,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "992a0389cbc641e09f9d56dee892417d",
@@ -4589,7 +4589,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f5cae72a27844cc9a8a1f50985dd77f5",
@@ -4597,7 +4597,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c012ae8b011d4300ac7dd7a86037bf47",
@@ -4613,7 +4613,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "723ffa8241a546f794c1d3e9865b648c",
@@ -4653,7 +4653,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "39de5b2689814f27ad852c3ad69de803",
@@ -4669,7 +4669,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b793a7dc8a944a6a9ed18288161c76e6",
@@ -4677,7 +4677,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4ea9a8ead3794adbb2cb230590e11564",
@@ -4685,7 +4685,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "005e7f3f2eaa4d898fb280197dd0edf8",
@@ -4693,7 +4693,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 1
+      "EMB+RERANK_rank": 3
     },
     {
       "key": "37b68bd15419418e96c7b7acd218a93d",
@@ -4733,7 +4733,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "15c36a065a5045e59afdae9f530e8c18",
@@ -4741,7 +4741,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7f4d4c26b36c40d197f6bfd7e2d79183",
@@ -4757,7 +4757,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "cd491ee6ee1e465fb8a46f40131bbe07",
@@ -4765,7 +4765,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9f889d22cfb8435d9bc4429d8e8b24b0",
@@ -4773,7 +4773,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8cdd8bb985ff4fd9bc4aae1b98c4fada",
@@ -4781,7 +4781,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f4590b211bbe4c91ba5a6831255eac33",
@@ -4789,7 +4789,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4117562800534cd6a12815ff329989cd",
@@ -4813,7 +4813,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3e0f2a35bc4e491cb0b5ffbb03707842",
@@ -4829,7 +4829,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4c445ca0328a49148dd39672ab3d24e4",
@@ -4853,7 +4853,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 17
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b6f692d5d6754d9b8802264fec620860",
@@ -4869,7 +4869,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f4da3959f6a74c3fa392227d272890b4",
@@ -4885,7 +4885,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c735ff0a1e024e6188dd5564fbfb77f3",
@@ -4893,7 +4893,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8392d2d575014f2fad9517dab4a0d026",
@@ -4901,7 +4901,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "fdd5a6f408294b349ee6bb68400f9575",
@@ -4909,7 +4909,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "31938fb1121d46eda16d7e1cb5278a75",
@@ -4925,7 +4925,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5a8f54dda0a0403ab3c343d2ef3396a4",
@@ -4933,7 +4933,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d2cb8d28d15d426980e265efda610382",
@@ -4941,7 +4941,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0ea4bee80b514c0fbafc34f336bc4ea6",
@@ -4949,7 +4949,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e3a829180b424c38a34c69764e2bfe0c",
@@ -4957,7 +4957,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "32a776a9e2a143e4a47009653dddffd0",
@@ -4973,7 +4973,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ede5b3908aa3452ca80d8a902564dfed",
@@ -4997,7 +4997,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9830146c68074086982cf1714395561d",
@@ -5045,7 +5045,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3960363590fd4146b73b90fc5ca0dd63",
@@ -5053,7 +5053,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b8bfd18a9d7b44d690d3279b76fd1790",
@@ -5061,7 +5061,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "eb9dfa1f84ac4ac3bd720c733698647d",
@@ -5069,7 +5069,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "de76a3d9842d49bf970435c068c6e985",
@@ -5077,7 +5077,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "84a034a1ac5c430892721bf2fea00fc8",
@@ -5085,7 +5085,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "cf48cb3c77534511aad60080980b04eb",
@@ -5093,7 +5093,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "85c4c1ba29484288b768fed269ad1008",
@@ -5101,7 +5101,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f95df7749d4c4b0eb480236628bc76b5",
@@ -5109,7 +5109,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b9b9b636ad344980aac41024ac7c7427",
@@ -5117,7 +5117,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6792eec94c1349b5839e0dd4e04e090a",
@@ -5125,7 +5125,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c30e3631dbf94155b09cf8d3d6f654d4",
@@ -5141,7 +5141,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "67e925166bb34c8c8d1ab99db7852957",
@@ -5157,7 +5157,7 @@
       "LEX_rank": 3,
       "EMB_rank": 2,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 17
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "83596c0b9ae849d2898e9f52dfec8e3d",
@@ -5165,7 +5165,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0b575207486c4d7599dec1b392061602",
@@ -5173,7 +5173,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "039c9f8c66734b00a0de048425f641ef",
@@ -5181,7 +5181,7 @@
       "LEX_rank": 10,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "dbeada9451a4455f8372631bb04c05aa",
@@ -5197,7 +5197,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "44fa926f05a74102b478eefcf7dc7b26",
@@ -5205,7 +5205,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "59ad91530d7144518c8dcf5c81cec830",
@@ -5213,7 +5213,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "17d30186f2824a09a2ff0a64d8f2f359",
@@ -5229,7 +5229,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "bc873d3158ff4f15851524e7bf9eed47",
@@ -5237,7 +5237,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "852ef47bb27d4096b25b3134e86cc1da",
@@ -5245,7 +5245,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "10d7fe05b9984a6e836d088b0580c79e",
@@ -5261,7 +5261,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "afa4c51a8f19446386894f13a780d643",
@@ -5301,7 +5301,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5ba8413722444caa809040a350d8d731",
@@ -5309,7 +5309,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "68e8931ec7f4493f843c552d64ce5048",
@@ -5325,7 +5325,7 @@
       "LEX_rank": 18,
       "EMB_rank": 2,
       "HYBRID_rank": 5,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "89ec09f481b845359068c424dd44183a",
@@ -5333,7 +5333,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3212fb25fd414c54a6cefc420e362527",
@@ -5357,7 +5357,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "06a3505bf8a847e1bbb5e1d5ab86302f",
@@ -5373,7 +5373,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "80beb6e119574f32a08daec74dc7435d",
@@ -5381,7 +5381,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "29c34ba122f64d3e8cfe1762490b1d07",
@@ -5389,7 +5389,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4705fa49a08b49bc922219bdce742078",
@@ -5397,7 +5397,7 @@
       "LEX_rank": 5,
       "EMB_rank": 3,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "13159e8feffa4cb69c89cf161fc9c0d1",
@@ -5405,7 +5405,7 @@
       "LEX_rank": 9,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2ec36352cf4a4fdc904b67efc53b27e9",
@@ -5413,7 +5413,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9deec2645a2840678486c47d67e72e3e",
@@ -5429,7 +5429,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "67c7e2fce28f422d8c01ff4f297cb494",
@@ -5461,7 +5461,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "90869400bf0b49269cfe694304b07c6a",
@@ -5485,7 +5485,7 @@
       "LEX_rank": 510,
       "EMB_rank": 1,
       "HYBRID_rank": 7,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "67584f497dfc45b5a7b7b3e067548db7",
@@ -5493,7 +5493,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b2157ebbc9be4e14b37f9b890d4959d5",
@@ -5501,7 +5501,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6a7f8aa289654803919c6e4f968b154d",
@@ -5509,7 +5509,7 @@
       "LEX_rank": 7,
       "EMB_rank": 2,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 18
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "9764dad007d947d3b57f0efe22b77d00",
@@ -5533,7 +5533,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b0aa1ad0a1a44f7583c20f4d8a04ff5e",
@@ -5541,7 +5541,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ad48308ff2054d93b072dffd374342f6",
@@ -5573,7 +5573,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "88d7529cce6d4076805fc3b092caed69",
@@ -5581,7 +5581,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7b07ab32a80e40019b5aac75ae01dc46",
@@ -5589,7 +5589,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ab8b2b98bbd34322be503f80453ced72",
@@ -5597,7 +5597,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8e0da89869214a2e8af22bb3b9d7e5d4",
@@ -5605,7 +5605,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5b91acf231a14dd3b57d85a79656c0fd",
@@ -5637,7 +5637,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2535f5b1dd6b48849a8aa14cd39a1686",
@@ -5645,7 +5645,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e2f68f73bc2b496796898e3bfbf83f41",
@@ -5653,7 +5653,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "464bdb6d99ee4ff3b4c068e5b1874093",
@@ -5669,7 +5669,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5989d0e72e73472f829e219ab1313f9f",
@@ -5685,7 +5685,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "26028b0fbc9048478ce877c51785ca96",
@@ -5693,7 +5693,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2750641021aa421eab7e92cbed97e7df",
@@ -5701,7 +5701,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "fa39cb820cf3496780e140762fa203b0",
@@ -5709,7 +5709,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8e2d8ac210a44c2d8b5d2df27727375c",
@@ -5717,7 +5717,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ef55057f93cb438091c56221bef52a09",
@@ -5725,7 +5725,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "422fb3bf6ea94dfa9475a34feaf3496b",
@@ -5733,7 +5733,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ad7d35fdbb3c43e8b4da27eb856e77d3",
@@ -5741,7 +5741,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c55561d377744962a1ebd4a0902c1b14",
@@ -5749,7 +5749,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "129b266f4faf48c3989d4b05eed2659b",
@@ -5757,7 +5757,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "da16fb6e1a8a4c6898598906dcba1474",
@@ -5773,7 +5773,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9ebfe8ab0e4147588f29af3bd28976ab",
@@ -5781,7 +5781,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "839991921990493b887532ccc2acf176",
@@ -5861,7 +5861,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 19
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e21956d2af1e4b678ae0a9f397c91555",
@@ -5869,7 +5869,7 @@
       "LEX_rank": 64,
       "EMB_rank": 1,
       "HYBRID_rank": 5,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e27aeda40b2a477fae921f28805db880",
@@ -5885,7 +5885,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "60b270cd9c404042a62a5ecf5584293b",
@@ -5893,7 +5893,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "28441bb9c75e4718bc0697cf821d3764",
@@ -5901,7 +5901,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f7b0276b6b234eee807471422857549d",
@@ -5925,7 +5925,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6f0fce95a56049f583fb8eb83757bc54",
@@ -5933,7 +5933,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b3eb72a3a423434ca93de7d7656a40c0",
@@ -5941,7 +5941,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "01e582e5de71493f93d63cfea655d024",
@@ -5957,7 +5957,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "89d7b51f2e0a4bba9b19a7a0903cb5aa",
@@ -5965,7 +5965,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "818f75deb1d445a2aa7af89a227f8f01",
@@ -5981,7 +5981,7 @@
       "LEX_rank": 4,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1654268e80c645879566032a948e21c5",
@@ -5989,7 +5989,7 @@
       "LEX_rank": 7,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "fd3586bb7f7542fe88e2c22960b60ccb",
@@ -5997,7 +5997,7 @@
       "LEX_rank": 30,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 1
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "4fe48e7775e94f35bda597c475d5b71f",
@@ -6005,7 +6005,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3ebf81fae491453f8a7d90f0a0d03a92",
@@ -6013,7 +6013,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ed7d63365a6c429f90eda3f8459019f3",
@@ -6029,7 +6029,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c131426c78ea4fee9777bb630b40685a",
@@ -6037,7 +6037,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "383f9a3d9b294257ae9ccaba1e6cb657",
@@ -6069,7 +6069,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5baf0ab3fc2e45a6af23265dc2ce13fc",
@@ -6077,7 +6077,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3db187fd317b4804843de140088a8b37",
@@ -6093,7 +6093,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1c0ec64fcb484dad84a0ac9d3555ecff",
@@ -6101,7 +6101,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "449dfe7bf7a94ab68166f19b2f714051",
@@ -6109,7 +6109,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f141873b8af34648bcf8ea517e82e7e3",
@@ -6125,7 +6125,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a119d38ccc1347af847f602949c022a0",
@@ -6133,7 +6133,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2ce849e3ac6c46e0a2aeffe3c2ccd9a8",
@@ -6141,7 +6141,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "030da1a6ed3849d79e3c0a5ba3806883",
@@ -6149,7 +6149,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "db6dd490369a4201b6e9935c4b370e64",
@@ -6165,7 +6165,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8432e2a92be54811aa688b08a5eb9ad8",
@@ -6173,7 +6173,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2add159ce30d4fc48aeb9847a21f2e54",
@@ -6181,7 +6181,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3f1b98bc6ad140af9a2df5ce925fbb01",
@@ -6189,7 +6189,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "89e98950552b4202b578d546b8a2b32f",
@@ -6205,7 +6205,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "57d4917754664232a562b73bd0cdb1a4",
@@ -6237,7 +6237,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "83b454f82fb44921af969556e71b9b42",
@@ -6245,7 +6245,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0613ef9e20214298ad48deadbab645e2",
@@ -6253,7 +6253,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d3002768df8848259d2634f641dff86e",
@@ -6261,7 +6261,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a3ecdd742c064c849c24d4dc2c9b431d",
@@ -6269,7 +6269,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a0dcc80c31cf4bbe9fdee13f06bf00ee",
@@ -6301,7 +6301,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d9c8abca37064f1794ad7a6c0aeeb3ae",
@@ -6309,7 +6309,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "beab3a73f073418ab1c713dc534b0500",
@@ -6317,7 +6317,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f0d83cf6ea1342599b67a49f5de46b2d",
@@ -6349,7 +6349,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7c677670edd742f3a5cad337ced5bfdf",
@@ -6357,7 +6357,7 @@
       "LEX_rank": 1,
       "EMB_rank": 14,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "66a836eb15274c87a5f0bff38d08ed64",
@@ -6373,7 +6373,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "62bcd252fe1642daaab2adf02cc76a9f",
@@ -6381,7 +6381,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1cb348333671476aa5c6ca0fbf1be15e",
@@ -6389,7 +6389,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d1c07c42d65345c1a6d67bb6263943d3",
@@ -6405,7 +6405,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "96d5148da5ba49219c82ba372eba3417",
@@ -6413,7 +6413,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "168307652c0245f7916d4d70d1ba2519",
@@ -6421,7 +6421,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7856694e9026445d816d8c82df88c83c",
@@ -6453,7 +6453,7 @@
       "LEX_rank": 1246,
       "EMB_rank": 1,
       "HYBRID_rank": 24,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5386b9e9579b4783aca436e3ced58618",
@@ -6461,7 +6461,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a8def7af0c424ecbae128f58267a98b8",
@@ -6477,7 +6477,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8dcc1cea261d454fa2d7336d6aa8ec02",
@@ -6493,7 +6493,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "cc25d12e95b94efebfafd54abd1375c6",
@@ -6501,7 +6501,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8c1f9b0bac8148d78b5d9f573399070c",
@@ -6509,7 +6509,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6c06dcd422fa49499095f5f213809b2b",
@@ -6517,7 +6517,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3cbcc2e420f84ab185a249d386264170",
@@ -6533,7 +6533,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1a68d5dc4a024701ba0fad139007474b",
@@ -6549,7 +6549,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ef04059c77724cb8998004427dd501b2",
@@ -6573,7 +6573,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "94901a2cbaa44e698d1ba2f40ef75f59",
@@ -6589,7 +6589,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "bea68dc601d14dc79e31afb272286757",
@@ -6597,7 +6597,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "45c7a36e64924888990064c2e7af3d75",
@@ -6621,7 +6621,7 @@
       "LEX_rank": 7,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1f0a2887751644e0bced18ccd2609c14",
@@ -6637,7 +6637,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 19
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2509ecb4742b45f2b6a37eefbd5236ef",
@@ -6653,7 +6653,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "54c9c9a4277d4a04b2ea0d1553a3e0b2",
@@ -6661,7 +6661,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6558f1ebc788435eb37cd0f4942d9d26",
@@ -6669,7 +6669,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "225a62cb016d4a158cf51fce4ac3aee7",
@@ -6693,7 +6693,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2232e3ccf63e40f88890afa73da22203",
@@ -6709,7 +6709,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b890e57384604d81a64c43937928845c",
@@ -6717,7 +6717,7 @@
       "LEX_rank": 1,
       "EMB_rank": 5,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4cff1f8524a747acb9f3396f7d535f2a",
@@ -6725,7 +6725,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "bf8232c3df934b5892a51a4f96493495",
@@ -6741,7 +6741,7 @@
       "LEX_rank": 5,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ee4b9c5394c941d3930186fcfd24a980",
@@ -6749,7 +6749,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c5a141dc110643efa371e384e536bc93",
@@ -6781,7 +6781,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "86d90e7cc2c44b9283cd48def0ec993d",
@@ -6797,7 +6797,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "654abebe74e54157a030ea47f693a6d2",
@@ -6805,7 +6805,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 19
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "629f8ca0cb274445b19ec1934e92986c",
@@ -6813,7 +6813,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "77b839ae92ea47b0b34eca3b9727e51b",
@@ -6821,7 +6821,7 @@
       "LEX_rank": 304,
       "EMB_rank": 14,
       "HYBRID_rank": 18,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "da14910aac75461c9b0894d5b4560082",
@@ -6837,7 +6837,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 1
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "bcb2fd9c276e406c99a6fa0066364e71",
@@ -6845,7 +6845,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3303d95c1760494cb88a084c0275949e",
@@ -6869,7 +6869,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "74c205974b67449ea69cac585efb163e",
@@ -6877,7 +6877,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "996c9c2436ec49588010a445641536f2",
@@ -6885,7 +6885,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "94150f8bef2d403598e75cd36a95ed05",
@@ -6893,7 +6893,7 @@
       "LEX_rank": 46,
       "EMB_rank": 1,
       "HYBRID_rank": 5,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "51bd66defe944daab67bea8385fd1921",
@@ -6909,7 +6909,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "60af2e3362e9464281e4c47f5b674deb",
@@ -6917,7 +6917,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 1
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "25486c9d87a84b68afe8d32ef2b6b228",
@@ -6925,7 +6925,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c2eb8b82563544199e84df8e3cd2e466",
@@ -6941,7 +6941,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1441ff50986841e0a3955912b6b4d244",
@@ -6949,7 +6949,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4167d59d46704d009d9f13f7a77a7123",
@@ -6981,7 +6981,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8cff898fadaa45858f602013e1cb96ef",
@@ -7005,7 +7005,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9add55a8ce014309b6bd9f88908cd8b8",
@@ -7029,7 +7029,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "256903c79c33489687ec6318e4ee68fe",
@@ -7037,7 +7037,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "88674221db0c410ca26d7478aa886140",
@@ -7045,7 +7045,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4adc0771fc144b6b96c6526fb11440b8",
@@ -7061,7 +7061,7 @@
       "LEX_rank": 6,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d28e9122ffee41f789bf317c424abc49",
@@ -7077,7 +7077,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f8f316c7a13747eca60b47744fab1d0a",
@@ -7093,7 +7093,7 @@
       "LEX_rank": 112,
       "EMB_rank": 1,
       "HYBRID_rank": 17,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c67ec9d68bf7400c8994f4f6a12c7375",
@@ -7101,7 +7101,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "702bd3108ae84e97b1b42ca4a955e2a8",
@@ -7109,7 +7109,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b89bf1ed4bbd4f0a83f2a952f34a60ab",
@@ -7117,7 +7117,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "34f6d7f6f5cf4a41ad77c72d96fced89",
@@ -7125,7 +7125,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1e388dbf9be142dcac4e01a351eb524f",
@@ -7133,7 +7133,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "fcbf9c93238e42d29933819fb26f2328",
@@ -7165,7 +7165,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ed21c8ea76a64815b888f35e2695620d",
@@ -7189,7 +7189,7 @@
       "LEX_rank": 4,
       "EMB_rank": 4,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "cb8d7f4e5ee5440eb89b9cf424d32221",
@@ -7197,7 +7197,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d7ec969d690046b5acf43f5b5138a88e",
@@ -7205,7 +7205,7 @@
       "LEX_rank": 1,
       "EMB_rank": 5,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "20a117759b694af0beafe375c0df3528",
@@ -7213,7 +7213,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "be7a12321caa4f6d8b0fb9aaa1397dfd",
@@ -7221,7 +7221,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "306082e9aa1e4ae6b4da9b38061aa64e",
@@ -7237,7 +7237,7 @@
       "LEX_rank": 4,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 13
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "526b1470c2bc4ad29fbe2a41ec9b0bef",
@@ -7245,7 +7245,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5a3d4c2d1e874521bc523be90e01465a",
@@ -7269,7 +7269,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c675040bae964ef8b84cab21885c8603",
@@ -7285,7 +7285,7 @@
       "LEX_rank": 5,
       "EMB_rank": 7,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4009e257e4f943b597eca99206478cc1",
@@ -7293,7 +7293,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ffea8411167043f898db5f8ab13f347e",
@@ -7309,7 +7309,7 @@
       "LEX_rank": 1,
       "EMB_rank": 14,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "bfddc72459764af2b0140b728808d470",
@@ -7325,7 +7325,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b4d2d470c5cf466ab80c4bd9ca476d6e",
@@ -7349,7 +7349,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "695ed176a4c64ccd90dea8c4ad075571",
@@ -7357,7 +7357,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5927d8910a284530958494b81f467f6c",
@@ -7365,7 +7365,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4b80c3ee4ad1402c8958d142fd41c3b3",
@@ -7397,7 +7397,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "7490cd3b60f745e3bc9b55ea60ad7fcd",
@@ -7405,7 +7405,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "09528b2f47c247cc953a4b2cbb89f386",
@@ -7413,7 +7413,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c30ac57a18f242d180a174509fb855ed",
@@ -7421,7 +7421,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6e744e6de1d74d41b2d28a198a9991fd",
@@ -7429,7 +7429,7 @@
       "LEX_rank": 49,
       "EMB_rank": 4,
       "HYBRID_rank": 4,
-      "EMB+RERANK_rank": 18
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "dded74c302144ce2864a45b437de166e",
@@ -7469,7 +7469,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "24974b7b9cb94335bf2f47351727a155",
@@ -7485,7 +7485,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8b286f9ecc5440aab8be77a9ea151bb2",
@@ -7493,7 +7493,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d14d06264b564f0db5abaeddcb214a6f",
@@ -7525,7 +7525,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6ff99eb2aad0471f90d682ef6b42fefe",
@@ -7541,7 +7541,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "979c8477f0e846b38f030638750c1bdd",
@@ -7549,7 +7549,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "62ff329a4bd54151a14f6430941c9985",
@@ -7557,7 +7557,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "41bdd596fe554e44a21e088eeb233049",
@@ -7581,7 +7581,7 @@
       "LEX_rank": 16,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 5
     },
     {
       "key": "f109ca78e0b44395a2b30f8a084a7536",
@@ -7605,7 +7605,7 @@
       "LEX_rank": 26,
       "EMB_rank": 1,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1b38acaefbec4181b990cc2ebae8b9c4",
@@ -7613,7 +7613,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "aedd53db0abb46cb985bdb0fdecd57b1",
@@ -7629,7 +7629,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "0d687dd5f74d4cf6a37f7ae7bcba7080",
@@ -7645,7 +7645,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "d617f732da8c463ea1b6ca10c4b80d67",
@@ -7677,7 +7677,7 @@
       "LEX_rank": 11,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "a897e6b7dfe84cb1b67537ece164c43d",
@@ -7685,7 +7685,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 9
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "8311c65453f74b7687e774110ebf7ff8",
@@ -7693,7 +7693,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "3ec8f3ac6931413986c384baa8021e9e",
@@ -7701,7 +7701,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c9a1d9d571d04bc7a080c14959e80681",
@@ -7725,7 +7725,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "c8f9ce9e4e94492aaef2bf0199d69e2b",
@@ -7741,7 +7741,7 @@
       "LEX_rank": 20,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "917410f6911a43098018a76c625a2035",
@@ -7757,7 +7757,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "4d9e5a97a9994378b3e82abeae974622",
@@ -7765,7 +7765,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "115a3d1c7fed475da185d0361175f483",
@@ -7773,7 +7773,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 6
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "c0a6b7b42b604d1fb6521ce0de9dd976",
@@ -7781,7 +7781,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "2898fae0ddff4a718a713df6a5baf878",
@@ -7797,7 +7797,7 @@
       "LEX_rank": 3,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 16
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f4314c0d2f0c4e4aa202eaadbb2126a2",
@@ -7821,7 +7821,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f5738d6f35e3433a9cb45821ee927f4d",
@@ -7885,7 +7885,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b2d2decbd4cd4d41af49b7a38dbfb168",
@@ -7901,7 +7901,7 @@
       "LEX_rank": 9,
       "EMB_rank": 9,
       "HYBRID_rank": 3,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "30bbb1d76ff74ad090cdfb9562a62b25",
@@ -7909,7 +7909,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "184a37f5955b454ea4cbcfb022eda49b",
@@ -7917,7 +7917,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ef385133317f4a688c9ed02bff5ad27e",
@@ -7949,7 +7949,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6620a96094974dc68dcc32d0cc6a5a5b",
@@ -7965,7 +7965,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ae3ca8c84e7e482f8dc95c50ae32888f",
@@ -7973,7 +7973,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "663da66ef46f4ea58960f80260178105",
@@ -7989,7 +7989,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "ed25efdabe49476681aa8ec54538fbd9",
@@ -7997,7 +7997,7 @@
       "LEX_rank": 2,
       "EMB_rank": 2,
       "HYBRID_rank": 2,
-      "EMB+RERANK_rank": 5
+      "EMB+RERANK_rank": 2
     },
     {
       "key": "16ba298523234a0f8d8ca03bd3a7d1de",
@@ -8005,7 +8005,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 11
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "91d8e854c4254e2c8ad5bc4090bc4c37",
@@ -8013,7 +8013,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "93c8fb1f142b4d7c816828e05ca12fe7",
@@ -8029,7 +8029,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "b0ccadaad22f4b47bba3209a9a582f2f",
@@ -8037,7 +8037,7 @@
       "LEX_rank": 1,
       "EMB_rank": 2,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "e648a94a183f4827be0e3ce42e573b1c",
@@ -8061,7 +8061,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "5c00d0742d464c019904166ff185a9a9",
@@ -8077,7 +8077,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 7
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "95ad32467c8b45e3aecaf67b25d30a6a",
@@ -8085,7 +8085,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "461aaccc316c445ebcad2e3f221e5963",
@@ -8093,7 +8093,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 8
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1dde1dce43a142c1b147ada6710a809b",
@@ -8109,7 +8109,7 @@
       "LEX_rank": 4,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "f79c621376624ceab464170381af1115",
@@ -8117,7 +8117,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 10
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "6173791d381b4f3a98f81a56bb575786",
@@ -8125,7 +8125,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 3
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "da2cafbd33f64e78b9d14c91b8564574",
@@ -8133,7 +8133,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 2
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "cfe4d80fc8cb49dfa2366e6875383465",
@@ -8149,7 +8149,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 15
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "9d0751e02fae421d8d5c0f30af87975c",
@@ -8181,7 +8181,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 14
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "634d0168bc2b4d34b141c60904c56f0c",
@@ -8189,7 +8189,7 @@
       "LEX_rank": 1,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 12
+      "EMB+RERANK_rank": 1
     },
     {
       "key": "1b161763aaaf4385adab6a12900795f5",
@@ -8197,8 +8197,7 @@
       "LEX_rank": 2,
       "EMB_rank": 1,
       "HYBRID_rank": 1,
-      "EMB+RERANK_rank": 4
+      "EMB+RERANK_rank": 1
     }
-  ],
-  "rerank_arm_status": "INVALID: CE pairs were (passage, query); correct order is (query, passage) per onnx_reranker.predict. EMB/LEX/HYBRID arms unaffected. EMB+RERANK metrics in this file must not be cited; rerun pending (script fixed)."
+  ]
 }
