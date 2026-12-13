@@ -108,6 +108,16 @@ P0 ──► E0 ──► E1 ──► E2 ──► E6/E7 ──► P3
 - **Next (needs approval/compute decision):** formal E1 (seeded n=1,000
   open-corpus), E2/E3/E6/E7 (16 GB+ or verified cloud generator), E5
   annotator recruitment. E4-full (live conflict behaviour) after E1.
+- **2026-12-13 (approved restart):** CE pair-order bug fallout clearing —
+  RGB refine+fact rerun corrected (rerank HELPS pools: refine ΔMRR +0.096
+  SIG, fact +0.062 p=0.038; paper §RGB + EVAL report corrected, `4c73d6c`);
+  E1 rerank rerun + RAGTruth/RAGBench detector reruns chained (thread-capped
+  CPU ONNX; CoreML EP measured pathological: 295/606 nodes, dynamic-shape
+  recompiles — Metal stays MLX-only). E2/E3 runbook written from official
+  protocols (`E2-E3-RUNBOOK.md`): official ALCE AutoAIS needs T5-XXL bf16
+  (~22 GB+) → cloud GPU or labelled surrogate; E3 = char-level span P/R/F1.
+  Queued after chain: EVAL §2/§4 + paper detector-table update, `_common`
+  embedding cache, E4-full live, E6 recovery sweep.
 
 ## Approval gate
 
