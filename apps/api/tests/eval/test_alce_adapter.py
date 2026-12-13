@@ -5,7 +5,7 @@ from pathlib import Path
 
 _SPEC = importlib.util.spec_from_file_location(
     "alce_adapter",
-    Path(__file__).resolve().parents[3] / "experiments" / "scripts" / "alce_adapter.py",
+    Path(__file__).resolve().parents[4] / "experiments" / "scripts" / "alce_adapter.py",
 )
 adapter = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(adapter)
