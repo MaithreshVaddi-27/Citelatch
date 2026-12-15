@@ -43,7 +43,7 @@ dependencies = [
     "defusedxml>=0.7.1",          # Defused XML parsing against XXE attacks
 
     # ── Security ─────────────────────────────────────────────────────────────
-    "python-jose[cryptography]>=3.3.0",  # JWT
+    "PyJWT>=2.15.1",                     # JWT
     "bcrypt>=4.1.0",                     # Password hashing (security.py uses bcrypt directly)
     "email-validator>=2.0.0",            # Email format validation for Pydantic EmailStr
     "python-dotenv>=1.0.0",              # .env file loading
@@ -96,7 +96,6 @@ dev = [
     "ruff>=0.4.0",                # Linter + formatter
     "mypy>=1.10.0",
     "types-pyyaml",
-    "types-python-jose",
 ]
 eval-ragas = [
     "ragas>=0.4.3",

@@ -65,14 +65,13 @@ _CACHE = RESULTS / "_cache"
 
 @cache
 def _embedding_identity():
-    import onnxruntime as ort
     from app.core.system.hardware import get_ingest_embed_batch_size
-    from app.rag.embedding.engine import _get_tokenizer_revision
+    from app.rag.embedding.engine import _get_ort, _get_tokenizer_revision
 
     weights, _ = _onnx_paths()
     engine = emb_engine()
     return [
-        ort.__version__,
+        _get_ort().__version__,
         engine.session.get_providers(),
         engine.session.get_session_options().intra_op_num_threads,
         engine.embed_micro_batch_override or get_ingest_embed_batch_size(),
