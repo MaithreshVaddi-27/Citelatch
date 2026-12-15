@@ -1,14 +1,7 @@
 """
 TRUSTRAG — Shared Concurrency Control.
 
-Provides a single, hardware-aware semaphore for local LLM inference and analysis pipelines.
-Both the local LLM client layer (local_llm.py) and the analysis pipeline (analysis_service.py)
-use this shared semaphore to prevent overloading the single inference server.
-
-The semaphore capacity is derived from system memory:
-- <=8GB  total: 2 concurrent
-- <=16GB total: 4 concurrent
-- >16GB  total: 8 concurrent
+Local inference clients share the 1/2/4 slot budget used by the llama.cpp launcher.
 
 Can be overridden via LOCAL_LLM_MAX_CONCURRENCY environment variable.
 """
@@ -20,7 +13,7 @@ import os
 import threading
 import weakref
 
-from app.core.system.hardware import get_system_memory_info
+from app.core.system.hardware import get_system_memory_info, local_model_slots
 from app.observability.logging import get_logger
 
 logger = get_logger(__name__)
@@ -53,15 +46,10 @@ def _compute_concurrency() -> int:
 
     # Hardware-aware default
     try:
-        total_gb = get_system_memory_info().get("total_gb", 8)
-        if total_gb <= 8.5:
-            return 2
-        elif total_gb <= 16.5:
-            return 4
-        return 8
+        return local_model_slots(get_system_memory_info().get("total_gb", 8))
     except Exception:
         logger.debug("Failed to get global semaphore, using safe fallback")
-        return 3  # Safe fallback
+        return 1
 
 
 def get_global_semaphore() -> asyncio.Semaphore:

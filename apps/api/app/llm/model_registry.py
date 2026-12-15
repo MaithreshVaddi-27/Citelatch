@@ -278,8 +278,6 @@ def get_verification_model(provider: str | None = None, model: str | None = None
         active_model = model or settings.ollama_model or cfg.verification_model_for("ollama")
     elif active_provider in ("llama_cpp", "llamacpp"):
         active_model = model or settings.llamacpp_model or cfg.verification_model_for("llama_cpp")
-    elif active_provider == "mlx":
-        active_model = model or settings.mlx_model or cfg.verification_model_for("mlx")
     else:
         active_model = model or cfg.verification_model_for(active_provider)
 

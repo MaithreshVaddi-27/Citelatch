@@ -225,6 +225,7 @@ def record_call(
     if remaining is not None and remaining <= 0:
         logger.warning(
             "LLM call budget exhausted for this analysis",
+            exhausted_limits=["llm calls"],
             calls=ledger.calls,
             cap=max_calls_per_analysis(),
         )

@@ -466,12 +466,17 @@ jobs:
         # compose declares `env_file: .env`; the checkout never contains it
         # (secrets are local only), so CI must provide a throwaway one.
         run: |
-          cat > .env <<'EOF'
-          JWT_SECRET=test-secret-minimum-32-chars-long-padding
+          umask 077
+          jwt_secret=$(openssl rand -hex 32)
+          qdrant_key=$(openssl rand -hex 32)
+          echo "::add-mask::$jwt_secret"
+          echo "::add-mask::$qdrant_key"
+          cat > .env <<EOF
+          JWT_SECRET=$jwt_secret
           MONGODB_URI=mongodb://host.docker.internal:27017
           MONGODB_DATABASE=trustrag_compose_smoke
           QDRANT_URL=http://qdrant:6333
-          QDRANT_API_KEY=trustrag-dev-key-change-me
+          QDRANT_API_KEY=$qdrant_key
           APP_ENV=development
           EOF
 

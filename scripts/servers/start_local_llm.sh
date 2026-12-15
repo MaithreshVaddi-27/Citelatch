@@ -60,9 +60,8 @@ done
 if [ -z "$MAX_MODELS" ]; then
   # Same stdout-log caveat as LAUNCH_FLAGS above: keep the value line only.
   MAX_MODELS=$(cd "$API_DIR" && "$PY" -c "
-from app.core.system.hardware import get_system_memory_info
-total = get_system_memory_info()['total_gb']
-print(1 if total <= 8.5 else (2 if total <= 16.5 else 4))
+from app.core.system.hardware import get_system_memory_info, local_model_slots
+print(local_model_slots(get_system_memory_info()['total_gb']))
 " | tail -n 1)
 fi
 

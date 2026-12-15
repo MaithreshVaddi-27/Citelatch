@@ -168,6 +168,12 @@ _PREDICATE_VERBS = frozenset(
         "would",
         "shall",
         # generic relational
+        "has",
+        "have",
+        "had",
+        "uses",
+        "use",
+        "used",
         "allows",
         "requires",
         "provides",

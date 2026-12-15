@@ -226,7 +226,11 @@ async def test_temporal_filter_disabled_keeps_out_of_window(monkeypatch):
     """E0 arm: TEMPORAL_FILTER_ENABLED=0 keeps expired chunks (enrichment stays)."""
     monkeypatch.setenv("TEMPORAL_FILTER_ENABLED", "0")
     doc_id = "64ee39d09c6292376e191981"
-    results = [{"document_id": doc_id, "text": "expired chunk"}]
+    results = [
+        {"document_id": doc_id, "text": "expired chunk"},
+        {"document_id": "64ee39d09c6292376e191999", "text": "orphan chunk"},
+        {"document_id": None, "text": "missing parent ID"},
+    ]
     mock_docs = [
         {
             "_id": ObjectId(doc_id),

@@ -1009,15 +1009,28 @@ async def test_create_analysis_queues_task_even_if_started_trace_fails(mock_kb_d
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("override", [None, "same", "missing"])
 async def test_create_analysis_decouples_tiny_generator_and_records_runtime_verifier(
-    mock_kb_doc, monkeypatch
+    mock_kb_doc, monkeypatch, override
 ):
     """Tiny <=2.6B local generator decouples verification onto stronger local verifier."""
     from fastapi import BackgroundTasks
 
     from app.api.v1.schemas.analysis import AnalysisCreate
     from app.api.v1.schemas.kb import KBResponse
+    from app.security.exceptions import InputValidationError
     from app.services import analysis_service as svc
+
+    generator = "mlx-community/Llama-3.2-1B-Instruct-4bit"
+    verifier = {
+        None: "mlx-community/Llama-3.2-3B-Instruct-4bit",
+        "same": generator,
+        "missing": "absent",
+    }[override]
+    if override:
+        monkeypatch.setenv("MLX_VERIFICATION_MODEL", verifier)
+    else:
+        monkeypatch.delenv("MLX_VERIFICATION_MODEL", raising=False)
 
     kb_id = str(mock_kb_doc["_id"])
     user_id = str(mock_kb_doc["user_id"])
@@ -1056,7 +1069,8 @@ async def test_create_analysis_decouples_tiny_generator_and_records_runtime_veri
             llm_model="mlx-community/Llama-3.2-3B-Instruct-4bit",
             llm_model_for=lambda _p: "mlx-community/Llama-3.2-3B-Instruct-4bit",
             verification_provider="mlx",
-            verification_model_for=lambda _p: "mlx-community/Llama-3.2-3B-Instruct-4bit",
+            verification_model_for=lambda _p: verifier,
+            verification_enabled=True,
             deep_reasoning_mode=False,
             deep_reasoning_model="qwen3:1.7b",
             embedding_model="BAAI/bge-small-en-v1.5",
@@ -1079,16 +1093,20 @@ async def test_create_analysis_decouples_tiny_generator_and_records_runtime_veri
     )
 
     bg = BackgroundTasks()
-    await svc.create_analysis(
-        AnalysisCreate(
-            knowledge_base_id=kb_id,
-            query="What is the retention window?",
-            llm_provider="mlx",
-            llm_model="mlx-community/Llama-3.2-1B-Instruct-4bit",
-        ),
-        user_id,
-        bg,
+    request = AnalysisCreate(
+        knowledge_base_id=kb_id,
+        query="What is the retention window?",
+        llm_provider="mlx",
+        llm_model=generator,
     )
+    if override:
+        with pytest.raises(
+            InputValidationError, match="differ" if override == "same" else "discovered"
+        ):
+            await svc.create_analysis(request, user_id, bg)
+        assert not saved_docs and not bg.tasks
+        return
+    await svc.create_analysis(request, user_id, bg)
 
     snap = saved_docs[0]["config_snapshot"]
     assert snap["llm_model"] == "mlx-community/Llama-3.2-1B-Instruct-4bit"

@@ -47,6 +47,7 @@ from app.llm.model_registry import (
     get_embedding_model,
     onnx_model_status,
 )
+from app.llm.onnx_runtime import resolve_intra_op_threads
 from app.observability.logging import configure_logging, get_logger
 from app.observability.tracing import init_tracing, tracing_middleware
 from app.persistence.mongodb import connect_db, create_indexes, disconnect_db
@@ -151,11 +152,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # - OMP_NUM_THREADS caps ONNX intra-op pools (embeddings + reranker each
     #   cap at 4 internally; this bounds any other native lib sharing the pool).
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    try:
-        _cpu = os.cpu_count() or 4
-        os.environ.setdefault("OMP_NUM_THREADS", str(max(1, min(4, _cpu))))
-    except Exception:
-        os.environ.setdefault("OMP_NUM_THREADS", "4")
+    os.environ.setdefault("OMP_NUM_THREADS", str(resolve_intra_op_threads(0)))
     try:
         _model_cached = _embedding_stack_is_cached(get_model_config())
     except Exception:

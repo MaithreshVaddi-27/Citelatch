@@ -232,6 +232,21 @@ class TestModelConfig:
         assert cfg.llm_model_for("mlx") == "mlx-community/LFM2.5-1.2B-Instruct-4bit"
         assert cfg.verification_model_for("mlx") == "mlx-community/LFM2.5-1.2B-Instruct-4bit"
 
+    def test_mlx_verifier_is_separate_from_generator_and_cloud(self, monkeypatch) -> None:
+        from app.llm import model_registry
+
+        monkeypatch.setenv("MLX_MODEL", "generator")
+        monkeypatch.setenv("VERIFICATION_MODEL", "cloud")
+        monkeypatch.setenv("MLX_VERIFICATION_MODEL", " verifier ")
+        cfg = self._make_config()
+        assert cfg.llm_model_for("mlx") == "generator"
+        assert cfg.verification_model_for("mlx") == "verifier"
+        monkeypatch.setattr(model_registry, "_create_llm", lambda **kwargs: kwargs["model"])
+        assert model_registry.get_verification_model("mlx") == "verifier"
+        assert model_registry.get_verification_model("mlx", "other") == "other"
+        monkeypatch.setenv("MLX_VERIFICATION_MODEL", " ")
+        assert cfg.verification_model_for("mlx") == "generator"
+
     def test_mlx_base_url_default_and_env(self, monkeypatch) -> None:
         """MLX uses dedicated port 8080; env overrides it."""
         from app.config.settings import get_settings

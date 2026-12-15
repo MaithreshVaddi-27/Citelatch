@@ -12,7 +12,7 @@ run_experiment = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run_experiment)
 
 
-def test_b1_b2_b3_tfull_are_single_factor_steps():
+def test_baseline_switches():
     b1, b2, b3, tf = (run_experiment.preset_env(a) for a in ("B1", "B2", "B3", "T-Full"))
     # B1->B2: only reranker flips on.
     assert {k for k in b1.keys() | b2.keys() if b1.get(k) != b2.get(k)} == {"RERANKER_ENABLED"}
@@ -31,6 +31,7 @@ def test_b1_b2_b3_tfull_are_single_factor_steps():
 def test_ablations_differ_from_tfull_by_one_factor():
     tf = run_experiment.preset_env("T-Full")
     for arm, key in (
+        ("T-no-reranker", "RERANKER_ENABLED"),
         ("T-no-temporal", "TEMPORAL_FILTER_ENABLED"),
         ("T-no-claim-retrieval", "MAX_CLAIM_RETRIEVALS"),
         ("T-no-recovery", "RECOVERY_MAX_ATTEMPTS"),
@@ -40,8 +41,18 @@ def test_ablations_differ_from_tfull_by_one_factor():
         diffs = {k for k in tf.keys() | env.keys() if tf.get(k) != env.get(k)}
         # MAX_CLAIM_RETRIEVALS absent in T-Full preset means yaml default (>0);
         # ablation sets it to 0 — still a single-factor change.
-        assert diffs == {key} or diffs == {key, "MAX_CLAIM_RETRIEVALS"}, (arm, diffs)
+        assert diffs == {key}, (arm, diffs)
         assert env[key] in ("0", "1")  # recovery dose-response: 0 / 1 / 2 (T-Full)
+
+
+def test_recovery_arms_hold_verification_mode_and_reject_stale_overrides():
+    full = run_experiment.preset_env("T-Full")
+    for cap, arm in enumerate(("T-no-recovery", "T-recovery-1", "T-Full")):
+        env = run_experiment.preset_env(arm)
+        assert env == {**full, "RECOVERY_MAX_ATTEMPTS": str(cap)}
+        assert run_experiment.check_server_env(arm, env) == []
+        env["MAX_CLAIM_RETRIEVALS"] = "0"
+        assert run_experiment.check_server_env(arm, env)
 
 
 def test_unknown_arm_rejected():

@@ -13,6 +13,7 @@ batch, reranker seq-len):
 from __future__ import annotations
 
 import os
+from unittest.mock import Mock
 
 import pytest
 
@@ -44,7 +45,7 @@ def test_onnx_yaml_defaults(_clean_onnx_env):
     from app.config import get_model_config
 
     cfg = get_model_config()
-    assert cfg.onnx_providers == ["CPUExecutionProvider"]
+    assert cfg.onnx_providers == ["auto"]
     assert cfg.onnx_intra_op_threads == 0  # auto
     assert cfg.onnx_inter_op_threads == 1
     assert cfg.onnx_graph_optimization == "all"
@@ -64,17 +65,77 @@ def test_onnx_env_overrides_win(_clean_onnx_env, monkeypatch):
     assert cfg.onnx_intra_op_threads == 2
     assert cfg.onnx_cpu_mem_arena is False
     assert cfg.onnx_providers == ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    snapshot = cfg.as_snapshot()
+    assert snapshot["onnx_requested_providers"] == cfg.onnx_providers
+    assert snapshot["onnx_intra_op_threads"] == 2
+    assert snapshot["onnx_embed_micro_batch"] == 16
     assert cfg.onnx_embed_micro_batch == 16
+
+
+@pytest.mark.parametrize(
+    "backend",
+    [
+        "CUDAExecutionProvider",
+        "ROCMExecutionProvider",
+        "MIGraphXExecutionProvider",
+        "DmlExecutionProvider",
+        "CoreMLExecutionProvider",
+        "AzureExecutionProvider",
+    ],
+)
+def test_auto_selects_one_supported_gpu(backend):
+    from app.llm.onnx_runtime import create_session
+
+    cpu = "CPUExecutionProvider"
+    runtime = Mock()
+    runtime.get_available_providers.return_value = [cpu, backend]
+    expected = [cpu] if backend.startswith(("Azure", "CoreML")) else [backend, cpu]
+    runtime.InferenceSession.return_value.get_providers.return_value = expected
+    opts = Mock(enable_mem_pattern=True)
+    create_session(runtime, "model", opts, ["auto"])
+    runtime.InferenceSession.assert_called_once_with("model", sess_options=opts, providers=expected)
+    assert opts.enable_mem_pattern == (backend != "DmlExecutionProvider")
+
+
+def test_gpu_init_fallback_and_explicit_cpu():
+    from app.llm.onnx_runtime import create_session
+
+    gpu, cpu = "CUDAExecutionProvider", "CPUExecutionProvider"
+    runtime, session, opts = Mock(), Mock(), Mock()
+    runtime.get_available_providers.return_value = [gpu, cpu]
+    session.get_providers.return_value = [cpu]
+    runtime.InferenceSession.side_effect = [RuntimeError("driver"), session, session]
+    assert create_session(runtime, "model", opts, ["auto"]) is session
+    create_session(runtime, "model", opts, [cpu])
+    assert [c.kwargs["providers"] for c in runtime.InferenceSession.call_args_list] == [
+        [gpu, cpu],
+        [cpu],
+        [cpu],
+    ]
+    runtime.InferenceSession.side_effect = RuntimeError("bad model")
+    with pytest.raises(RuntimeError, match="bad model"):
+        create_session(runtime, "model", opts, [gpu])
+
+
+@pytest.mark.parametrize(
+    ("cpus", "ram", "threads"), [(1, 4, 1), (8, 8, 2), (4, 16, 2), (16, 32, 4)]
+)
+def test_auto_thread_budget(_clean_onnx_env, monkeypatch, cpus, ram, threads):
+    from app.llm import onnx_runtime
+
+    monkeypatch.setattr(os, "sched_getaffinity", lambda _: set(range(cpus)), raising=False)
+    monkeypatch.setattr(onnx_runtime, "get_system_memory_info", lambda: {"total_gb": ram})
+    assert onnx_runtime.resolve_intra_op_threads(0) == threads
 
 
 def test_factory_caps_threads_and_fuses_graph(_clean_onnx_env):
     from app.llm.onnx_runtime import build_session_options, resolve_intra_op_threads
 
-    assert resolve_intra_op_threads(0) == max(1, min(4, os.cpu_count() or 4))
     assert resolve_intra_op_threads(8) == 8  # explicit wins
     opts = build_session_options()
     assert opts.intra_op_num_threads == resolve_intra_op_threads(0)
     assert opts.inter_op_num_threads == 1
+    assert opts.get_session_config_entry("session.intra_op.allow_spinning") == "0"
 
     import onnxruntime as ort
 

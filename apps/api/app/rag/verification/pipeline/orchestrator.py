@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from bson import ObjectId
+from pydantic import ValidationError
 
 from app.config import get_model_config
 from app.llm.llm_ledger import nli_fallback_exhausted, record_nli_fallback_call
@@ -371,6 +372,9 @@ async def execute_claim_verification(
                 batch_verify_claims_nli(claims_texts, chunks, **batch_kwargs),
                 what="batch_verify_claims_nli",
             )
+        except ValidationError:
+            # Repeating the same zero-temperature malformed batch wastes the fallback budget.
+            logger.warning("Invalid batch verdict schema, falling back to individual checks")
         except Exception:
             logger.warning("Batch verification failed, retrying once before individual fallback")
             try:
@@ -381,6 +385,21 @@ async def execute_claim_verification(
             except Exception:
                 logger.warning("Batch verification retry failed, falling back to individual checks")
         nli_ms += int((time.monotonic() - batch_started) * 1000)
+        # A partial batch can cite a claim number instead of a displayed segment.
+        # Leave only those rows for the existing budgeted individual fallback.
+        if len(claims_texts) > 1:
+            for position, row in list(results_map.items()):
+                if not isinstance(row, dict) or row.get("verdict") not in (
+                    "SUPPORTED",
+                    "CONTRADICTED",
+                ):
+                    continue
+                if not any(
+                    isinstance(n, int) and 1 <= n <= len(context_chunk_indices)
+                    for n in row.get("supporting_segments") or []
+                ):
+                    logger.warning("Batch verdict lacks a displayed citation", claim_id=position)
+                    del results_map[position]
 
     # 2b. Targeted retrieval for NEUTRAL claims
     claim_evidence_ids: dict[int, list[ObjectId]] = {}

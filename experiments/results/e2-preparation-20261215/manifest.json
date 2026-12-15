@@ -1,0 +1,17 @@
+{
+  "sample_sha256": "b6907cb4943fd44371925aaf6b9210e314b1769b68287013df6ef2257d4a72d5",
+  "ASQA": {
+    "source_sha256": "d72737ce7d46629d3504fc508f29ec0c270e0ddd5cff3fad69625d2c0e4be35b",
+    "questions": 400,
+    "reference_units": 1357,
+    "inputs_sha256": "ab2dd9a44fd4c4f86971ab811c471698e54723b4e8c662a11b3f2eaa2d903757",
+    "references_sha256": "cd0b13fe5aac6a3ce777e521206bcde3f46e6e1d5fee59ced07a12d330264d25"
+  },
+  "ELI5": {
+    "source_sha256": "ae5f0d4333668b19390eb0c878def2a673971aa9190d5c02a30a87a6a867ca1e",
+    "questions": 400,
+    "reference_units": 1200,
+    "inputs_sha256": "67b0f74995dfd7f7230164eb1e3c899b51abe749d6c2512c80027dae124fdb1e",
+    "references_sha256": "72675e5116d9a6fa277c0cb727a798c3d8b4fb95684669a891f481373d64b54a"
+  }
+}

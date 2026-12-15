@@ -16,7 +16,7 @@ import structlog
 
 from app.config import get_model_config
 from app.config.settings import get_settings
-from app.llm.onnx_runtime import build_session_options
+from app.llm.onnx_runtime import build_session_options, create_session
 
 # structlog for consistency with the rest of app/core (JSON logs in prod).
 logger = structlog.get_logger(__name__)
@@ -85,18 +85,13 @@ class ONNXCrossEncoder:
         # defaults as the previous inline block.
         sess_options = build_session_options()
 
-        # Providers from central config (default CPU-only for flat RAM).
+        # Fall back to CPU if the local config is unreadable.
         try:
             providers = get_model_config().onnx_providers
         except Exception:
             providers = ["CPUExecutionProvider"]
 
-        logger.info("Loading ONNX reranker model", path=self.model_path, providers=providers)
-        self._session = ort.InferenceSession(
-            self.model_path,
-            sess_options=sess_options,
-            providers=providers,
-        )
+        self._session = create_session(ort, self.model_path, sess_options, providers)
 
         # Load tokenizer — prefer local cache when offline (HF_HUB_OFFLINE=1
         # set in app/main.py); otherwise allow download on first cold start.

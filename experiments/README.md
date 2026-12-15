@@ -1,15 +1,23 @@
-# TrustRAG Research Experiments (offline, no generation)
+# TrustRAG Research Experiments (initial offline run and follow-up evidence)
 
 Location history: datasets were first staged under `docs/research/experiments/data/` (2026-12-09),
 then moved here to repo-root `experiments/` and the old docs directory deleted, per owner decision.
 No application code was changed for these experiments. Raw downloads are git-untracked (see `.gitignore` here);
 scripts, results JSON, and this README are the durable record.
 
+## Local scoped run safeguards in v1.32
+
+Export `MLX_MODEL` for generation and a distinct cached `MLX_VERIFICATION_MODEL` for verification in both the runner and API environments. The scoped runner checks the local weight hashes, records the expected verifier revision and rejects a mismatched API snapshot. A snapshot alone cannot prove which weights served a request. Inspect the inference server’s load events as well.
+
+E2, E3 and paired E4 require one fully indexed document per question with a matching SHA-256. Each E4 arm uses the same knowledge bases. Pass `--arm B2` or `--arm T-Full` to `e4_wikicontradict_live.py` with the corresponding server preset and separate output paths. Omitting the flag retains the historical unpaired mode. The E4 sequencer now runs both arms. New lexical checks strip citation markers. Report mentions only on completed answers and include abstentions in delivery counts.
+
+The [D-028 input freeze](../docs/agent-handoff/p04-e2-input-freeze.md) supersedes D-024 for ASQA. Development draws up to 120 retain the original behavior. Larger ASQA draws exclude all 135 questions from two pilots. The 400-question draw must match the [approved indices](results/e2-preparation-20261215/approved-indices.json). ELI5 is unchanged. Use `e2_scoped_preparation.py` for offline preparation of both datasets. The scoped live runner handles ASQA only. Formal collection remains deferred.
+
 ## Layout
 
 ```text
 experiments/
-  data/        raw downloads (gitignored): ragtruth/ rgb/ halueval/ ragbench/ timeqa/ alce/ freshqa/ auxiliary/
+  data/        raw downloads (gitignored): ragtruth/ rgb/ halueval/ ragbench/ timeqa/ alce/ freshqa/ auxiliary/ wikicontradict/
   scripts/     download_datasets.py (sampled rows); one script per dataset:
                rgb_retrieval.py · halueval_discrimination.py · ragtruth_detection.py ·
                ragbench_support.py · dataset_analysis.py · _common.py (shared ONNX/stats helpers)
@@ -22,7 +30,7 @@ scoring math as the original monolith `run_experiments.py`, split 2026-12-09; RA
 sentence scoring is batched in bulk ONNX calls — identical per-text math, far fewer calls).
 Models reused as-is from TrustRAG's own engines: `BAAI/bge-small-en-v1.5` ONNX (384-d) and
 `cross-encoder/ms-marco-MiniLM-L-6-v2` int8 ONNX. No generator LLM, no NLI weights, no live stack were available
-(all localhost provider ports refused connections), so **no generation, Self-RAG, CRAG, or T-Full results exist**.
+(all localhost provider ports refused connections), so the initial offline run excluded generation, Self-RAG, CRAG and T-Full.
 Detector/retrieval "baselines" below are relevance proxies — not entailment verifiers. See `../docs/research/publication/research-publication-checklist.md` Gate 3.
 
 ## Dataset provenance, licensing, ground truth (web-verified 2026-12-09)
@@ -37,7 +45,7 @@ Detector/retrieval "baselines" below are relevance proxies — not entailment ve
 | TimeQA | HF `hugosousa/TimeQA` (mirror; original repo not located via GitHub search) via datasets-server | Test sample 500 rows (offsets 0–500); **all 500 are `level=hard`** (ordering artifact) | Server license field empty — **unverified mirror provenance** | `targets` answer list per question+context; reader task needs a generator → **analyzed only** |
 | FreshQA | `freshllms/freshqa` README-linked Google Sheet, CSV export (sheet 1) | 600 rows (never-changing 225 · slow 220 · fast 155); `false_premise` column present | Apache-2.0 (repo LICENSE) | Time-sensitive answers with review dates; needs live generation → **analyzed only** |
 | NQ-open / HotpotQA / FEVER (auxiliary) | HF datasets-server samples (100 rows each): `google-research-datasets/nq_open`, `lucadiliello/hotpotqa`, `copenlu/fever_gold_evidence` (mirror) | 100 rows each in `data/auxiliary/` | Server license fields empty; mirrors (original licences: NQ Apache-2.0, HotpotQA CC BY-SA 4.0, FEVER CC BY-SA 3.0 per prior survey) | Auxiliary/calibration only, per checklist — schemas recorded, no experiment run |
-| WikiContradict | **Not obtained.** GitHub repository search: 0 results; HF hub search `WikiContradict`: 0 datasets (contradiction hits were unrelated datasets) | — | — | **BLOCKER:** no public downloadable source located this session. Paper: Hou et al.? (253 instances) — do not fabricate a URL |
+| WikiContradict | [IBM Research](https://huggingface.co/datasets/ibm-research/Wikipedia_contradict_benchmark) (source correction 2026-12-13) | 253 RAG-QA questions in the [dataset freeze](results/dataset-freeze-manifest.json) | MIT | Paired conflicting passages and answers. [E4-lite retrieval](results/wikicontradict/wikicontradict-retrieval.json) and [30-question live pilot](results/e4/wikicontradict-live-records.jsonl) are separate evaluations. |
 | CRUD-RAG | GitHub `IAAR-Shanghai/CRUD_RAG` README (Apache-2.0 badge) | Not downloaded | Apache-2.0 badge (dataset terms for scraped news unverified) | Chinese-language news benchmark → **excluded from English primary by design** (checklist Gate 2) |
 
 Full per-file schemas/counts: `results/dataset-analysis.json`.
@@ -66,10 +74,10 @@ Full per-file schemas/counts: `results/dataset-analysis.json`.
   temporal filter probe keeps v1-only for 2024 / v2-only for now; RAGTruth conflict-stratified detector recall is in `results/ragtruth/ragtruth-detection.json`.
 - **H3 (selective-risk/latency trade-off): NOT TESTED.** Verification sub-stage timings exist in-app; no latency benchmark was run (I-08 partial).
 
-## Blockers
+## Blockers during the initial offline run (2026-12-09)
 
 1. No LLM inference server or NLI model weights available → Gates 3 (B3–B5, T-Full generation), ALCE citation scoring,
    TimeQA/FreshQA answering, TRACe judging all blocked. Detector-proxy results must not be read as pipeline results.
-2. WikiContradict: no source located (above). TimeQA/FEVER used unaudited HF mirrors — provenance unverified.
+2. TimeQA/FEVER used unaudited HF mirrors — provenance unverified.
 3. RAGBench/RGB/TimeQA licence fields empty/"Other" via APIs — verify licence text before any redistribution.
 4. No blind human annotation (Gate 4) — annotators not engaged; κ not measurable.

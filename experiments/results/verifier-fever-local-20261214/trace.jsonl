@@ -1,0 +1,201 @@
+{"kind": "loaded", "time": 1797270056.018122, "model": "mlx-community/SmolLM3-3B-4bit", "revision": "d3a7e0594d6642dbcfb7d149bed8b0bdf49f95ce", "architecture": "mlx_lm.models.smollm3"}
+{"kind": "request", "time": 1797270057.515403, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "eaa8247aeca0b31fb0487adbefaa9e6eaaeb1a44caa3dc19f165e9345bc50251"}
+{"kind": "served", "time": 1797270066.984729, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270067.034513, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "bb73267691e706831256b698b6c67c17642f4cf569c22025de9cec5e751c84d0"}
+{"kind": "served", "time": 1797270075.687032, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270075.718741, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "9678b6c72cae2db7fab294ad4b7642a10687c63c0cb85ed0e42c79c7f5b8ca3c"}
+{"kind": "served", "time": 1797270081.557179, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270081.572272, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "62089f95f0b007c619fdfde947fbb358d247006decb891958b81696701854871"}
+{"kind": "served", "time": 1797270089.911432, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270089.9261692, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "beef46138b07dba1514881cedce253407a86e7e0caff6c614b8e0cb2b8fd5085"}
+{"kind": "served", "time": 1797270096.6342552, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270096.6482382, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "2c2a1d0c13e245059e0f2004e3c193191a3fbee1e7986bf230129f1149a8cae6"}
+{"kind": "served", "time": 1797270104.1935391, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270104.2002602, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "8d9f17f996f45fbaa459aadaac283a6f9e8421a3c2718cd385e8a05be62d3644"}
+{"kind": "served", "time": 1797270112.5410612, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270112.5517418, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "8945abb7882e23b0c45466154e51a7141f3bd6ba68f162ed143a3b29f31c1e15"}
+{"kind": "served", "time": 1797270125.213516, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270125.2259588, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "e5376b1d10576c9d8f09a3d3e7a1758d08b2edfb1c591139024f3e8ac277475a"}
+{"kind": "served", "time": 1797270133.458705, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270133.470303, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "d0cf1c3d012aa3e1f1068e5c3aea24cfc7dc20d7139ffd392d34917165b2e05d"}
+{"kind": "served", "time": 1797270143.558979, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270143.571317, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "0440a75879bd5fd07e117b161068d1629d9b040223cc7f66df43c9a0ad7fdb98"}
+{"kind": "served", "time": 1797270154.3485, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270154.363895, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "50be35bb38718bcabfa6a0b87d84bc023dda1a15dc2c749a5dded67d9c2046fd"}
+{"kind": "served", "time": 1797270167.682036, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270167.701751, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "aa40a5650057438b7f816686832e9f4ad83ca752255aa7da4507800760f63f95"}
+{"kind": "served", "time": 1797270175.315593, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270175.36358, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "e5711600df92ead7ebb41d9a5af35b5cd489257fa4514307c33930569953af60"}
+{"kind": "served", "time": 1797270185.249985, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270185.263346, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "115321be6cf011c1e5fd6204d02a2648a60486b6a350741960b4f9653525af3f"}
+{"kind": "served", "time": 1797270196.875486, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270196.923844, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "16aada5fca5ea8eea0ccaaf283fee3fb65e04f9c61f675b9bdb27ab12459de2e"}
+{"kind": "served", "time": 1797270202.960621, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270202.97218, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "cb82bddfb0af8f5bf9fd6969ab85aed268eb1b72f4b749853d7d2d9eda1891fe"}
+{"kind": "served", "time": 1797270210.588475, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270210.596558, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "1397a16046bf5d40ff12bb795e6bd2162ed9dbee03ce9db30ad661336949f12b"}
+{"kind": "served", "time": 1797270217.297167, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270217.311032, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "24117298a89af14aa7d8070100cbf5fc302baa8c75bc6a6acbae0555d95e14df"}
+{"kind": "served", "time": 1797270227.2017422, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270227.214623, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "0abcccd6906086e356cce959837371f0b8b35bfcbfbac42cec6163bb0265a20f"}
+{"kind": "served", "time": 1797270239.300051, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270239.3049622, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "54de775e2c3e3a5cc1089d7b5b0a409d913284a3aea9d0ff77c0296fa5eee90a"}
+{"kind": "served", "time": 1797270245.114351, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270245.121386, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "449fe41450f468da2d55ae950297aeb371b8e64d8a08f11ae5ffea470f6badd0"}
+{"kind": "served", "time": 1797270254.313217, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270254.320605, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "93e389ba912209437d750b268de8422eb4cc1ec0d9eeb36531faaf4959959435"}
+{"kind": "served", "time": 1797270262.0238101, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270262.028764, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "3e2e2036cec855733c0c855c1f97ff3256f25ab73a96b19b4ca3dd594b3a579a"}
+{"kind": "served", "time": 1797270270.180508, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270270.186359, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "276ccad724b48ae1dbe4c71f12c740f884c4ef86a2c9202810eb3eabcca2285c"}
+{"kind": "served", "time": 1797270278.1498969, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270278.1562471, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "4effdd00debc11b7a9e82b5252e12627dbe6181d9285349998d6ba9b156794b4"}
+{"kind": "served", "time": 1797270288.172877, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270288.190958, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "584d4d33e4d300a70f7e688fcf83b1eaf44b9b0bc6cf7fe31d46c37e73cbe749"}
+{"kind": "served", "time": 1797270298.42942, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270298.4439402, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "3ebe860c00e1fd15e1ad1491482b0d9536d37eff002f33389cd1629f4b326b07"}
+{"kind": "served", "time": 1797270313.728821, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270313.747691, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "0d809dd71958f5d48e7db3e10d012470bd571e57e6562f24c8a0cc5475007966"}
+{"kind": "served", "time": 1797270322.8644311, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270322.869323, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "cba900e05adfeea32d946a60a424d5d3e326c3435ee4849d64eaf6e1b75c97b8"}
+{"kind": "served", "time": 1797270335.1447308, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270335.149162, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "93043fb854a4bc79c97821a01b9562a17363b146ca27893f58cd2413d2d8b6af"}
+{"kind": "served", "time": 1797270347.418654, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270347.4226182, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "2ea99aeb72a05c90ac7bd2670b85a7f84505791cee9ff3006c10cc1e2ad0667b"}
+{"kind": "served", "time": 1797270356.7927418, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270356.800144, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "5416c3645db3df14a8a564114eb8a0f0a12af556e23a568c60e7e8fc8fa84046"}
+{"kind": "served", "time": 1797270367.059947, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270367.112916, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "8394ef416571b5b29c342e8c273b269cf6d0baf44e3ebf9e7ad219c0baeb4f92"}
+{"kind": "served", "time": 1797270389.814375, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270389.865739, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "33fc8c88ceb876ddba2ba2f7ba05223377849b5d32d7c08ccbe021cb5f6fb996"}
+{"kind": "served", "time": 1797270401.1230621, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270401.142884, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "8b9afa1a457b074196a128687d3068b05cceaafd65cccb0ac734f970506c006b"}
+{"kind": "served", "time": 1797270408.369141, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270408.3886678, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "3c29d332b81234c6cbbb1e3549920502012c74c7989d455ed1429d12a2c6e8c8"}
+{"kind": "served", "time": 1797270417.107913, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270417.115468, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "d64a74604aa4712ba025df2f109c4a9c6059f59d520be8e499a3d64982d64cdc"}
+{"kind": "served", "time": 1797270427.5896928, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270427.6090329, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "ef48c4536ec215a7d255178c994bd829322d27a4e89c45bdf042c6bde7ec3ef0"}
+{"kind": "served", "time": 1797270436.215446, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270436.230817, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "848fcc6fa77828b00f033d5e8735f96d75414e860703151c3d5a07878b083793"}
+{"kind": "served", "time": 1797270445.887887, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270445.9054568, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "f350bbf4cf19e098efbf1909376c2573d106894d46bf4a955b8cf542e259637b"}
+{"kind": "served", "time": 1797270454.291137, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270454.298611, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "1578f13e1ec62d087cc41b249344f9455aa7d5a64ea6f30902bef61fa8c063f6"}
+{"kind": "served", "time": 1797270466.785532, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270466.802474, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "ba67a60a49718a6d2a6c27e37595b6ceef9f8b30572377cd00dda28805d5b734"}
+{"kind": "served", "time": 1797270473.653742, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270473.669923, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "bb4929390224034ed0fd84e44c772881c78f1d524ac2e9f561b5db74371ba175"}
+{"kind": "served", "time": 1797270479.8958058, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270479.901713, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "b0f8ea82d22656b7c181e1ad4b230580641cde88e4b38da855a78d697646a46c"}
+{"kind": "served", "time": 1797270491.361938, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270491.406894, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "2f25d68672f8f3f41ee1e43df9a7fc618951b835285bb40146b7b5e1ea564959"}
+{"kind": "served", "time": 1797270503.07641, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270503.090156, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "a02bb6550906277b1eaafd146055c3e7c0367492767630780b62f6e697216db0"}
+{"kind": "served", "time": 1797270513.258402, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270513.3040462, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "f619dea10707c76e5d7e582dadada0588a07589d8914904cd13304dfda6e2057"}
+{"kind": "served", "time": 1797270522.216606, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270522.2238321, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "654326615c2de48f8371c11d3ec3a64ded3e539c47c7b2052df1da70ae1a650e"}
+{"kind": "served", "time": 1797270533.1026912, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270533.128619, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "03dee86908fe2de142a8d8a7e4ef55c9311127c3797205f7b80afdbb5224fb87"}
+{"kind": "served", "time": 1797270546.7861319, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270546.8075762, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "0a1cf33939e9f5e8e77834443927e86b28ed2f5d3759d2dfb9b558e9b198b72c"}
+{"kind": "served", "time": 1797270556.783745, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270556.802155, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "f34ed91a8a4adb372450af0e8194e2028e7dda4dcab3c436221a80ba55dd2ce5"}
+{"kind": "served", "time": 1797270564.479837, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270564.50122, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "60f0019ca451319277fd504e8c041b5b9ac975e22a7df5520d7e90d6d5958a97"}
+{"kind": "served", "time": 1797270572.925335, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270572.933425, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "4b4341df62e97cc2da93f91aa02d48b18da4d90cf87a0c17256a0958777077af"}
+{"kind": "served", "time": 1797270583.189054, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270583.240237, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "1a3abcde76735b1ef6dd0e9c3e045e7c31d808782382a5d27e2d620b743a3bfd"}
+{"kind": "served", "time": 1797270595.737857, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270595.7935429, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "070e7c72bb7e7b0ebd5e4d29cb77a88aabc6b234533652d3176797414e54d40d"}
+{"kind": "served", "time": 1797270607.926025, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270607.941986, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "3a91b3d544087d757ab3a9805ea55c803f8b80664fd8867263fb9c9765145ec4"}
+{"kind": "served", "time": 1797270620.038058, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270620.054513, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "0e49be03bdf05bcd1adfde185fe53cdfecf01aa7269234a96b8daaf8edec23cc"}
+{"kind": "served", "time": 1797270630.288876, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270630.300056, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "4eab4b932151bdca342ba67658d100c98ac4d793dca0ab40ef5f4b2404a6023f"}
+{"kind": "served", "time": 1797270639.0415401, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270639.053081, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "dfa9685ac1b2bf66c9f8c0407c9d1b3cf14477f6a6a292252e4561bb7f930c58"}
+{"kind": "served", "time": 1797270650.419033, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270650.462254, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "3c20fd5d857ba56561c3034b612313476b380c517205c2d84ef047042b00774e"}
+{"kind": "served", "time": 1797270660.1030579, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270660.157737, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "f382536a873a096bbc8c0c4b1290290c5e515e508c9467e591e29b628b63ef05"}
+{"kind": "served", "time": 1797270667.4848561, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270667.500997, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "afab16d09a6573cce5805c10ae29b414e9ad426bd00d208087390d2b2252162f"}
+{"kind": "served", "time": 1797270676.046616, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270676.052795, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "c5c7e25a1c13924a75b980be975afed1ce6ebc854e130b0f72a1614a4934988d"}
+{"kind": "served", "time": 1797270686.6120079, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270686.630463, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "a8c1bf84c60abb573d96025fd0a8e52751ea82e6abb7babaa3aab4d83b9f4ad1"}
+{"kind": "served", "time": 1797270696.52146, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270696.540873, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "a8e27ead6298670adbee1c08f87c9a32ed28aaa96fdf323e8d7d6397cd82f19d"}
+{"kind": "served", "time": 1797270705.58222, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270705.6033611, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "c38f1326fc619a43e2eab0cb889271e70a76aa9f34d0de3470a7318988e48a11"}
+{"kind": "served", "time": 1797270717.913406, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270717.9315531, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "b0854dc8117f99cc95060b8f0c31b16235e9483302a73efb6a7dd074e2f3e641"}
+{"kind": "served", "time": 1797270728.669645, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270728.6767092, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "aa6f18b685a9347cf3fe6cbeabec0818206e707c572147275946a52c0aaa362b"}
+{"kind": "served", "time": 1797270736.836946, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270736.853577, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "588b3832031a003942b2434235c99a72f859e521d8a3ba33cd805ba18a22234c"}
+{"kind": "served", "time": 1797270749.467099, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270749.51013, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "b0083d802f2cd75b0e7bcb9a7cf02d0861254b1a54ae0ebd7451ad4f4949207a"}
+{"kind": "served", "time": 1797270758.4229062, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270758.44157, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "2da84c3152270a9e511343d4910b49a35911c282be55709f86ed7112a27637b4"}
+{"kind": "served", "time": 1797270771.323461, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270771.33367, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "3db6de9d44fa651a32c756c1e2d52ab7347373a337adcb46940ee43fd3a62bc8"}
+{"kind": "served", "time": 1797270781.750731, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270781.767682, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "7b331f277bf6ca25b34d53f242bb4b85ec1e0bff9637a0e94b2b5a0dcf842126"}
+{"kind": "served", "time": 1797270791.9774232, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270791.992797, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "4beb8b6f32055656b2918f874c6a5f26eb0b66e561730eb2d6eef26d63677ba0"}
+{"kind": "served", "time": 1797270798.0524778, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270798.0693061, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "956f5be034cd2213754793e03483559ac6f5b04007f1bd845b06a110099ce39c"}
+{"kind": "served", "time": 1797270806.4196322, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270806.464661, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "9270294084c4bdf40ef6de90c027822518bf202d2d87c55c49bdce2ad9ba5fba"}
+{"kind": "served", "time": 1797270817.085841, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270817.103242, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "c2e9c2fb1130c1dad37727c6f006b48552ac450d3e94da205a68cf55ae5be445"}
+{"kind": "served", "time": 1797270825.690145, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270825.704823, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "c2648012f49c93ff50547cc917dd6723e337983e06f6253481cae23884ff9a48"}
+{"kind": "served", "time": 1797270836.434756, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270836.446105, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "335a6919217dbe5007300d2813486f33442ea33a4b5d9a1d6e3eba2c0477945f"}
+{"kind": "served", "time": 1797270845.055723, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270845.070616, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "6f4366a6fa2e40c7f6e1428e5925022734056497d5e34361166df56692d2e8ae"}
+{"kind": "served", "time": 1797270855.067787, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270855.106747, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "4ff3ddff31d3ccb93a0fd20ac499b6b10ff85c3ce717aa308993166a5faa3635"}
+{"kind": "served", "time": 1797270865.185023, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270865.193577, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "59fe030328d4dd0321d21080e8a8ad4fd62d49853ef4f3c611cb079bc34de212"}
+{"kind": "served", "time": 1797270874.0903869, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270874.100034, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "3fd098009c1a39fe9f5aadab734655e2a68c4237a965d39305254707cc0fba1e"}
+{"kind": "served", "time": 1797270883.008099, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270883.022053, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "38b09b230ffaa94108957d31fba86c1913dc1b691b90a474bdf336ee994a104a"}
+{"kind": "served", "time": 1797270890.117573, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270890.128923, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "c0d387864097fd0d74194efdf77ec7aa2bbded63744f22e1b55ad13af4fa967e"}
+{"kind": "served", "time": 1797270899.650621, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270899.6545348, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "8f14f0fc66fe12a66348f348c47f298e8c8b9dd9bfe20636dde8a0e7d3f1dd3a"}
+{"kind": "served", "time": 1797270912.321565, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270912.3293781, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "f9498ff6be2929f8a92d1a40911f348143e67488fe61cc04ad132b4d30e3ac9f"}
+{"kind": "served", "time": 1797270921.556176, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270921.566815, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "1778b20511767a88a96a60c3286f4e7a415cc2a9ab6684f0e4f9f98027f0dac1"}
+{"kind": "served", "time": 1797270936.097295, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270936.13901, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "b5b30841e9d953e67510151edc863c5a8c520a1b534721abb7ec459002f83db7"}
+{"kind": "served", "time": 1797270947.574482, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270947.626637, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "58023b06d08e1e4f632c94d16deff46481f10cbcd91af4809c12310327dc27ba"}
+{"kind": "served", "time": 1797270957.952233, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270957.968904, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "6cf22a41187aead4b348f20f495f608501a5661e8b30d2f68a80d36c37817a0f"}
+{"kind": "served", "time": 1797270970.03472, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270970.051496, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "551768382816c30813977121b16a6a53755765dbfe21dd58cdbe5eb47fdf8f70"}
+{"kind": "served", "time": 1797270979.300046, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270979.3071449, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "d9cb5b7aabe6e100fd08f1c877e36633c6350a4fb72dc7bd2cdee760a17e3e9a"}
+{"kind": "served", "time": 1797270989.999496, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797270990.0165389, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "a6f0bba471a58aa63c6d0a91c9198b215d021a4edce998797da0bcfd96d3cb93"}
+{"kind": "served", "time": 1797271000.7362618, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797271000.7440698, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "331fea9c501fc37b3cf05d6bfb107bf75a912a7303608b268a7ad1dcc37b57f9"}
+{"kind": "served", "time": 1797271009.188878, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797271009.196633, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "61c777c50f887e2fe59576066757319136cca6c51da598bbeb9604f46b409c66"}
+{"kind": "served", "time": 1797271023.915159, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797271023.950328, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "ec01ddcf29778634b3213cc59a63e986760a58887ed374b59aab273cc07af667"}
+{"kind": "served", "time": 1797271036.782531, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797271036.804328, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "0a47db136178677ee3d7d5a2a8691f5f870071d02e53e36b5449bbd6b3d036e1"}
+{"kind": "served", "time": 1797271047.995981, "model": "mlx-community/SmolLM3-3B-4bit"}
+{"kind": "request", "time": 1797271048.036896, "model": "mlx-community/SmolLM3-3B-4bit", "temperature": 0.0, "prompt_sha256": "701eaa235fade8a889cd61aed4efad7040f5ebe9096c128416d55fa436468555"}
+{"kind": "served", "time": 1797271061.5191228, "model": "mlx-community/SmolLM3-3B-4bit"}

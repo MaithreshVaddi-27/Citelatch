@@ -82,6 +82,9 @@ else
   exit 1
 fi
 
+# Keep one reusable prompt cache per model on unified memory.
+SERVER_CMD+=(--prompt-cache-size 1)
+
 if [ "$DRY_RUN" = "1" ]; then
   echo "[mlx] would run: ${SERVER_CMD[*]} --model $MODEL --port $PORT"
   exit 0

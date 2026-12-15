@@ -1,0 +1,50 @@
+{
+  "arms": {
+    "B1": {
+      "n": 120,
+      "completed": 112,
+      "abstained": 8,
+      "fraction": 0.9333333333333333,
+      "wilson95": [
+        0.8739486959646966,
+        0.9658346931390936
+      ]
+    },
+    "B2": {
+      "n": 120,
+      "completed": 117,
+      "abstained": 3,
+      "fraction": 0.975,
+      "wilson95": [
+        0.9290699666721338,
+        0.9914618252300977
+      ]
+    },
+    "B3": {
+      "n": 120,
+      "completed": 51,
+      "abstained": 69,
+      "fraction": 0.425,
+      "wilson95": [
+        0.34023039219273576,
+        0.5144224827700697
+      ]
+    },
+    "T-Full-local": {
+      "n": 120,
+      "completed": 83,
+      "abstained": 37,
+      "fraction": 0.6916666666666667,
+      "wilson95": [
+        0.6041700227619933,
+        0.767272630110837
+      ]
+    }
+  },
+  "both": 83,
+  "only_b2": 34,
+  "only_full": 0,
+  "neither": 3,
+  "eligible": false,
+  "b2_distinct_completed_confidences": 1
+}

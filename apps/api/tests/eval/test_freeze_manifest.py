@@ -47,3 +47,18 @@ def test_cli_writes_valid_json_file(tmp_path: Path):
     parsed = json.loads(out_file.read_text(encoding="utf-8"))
     assert parsed["git"]["commit"]
     assert len(parsed["onnx_weights"]) == 2
+
+
+def test_generator_shards_and_seed(tmp_path):
+    import pytest
+
+    index = tmp_path / "model.safetensors.index.json"
+    index.write_text(json.dumps({"weight_map": {"a": "a.safetensors", "b": "b.safetensors"}}))
+    (tmp_path / "a.safetensors").write_bytes(b"a")
+    with pytest.raises(ValueError, match="Incomplete generator"):
+        freeze_manifest.generator_files(tmp_path)
+    (tmp_path / "b.safetensors").write_bytes(b"b")
+    data = freeze_manifest.build_manifest(seed=19, generator_weights=tmp_path)
+    assert data["seed"] == 19
+    assert all(item["sha256"] for item in data["prompts"])
+    assert data["generator_weights"][1]["sha256"] == hashlib.sha256(b"b").hexdigest()

@@ -390,7 +390,15 @@ async def create_analysis(
         or os.environ.get("VERIFICATION_MODEL")
         or os.environ.get("GEMINI_VERIFICATION_MODEL")
     )
-    if has_explicit_verifier:
+    if effective_llm_provider == "mlx" and os.environ.get("MLX_VERIFICATION_MODEL", "").strip():
+        effective_verification_provider = "mlx"
+        effective_verification_model = cfg.verification_model_for("mlx")
+        if cfg.verification_enabled:
+            if effective_verification_model == effective_llm_model:
+                raise InputValidationError("MLX verifier must differ from the requested generator")
+            if effective_verification_model not in local_llm_mod.get_discovered_llms("mlx"):
+                raise InputValidationError("Configured MLX verifier was not discovered locally")
+    elif has_explicit_verifier:
         effective_verification_provider = normalize_provider(
             getattr(cfg, "verification_provider", None) or effective_llm_provider
         )
