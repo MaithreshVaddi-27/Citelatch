@@ -943,7 +943,10 @@ async def test_finalize_retrieval_outage_marks_analysis_failed(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_create_analysis_queues_task_even_if_started_trace_fails(mock_kb_doc, monkeypatch):
+@pytest.mark.parametrize("provider", ["llama_cpp", "mlx"])
+async def test_create_analysis_queues_task_even_if_started_trace_fails(
+    mock_kb_doc, monkeypatch, provider
+):
     """Background task must still be scheduled if best-effort analysis.started trace fails."""
     from fastapi import BackgroundTasks
 
@@ -975,20 +978,11 @@ async def test_create_analysis_queues_task_even_if_started_trace_fails(mock_kb_d
         ),
     )
     monkeypatch.setattr(svc, "add_trace_event", AsyncMock(side_effect=RuntimeError("trace down")))
-    monkeypatch.setattr(
-        "app.config.get_model_config",
-        lambda: MagicMock(
-            max_input_tokens=8192,
-            llm_provider="mlx",
-            llm_model="mlx-community/Llama-3.2-3B-Instruct-4bit",
-            llm_model_for=lambda _p: "mlx-community/Llama-3.2-3B-Instruct-4bit",
-            embedding_model="BAAI/bge-small-en-v1.5",
-            providers={},
-        ),
-    )
+    monkeypatch.setenv("LLM_PROVIDER", provider)
+    cfg = svc.get_model_config()
     monkeypatch.setattr(
         "app.llm.local_llm.get_discovered_llms",
-        lambda _p: ["mlx-community/Llama-3.2-3B-Instruct-4bit"],
+        lambda provider: [cfg.llm_model_for(provider)],
     )
     monkeypatch.setattr(
         "app.llm.local_llm.probe_local_llm_server",
@@ -1004,6 +998,7 @@ async def test_create_analysis_queues_task_even_if_started_trace_fails(mock_kb_d
 
     assert res.id == str(inserted_id)
     assert res.status == "pending"
+    assert res.llm_provider == provider
     assert len(bg.tasks) == 1
     assert bg.tasks[0].func is svc.run_analysis_pipeline
 
