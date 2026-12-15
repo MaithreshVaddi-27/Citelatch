@@ -200,6 +200,21 @@ def test_expired_token_rejected(mock_create_indexes, mock_connect, mock_user_doc
         assert response.status_code == 401
 
 
+@pytest.mark.parametrize("claim", ["iss", "aud"])
+def test_token_rejects_wrong_issuer_or_audience(claim):
+    import jwt
+
+    from app.config.settings import get_settings
+    from app.security.exceptions import AuthenticationError
+    from app.security.security import ALGORITHM, create_access_token, decode_access_token
+
+    secret = get_settings().jwt_secret
+    payload = decode_access_token(create_access_token("test-user"))
+    payload[claim] = "other-application"
+    with pytest.raises(AuthenticationError):
+        decode_access_token(jwt.encode(payload, secret, algorithm=ALGORITHM))
+
+
 def test_service_token_rejected_as_user_token():
     """Cross-type confusion: a service JWT must never authenticate as a user."""
     from app.security.exceptions import AuthenticationError

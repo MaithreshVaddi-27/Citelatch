@@ -14,9 +14,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import bcrypt
+import jwt
 import structlog
-from jose import jwt
-from jose.exceptions import ExpiredSignatureError, JWTError
 
 from app.config.settings import get_settings
 from app.security.exceptions import AuthenticationError
@@ -125,9 +124,9 @@ def _decode_jwt(token: str) -> dict[str, Any]:
             audience=settings.jwt_audience,
             options={"verify_aud": True, "verify_iss": True},
         )
-    except ExpiredSignatureError as exc:
+    except jwt.ExpiredSignatureError as exc:
         raise AuthenticationError("Token signature has expired", detail=str(exc)) from exc
-    except JWTError as exc:
+    except jwt.PyJWTError as exc:
         raise AuthenticationError("Invalid authentication token", detail=str(exc)) from exc
 
 
