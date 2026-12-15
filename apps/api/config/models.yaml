@@ -23,7 +23,9 @@ runtime:
   # 1.29 (2026-11-05): standardize on default production mode (gemma3:1b via ollama,
   # reranker disabled by default, optional deep_reasoning_mode for qwen3:1.7b).
   # 1.30 (2026-12-01): native defaults for generation and verification.
-  config_version: "1.30"
+  # 1.31 (2026-12-14): allow the final configured generation retry.
+  # 1.32 (2026-12-14): separate MLX verifier, direct singleton NLI and claim triples.
+  config_version: "1.32"
 
 # ─── LLM ──────────────────────────────────────────────────────────────────────
 llm:
@@ -153,21 +155,13 @@ reranker:
 
 # ─── ONNX Runtime (shared embedding + reranker engine) ──────────────────────
 # Single source of truth for every ORT session in the backend. Both
-# app/core/onnx_embeddings.py and app/core/onnx_reranker.py build their
-# sessions from here via app/core/onnx_runtime.py — update here and it
-# updates everywhere. Env vars (ONNX_*) win over these defaults.
+# Embeddings and reranking share app/llm/onnx_runtime.py. ONNX_* overrides win.
 onnx:
-  # Execution providers in priority order. CPU-only keeps RAM flat;
-  # add CUDAExecutionProvider first on GPU hosts if onnxruntime-gpu is installed.
-  # CoreMLExecutionProvider (macOS) measured 2026-12-13: only 295/606 graph
-  # nodes supported + dynamic-shape recompilation per batch — slower than
-  # capped CPU here; Metal is already used by MLX generation. Revisit only
-  # with fixed-shape padding.
+  # Auto prefers an installed GPU provider, then CPU. On Apple Silicon
+  # reserve Metal for generation. Core ML split BGE into 99 partitions on M2.
   providers:
-    - CPUExecutionProvider
-  # Intra-op thread pool. 0 = auto → min(cpu_count, 4): enough parallelism
-  # for GEMM without oversubscribing next to uvicorn workers. Lower (1-2)
-  # for less RAM on ≤8GB hosts; raise on 32GB+ hosts.
+    - auto
+  # Auto uses half the available CPUs, capped at 2 on lean hosts or 4 otherwise.
   intra_op_threads: 0
   # Inter-op thread pool. 1 = lowest RAM (no parallel branches); raise only
   # for multi-graph parallel workloads.
@@ -181,9 +175,8 @@ onnx:
   # Memory pattern optimization (pairs with the arena; disable with it).
   mem_pattern: true
   # Internal micro-batch bound for embedding _encode_batch (tokenize+infer
-  # chunking). 0 = auto (hardware-tier sizing: lean 32 / standard 64 /
-  # high 128 — see hardware.get_ingest_embed_batch_size). Set >0 to force
-  # one size everywhere from this file (env ONNX_EMBED_MICRO_BATCH wins).
+  # chunking). Auto follows the ingestion budget of 8/32/64 by RAM tier.
+  # A positive ONNX_EMBED_MICRO_BATCH overrides this internal limit.
   embed_micro_batch: 0
 
 # ─── Retrieval ────────────────────────────────────────────────────────────────
@@ -267,7 +260,7 @@ reliability:
 
 # ─── Recovery Policy ──────────────────────────────────────────────────────────
 recovery:
-  max_recovery_attempts: 2          # Allow up to 2-3 recovery attempts
+  max_recovery_attempts: 2          # Up to two retries after the initial generation
   max_recovery_tokens: 2000         # Token budget across all recovery rounds
   max_recovery_latency_seconds: 180 # Latency budget across all recovery rounds
   # NOTE: the recovery budgets above only count work inside the recovery node.

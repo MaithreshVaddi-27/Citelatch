@@ -105,7 +105,7 @@ TrustRAG/
 │   │   │   ├── core/system/    # concurrency, hardware & memory telemetry (macOS/Linux/Windows)
 │   │   │   ├── services/       # analysis, KB, auth, search, pipeline, SSE, analytics
 │   │   │   └── main.py         # create_app() factory
-│   │   ├── config/models.yaml  # model IDs, thresholds, tuning (v1.30)
+│   │   ├── config/models.yaml  # model IDs, thresholds, tuning (v1.32)
 │   │   ├── scripts/            # bench/, eval/, verify/ harnesses
 │   │   └── tests/              # mocked unit & integration suite
 │   └── web/                    # React 18 + Vite frontend (Node 22+)

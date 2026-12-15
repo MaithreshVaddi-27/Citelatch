@@ -45,6 +45,9 @@ class _FakeSession:
         self._input_names = input_names
         self.run_calls: list[dict] = []
 
+    def get_providers(self):
+        return ["CPUExecutionProvider"]
+
     def get_inputs(self):
         return [_Named(n) for n in self._input_names]
 
@@ -176,6 +179,13 @@ def test_embedding_chunk_sizes_are_exact():
     emb.embed_documents([f"d{i}" for i in range(64)])
     sizes = [int(np.asarray(c["input_ids"]).shape[0]) for c in session.run_calls]
     assert sizes == [32, 32], f"expected [32, 32], got {sizes}"
+
+
+def test_small_embedding_batch_override():
+    session = _FakeSession()
+    emb = _make_embedder(session, micro_batch_size=2)
+    emb.embed_documents(["a", "b", "c"])
+    assert [call["input_ids"].shape[0] for call in session.run_calls] == [2, 1]
 
 
 def test_embedding_output_preserves_input_order():

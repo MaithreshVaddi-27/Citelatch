@@ -16,7 +16,7 @@ Large language models are fluent but can state plausible false information. This
 - the model can use a fact not contained in a passage;
 - an answer may mix supported and unsupported statements;
 - users often see only the answer, not the reason it should be trusted;
-- if a source changes, cached answers and old vectors can become misleading.
+- if a source changes, previous answers and old vectors can become misleading.
 
 TRUSTRAG addresses these gaps with a pipeline of **ingestion → retrieval → grounded generation → claim verification → reliability decision → traceable UI**. It is domain-agnostic: the same pipeline serves source-code and API documentation, internal policies and manuals, scientific literature, and prose — any document collection where an answer must be explainable and traceable to evidence.
 
@@ -89,8 +89,6 @@ They have different responsibilities; one does not replace the other.
 |---|---|---|
 | MongoDB | users, KBs, document metadata, canonical chunk text, evidence records, claims, analysis results, trace events, recovery runs, revoked tokens, experiments, feature flags | flexible application records, ownership checks, audit history, and relationships |
 | Qdrant | one `kb_<id>` collection per knowledge base containing dense vector, sparse vector, and retrieval payload | fast nearest-neighbour and sparse-vector search |
-| SQLite files | persistent embedding cache | avoids recomputing local ONNX embeddings across process restarts |
-| JSON semantic cache | similar-query cached answer payloads | saves repeat answer generation, while retrieval and verification still rerun for auditability |
 | local disk | OCR page images | lets the evidence UI show the image actually used to read a scanned page |
 
 ## 6. End-to-end user journey
@@ -174,8 +172,8 @@ The Qdrant point id is a deterministic hash of `(document_id, chunk_index)`. The
 
 Dense search lives in `app/rag/retrieval/retriever.py`.
 
-1. It obtains a query embedding from the local BGE ONNX model.
-2. It checks a 1,024-entry in-memory LRU cache first; the embedding wrapper also has memory and SQLite disk caches.
+1. The embedding wrapper checks its process-local LRU cache (1,024 entries by default).
+2. On a miss, it embeds the query with the local BGE ONNX model and stores the vector.
 3. It queries the Qdrant collection’s unnamed dense vector using cosine similarity.
 4. It returns Qdrant points and their payloads.
 
@@ -207,7 +205,7 @@ After fusion, the retrieval layer reads current document metadata from MongoDB a
 
 `app/rag/retrieval/reranker.py` takes the fused candidates and evaluates the actual pair `(question, chunk text)` with the configured cross-encoder. This is more precise than independent embeddings because the model can attend to question and passage together.
 
-The reranker has a bounded candidate depth, batched inference, an LRU score cache, optional early termination for a very confident and separated top result, and adaptive top-k slicing. If the ONNX reranker cannot load, the code fails safely back to RRF order rather than silently loading a different unconfigured model.
+The reranker scores query–passage pairs afresh in batches up to a configured depth. It can stop early when the top score and its lead over the runner-up meet both thresholds. Adaptive top-k limits the final context. If the ONNX reranker cannot load, the code fails safely back to RRF order rather than silently loading a different unconfigured model.
 
 ## 9. Why ONNX is used in this project
 
@@ -320,7 +318,7 @@ flowchart LR
   E --> A
 ```
 
-The state holds analysis/user/KB ids, original and current query, answer, chunks, evidence ids, claims, attempt count, provider/model choice, cache state, diagnosis, errors, and recovery token/latency budgets.
+The state holds analysis/user/KB ids, original and current query, answer, chunks, evidence ids, claims, attempt count, provider/model choice, diagnosis, errors, and recovery token/latency budgets.
 
 Recovery is not random. It maps diagnosis to a strategy:
 
@@ -330,7 +328,7 @@ Recovery is not random. It maps diagnosis to a strategy:
 | low coverage or evidence conflict | widen/re-retrieve |
 | generation or verification error/timeout | regenerate using existing chunks |
 
-The configured maximum is two recovery attempts, 2,000 estimated recovery tokens, and 180 seconds of recovery latency. A regeneration reuses existing evidence so it does not waste retrieval/reranker work. A retrieval outage is treated as an infrastructure problem, not as proof that no evidence exists; the user receives a clear service-unavailable message and the loop terminates.
+The default allows one initial generation and up to two retries. Recovery is limited to 2,000 estimated tokens and 180 seconds of recovery latency. A regeneration reuses existing evidence so it does not waste retrieval/reranker work. A retrieval outage is treated as an infrastructure problem, not as proof that no evidence exists; the user receives a clear service-unavailable message and the loop terminates.
 
 The pipeline also has a self-healing path: when Qdrant has no points but MongoDB has persisted chunks, it can re-embed and re-upsert Mongo chunks in batches of 128 before retrying retrieval. That is a pragmatic recovery mechanism after a vector collection loss.
 
@@ -338,9 +336,7 @@ The pipeline also has a self-healing path: when Qdrant has no points but MongoDB
 
 | Mechanism | Implementation purpose |
 |---|---|
-| embedding LRU + SQLite cache | prevents repeated ONNX computation; query/document namespaces avoid the BGE-prefix mix-up |
-| reranker LRU cache | avoids rescoring an identical query/chunk pair |
-| semantic cache | can reuse an answer for a similar query, but still retrieves and verifies fresh evidence before trusting it |
+| embedding LRU | reuses vectors within one process with separate keys for queries and documents |
 | deterministic evidence ordering | produces stable prompts and helps local LLM KV/prompt caching |
 | global concurrency semaphore | adjusts local model load to available memory |
 | ingestion semaphore | prevents several embedding-heavy uploads from exhausting local resources |
@@ -487,7 +483,6 @@ An effective project explanation includes boundaries.
 - **The reliability score is uncalibrated.** It should be framed as a rule-based audit score, not probability/confidence truth.
 - **Chunking governs evidence quality.** Poor OCR, poorly structured source documents, or a chunk boundary that separates required context can reduce performance.
 - **Small local LLMs are economical, not necessarily strongest.** The shipped 3B MLX and 1.2B llama.cpp models limit resource use; evaluate alternatives on your own generation and verification tasks.
-- **Semantic cache is carefully reverified but is still an optimisation.** Operationally, cache invalidation and KB versioning deserve monitoring in any production use.
 - **MongoDB is external to the compose stack.** A one-command production-like deployment would need MongoDB/backup/authentication orchestration too.
 - **Snapshots copy data and vectors.** They are useful for rollback but consume storage and should be managed with retention policy.
 - **UI token storage can be hardened.** HTTP-only cookies and CSP/XSS controls would strengthen production authentication.

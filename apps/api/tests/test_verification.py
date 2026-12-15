@@ -180,12 +180,22 @@ async def test_execute_claim_verification(
 )
 @patch("app.persistence.mongodb.connect_db")
 @patch("app.persistence.mongodb.create_indexes")
-async def test_neutral_batch_verdict_stays_neutral_without_targeted_retrieval(
-    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_individual
+@pytest.mark.parametrize(
+    ("verdict", "expected"),
+    [("NEUTRAL", "NEUTRAL"), ("CONTRADICTED", "UNCHECKED"), ("SUPPORTED", "UNCHECKED")],
+)
+async def test_verdict_without_verifier_citation_or_targeted_retrieval(
+    mock_create_indexes,
+    mock_connect,
+    mock_decompose,
+    mock_batch_verify,
+    mock_individual,
+    verdict,
+    expected,
 ):
     mock_decompose.return_value = ["The policy allows access within thirty days."]
     mock_batch_verify.return_value = {
-        1: {"verdict": "NEUTRAL", "supporting_segments": [], "explanation": "Unclear"}
+        1: {"verdict": verdict, "supporting_segments": [], "explanation": ""}
     }
     mock_collection = MagicMock()
     mock_collection.insert_many = AsyncMock(return_value=MagicMock(inserted_ids=[ObjectId()]))
@@ -209,7 +219,8 @@ async def test_neutral_batch_verdict_stays_neutral_without_targeted_retrieval(
         )
 
     mock_individual.assert_not_awaited()
-    assert claims[0]["state"] == "NEUTRAL"
+    assert claims[0]["state"] == expected
+    assert claims[0]["evidence_ids"] == []
 
 
 def test_fused_coverage_rejects_short_claim_inside_compound_sentence():
@@ -463,6 +474,54 @@ async def test_individual_nli_fallback_is_capped(
     assert all("budget" not in c["explanation"] for c in claims)
 
 
+@pytest.mark.parametrize(
+    ("verb", "obj"),
+    [("uses", "the codeword Juniper"), ("has", "seven reading desks")],
+)
+def test_multiword_claim_subject(verb, obj):
+    subject = "The Merrow station archive"
+    assert extract_claim_triple_heuristic(f"{subject} {verb} {obj}.") == (subject, verb, obj)
+
+
+def test_unknown_relation_does_not_turn_a_noun_into_a_predicate():
+    assert extract_claim_triple_heuristic("The Merrow station archive.") == (None, None, None)
+
+
+@pytest.mark.asyncio
+@patch("app.rag.verification.pipeline.nli.get_verification_model")
+async def test_small_singleton_uses_direct_verdict(mock_model):
+    structured = mock_model.return_value.with_structured_output
+    structured.return_value.ainvoke = AsyncMock(
+        return_value=NLIVerdict(verdict="CONTRADICTED", supporting_segments=[1])
+    )
+    result = await batch_verify_claims_nli(
+        ["There are six desks."],
+        [{"text": "There are seven desks."}],
+        provider="mlx",
+        model="local-3b",
+        context_str="There are seven desks.",
+    )
+    assert structured.call_args.args == (NLIVerdict,)
+    assert result[1]["verdict"] == "CONTRADICTED" and result[1]["supporting_segments"] == [1]
+    with patch("app.rag.verification.pipeline.nli.get_model_config") as config:
+        config.return_value.verification_provider = "mlx"
+        config.return_value.verification_model = "local-3b"
+        implicit = await batch_verify_claims_nli(
+            ["There are six desks."], [{"text": "There are seven desks."}]
+        )
+        assert implicit == result
+        mock_model.assert_called_with(provider="mlx", model="local-3b")
+    structured.return_value.ainvoke.side_effect = ValueError("bad JSON")
+    failed = await batch_verify_claims_nli(
+        ["There are six desks."],
+        [{"text": "There are seven desks."}],
+        provider="mlx",
+        model="local-3b",
+        context_str="There are seven desks.",
+    )
+    assert failed[1]["verdict"] == "UNCHECKED" and not failed[1]["supporting_segments"]
+
+
 def test_extract_claim_triple_heuristics():
     # Standard predicate match
     subj, pred, obj = extract_claim_triple_heuristic("The retention policy allows 30 days.")
@@ -470,7 +529,7 @@ def test_extract_claim_triple_heuristics():
     assert pred == "allows"
     assert obj == "30 days"
 
-    # Positional 4-word split
+    # Known verb with a two-word subject
     s2, p2, o2 = extract_claim_triple_heuristic("Antigravity engine emits photon")
     assert s2 == "Antigravity engine"
     assert p2 == "emits"
@@ -623,14 +682,22 @@ async def test_batch_total_failure_raises_instead_of_poisoning(
 )
 @patch("app.persistence.mongodb.connect_db")
 @patch("app.persistence.mongodb.create_indexes")
+@pytest.mark.parametrize("malformed", [True, False])
 async def test_total_batch_failure_recovers_via_individual_calls(
-    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_individual
+    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_individual, malformed
 ):
     """The pasted-answer bug: batch dies → budgeted individuals still verify."""
     from bson import ObjectId
 
     mock_decompose.return_value = ["Records take 45 days.", "Ranking uses models."]
-    mock_batch_verify.side_effect = Exception("batch JSON unparseable")
+    if malformed:
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError) as exc:
+            BatchNLIVerdict.model_validate_json('{"verdicts":[{"claim_id":1}}')
+        mock_batch_verify.side_effect = exc.value
+    else:
+        mock_batch_verify.side_effect = RuntimeError("transient failure")
     mock_individual.return_value = {
         "verdict": "SUPPORTED",
         "supporting_segments": [1],
@@ -657,7 +724,7 @@ async def test_total_batch_failure_recovers_via_individual_calls(
             evidence_ids=[ObjectId("64ee39d09c6292376e191987")],
         )
 
-    assert mock_batch_verify.call_count == 2  # initial + one retry
+    assert mock_batch_verify.call_count == (1 if malformed else 2)
     assert mock_individual.call_count == 2  # both claims within budget
     assert all(c["state"] == "SUPPORTED" for c in claims)
 
@@ -1008,6 +1075,8 @@ async def test_fused_failure_falls_back_to_two_step(
             answer="Records are available within 30 days.",
             chunks=[{"text": "Records retained for 30 days."}],
             evidence_ids=[ObjectId("64ee39d09c6292376e191987")],
+            provider="mlx",
+            model="local-8b",
         )
 
     assert len(claims) == 1
@@ -1476,6 +1545,18 @@ def test_reconcile_verdict_with_explanation_downgrades_contradiction_q011():
     """Explanation saying the evidence contradicts the hypothesis must never stay SUPPORTED."""
     from app.rag.verification.verifier import reconcile_verdict_with_explanation
 
+    explanation = "This contradicts the expectation of agreement, thus supporting the hypothesis."
+    assert reconcile_verdict_with_explanation("SUPPORTED", explanation) == "SUPPORTED"
+    assert (
+        reconcile_verdict_with_explanation("SUPPORTED", explanation + " It refutes the claim.")
+        == "CONTRADICTED"
+    )
+    assert (
+        reconcile_verdict_with_explanation(
+            "SUPPORTED", "The evidence contradicts the expectation of agreement."
+        )
+        == "CONTRADICTED"
+    )
     assert (
         reconcile_verdict_with_explanation(
             "SUPPORTED",

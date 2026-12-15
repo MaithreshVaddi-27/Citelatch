@@ -13,7 +13,7 @@ Mapping (pre-registered in CLOUD-GPU-PLAN.md):
   Fallback: evaluation_sample.retrieved_contexts in served order.
 - question/annotations/qa_pairs/answer: from the ALCE dataset item matched
   by exact question text (runner rows carry the ALCE question verbatim).
-Records without an answer (abstained/failed) are skipped and counted --
+Abstentions, failed records and empty answers are skipped and counted --
 completed% is reported by the E2 analysis, never silently dropped.
 """
 
@@ -32,16 +32,21 @@ def rewrite_citations(answer: str) -> str:
 def build_docs(record: dict) -> list[dict]:
     provenance = record.get("segment_provenance")
     if isinstance(provenance, list) and provenance:
-        segs = [s for s in provenance if isinstance(s, dict) and s.get("segment") is not None]
-        segs.sort(key=lambda s: int(s["segment"]))
-        if segs:
-            return [
-                {
-                    "title": str(s.get("filename") or s.get("title") or f"Segment {s['segment']}"),
-                    "text": str(s.get("text") or ""),
-                }
-                for s in segs
-            ]
+        if any(not isinstance(s, dict) or not str(s.get("segment")).isdigit() for s in provenance):
+            raise ValueError("Invalid segment identifier")
+        segs = sorted(provenance, key=lambda s: int(s["segment"]))
+        if any(
+            int(s["segment"]) != n or not str(s.get("text") or "").strip()
+            for n, s in enumerate(segs, 1)
+        ):
+            raise ValueError("Expected contiguous nonempty evidence segments starting at 1")
+        return [
+            {
+                "title": str(s.get("filename") or s.get("title") or f"Segment {s['segment']}"),
+                "text": s["text"],
+            }
+            for s in segs
+        ]
     contexts = (record.get("evaluation_sample") or {}).get("retrieved_contexts") or []
     return [{"title": f"Segment {i + 1}", "text": str(t)} for i, t in enumerate(contexts)]
 
@@ -54,18 +59,23 @@ def load_alce(path: Path) -> dict[str, dict]:
         items = data["data"] if isinstance(data, dict) else data
     except json.JSONDecodeError:
         items = [json.loads(line) for line in text.splitlines() if line.strip()]
-    return {str(it.get("question")): it for it in items if isinstance(it, dict)}
+    lookup = {it["question"]: it for it in items}
+    if len(lookup) != len(items) or not all(q and q.strip() for q in lookup):
+        raise ValueError("Duplicate or missing ALCE question")
+    return lookup
 
 
 def convert(records: list[dict], alce_by_question: dict[str, dict]) -> tuple[list[dict], list[str]]:
     items, skipped = [], []
     for rec in records:
         answer = rec.get("answer") or (rec.get("evaluation_sample") or {}).get("response") or ""
-        sample_q = (rec.get("evaluation_sample") or {}).get("user_input") or ""
-        src = alce_by_question.get(sample_q, {})
-        if not str(answer).strip():
-            skipped.append(str(rec.get("query_id")))
+        if rec.get("status", "completed") != "completed" or not str(answer).strip():
+            skipped.append(str(rec.get("query_id", rec.get("sample_idx"))))
             continue
+        sample_q = rec.get("question") or (rec.get("evaluation_sample") or {}).get("user_input")
+        if sample_q not in alce_by_question:
+            raise ValueError("No matching ALCE question for delivered answer")
+        src = alce_by_question[sample_q]
         items.append(
             {
                 "question": src.get("question", sample_q),
@@ -90,8 +100,9 @@ def main() -> int:
     runner = json.loads(args.runner_result.read_text(encoding="utf-8"))
     records = runner.get("queries") or []
     items, skipped = convert(records, load_alce(args.alce_data))
-    args.out.write_text(json.dumps({"data": items}, indent=1), encoding="utf-8")
-    print(f"wrote {len(items)} items -> {args.out}; skipped(no answer)={len(skipped)} {skipped[:5]}")
+    with args.out.open("x", encoding="utf-8") as out:
+        json.dump({"data": items}, out, indent=1)
+    print(f"wrote {len(items)} items -> {args.out}; skipped={len(skipped)} {skipped[:5]}")
     return 0
 
 

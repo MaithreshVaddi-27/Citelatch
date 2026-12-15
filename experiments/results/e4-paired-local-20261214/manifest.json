@@ -1,0 +1,25 @@
+{
+  "complete": false,
+  "scope": "Incomplete attempt, never score. T-Full question 37 still processing at 301763 ms. Shutdown wait exceeded 60 s with an outstanding model request. Isolated services confirmed stopped.",
+  "files": {
+    "B2-config.json": "509374828b65fc6800e69de3a887d3fbf5cca99759507d7a9f23bb1aaa8fae82",
+    "B2-documents.json": "dce3245e41c136a9c9b17e28539b2883cf66ac40607f8601892f484a622428fb",
+    "B2-records.jsonl": "d29800660af4d897d0be8d894243505dc86b852003fb7eb0b4c54f663d1c6fd9",
+    "B2-records.manifest.json": "a058d74df9562d6d5bb932a323b1e7cce5ed196efe752ccf88a2df849d57f005",
+    "T-Full-config.json": "feb6f95d9716196e1bafd0bfcc311cfcef5ff07c50d9e4096b3f282c2f81eaac",
+    "T-Full-records.jsonl": "33f8106d764811aa924f6881b6db1fe2698b09434164d5f3aae1d0dd2165df1d",
+    "T-Full-records.manifest.json": "844acd8d36370c14dbd333dec447308e7b6f13fff6132f4800cae66c3f309801",
+    "driver-sources.json": "c36598a642c8f3ae2670df5772327339165faaf1d0c14bb59a39bf8d2dbf402e",
+    "models.json": "33f27f965dbef2e50f7d4370639bc55217a84d54f16632919023120271917804",
+    "plan.json": "5d9416f42d528467d2fd57c0c06a6e1a6a382f6a28738e916d7c979aad59e7f3",
+    "score.py": "bfb58b14cd9c4adf0a222915129854570cc09c383743177c7f78b00ed7afb2d4",
+    "trace.jsonl": "42fa9ffbaccbc9691675ff86664b3ec6666400f039555845f12477bae2af70b5"
+  },
+  "private": {
+    "observations.jsonl": "47e6a2d3d9f583df813106acf04d30cd28bc6f6e2e8a50dfcccf3145a2697c24",
+    "api-B2.log": "b12c9f822023c87ed2150c13ab6c2ed59aff0d86124a833f9483380b43e0be2b",
+    "api-T-Full.log": "6c30ac8af1a837320b42c777d9be1510513b24375d6916b05d096c2d1806fd6e",
+    "mlx.log": "4be78eb7069998f8af0ae2ae9b1bb8a25f72987472299667ed642f1df1821cba",
+    "mongo.log": "c9ac1adf38c89594ee2828ccaafe52944e6edc78b3d1c726eaf8c53da88bb335"
+  }
+}

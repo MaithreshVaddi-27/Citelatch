@@ -1,0 +1,74 @@
+{
+  "assigned": 100,
+  "raw": {
+    "checked": 87,
+    "confusion": {
+      "CONTRADICTED": {
+        "CONTRADICTED": 15,
+        "NEUTRAL": 3,
+        "SUPPORTED": 2,
+        "UNCHECKED": 5
+      },
+      "NEUTRAL": {
+        "CONTRADICTED": 6,
+        "NEUTRAL": 6,
+        "SUPPORTED": 4,
+        "UNCHECKED": 5
+      },
+      "SUPPORTED": {
+        "SUPPORTED": 51,
+        "UNCHECKED": 3
+      }
+    },
+    "coverage_wilson95": [
+      0.7902,
+      0.9224
+    ],
+    "match_wilson95": [
+      0.6251,
+      0.7986
+    ],
+    "matches": 72
+  },
+  "reconciled": [],
+  "uncited": [
+    4,
+    7,
+    17,
+    27,
+    31,
+    33,
+    88,
+    98
+  ],
+  "with_checks": {
+    "checked": 79,
+    "confusion": {
+      "CONTRADICTED": {
+        "CONTRADICTED": 12,
+        "NEUTRAL": 3,
+        "SUPPORTED": 2,
+        "UNCHECKED": 8
+      },
+      "NEUTRAL": {
+        "CONTRADICTED": 2,
+        "NEUTRAL": 6,
+        "SUPPORTED": 4,
+        "UNCHECKED": 9
+      },
+      "SUPPORTED": {
+        "SUPPORTED": 50,
+        "UNCHECKED": 4
+      }
+    },
+    "coverage_wilson95": [
+      0.7002,
+      0.8583
+    ],
+    "match_wilson95": [
+      0.5834,
+      0.7633
+    ],
+    "matches": 68
+  }
+}

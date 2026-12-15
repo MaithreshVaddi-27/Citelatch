@@ -1,0 +1,23 @@
+{
+  "questions": {
+    "code": "What codeword does the Merrow station archive use?",
+    "desks": "How many reading desks does the Merrow station archive have?",
+    "conflict": "What is the current codeword for the Merrow station archive? Report any conflict in the records.",
+    "missing": "What time does the Merrow station archive open?",
+    "combined": "What codeword does the Merrow station archive use, and how many reading desks does it have? Give a separate sentence for each fact."
+  },
+  "notes": {
+    "regular": "The Merrow station archive uses the codeword Juniper. The Merrow station archive has seven reading desks.",
+    "conflict": "Register A states that the only current codeword for the Merrow station archive is Juniper. Register B states that the only current codeword for the Merrow station archive is Cedar. Both registers have the same date and authority."
+  },
+  "cases": {
+    "B3": [
+      "combined",
+      "conflict",
+      "missing"
+    ],
+    "T-Full": [
+      "combined"
+    ]
+  }
+}

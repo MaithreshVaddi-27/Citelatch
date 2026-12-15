@@ -239,6 +239,40 @@ async def test_claim_retrieval_budget_caps_hybrid_calls():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("fallback_segments,expected", [([1], "SUPPORTED"), ([], "UNCHECKED")])
+async def test_only_uncited_batch_claim_uses_individual_fallback(fallback_segments, expected):
+    from app.rag.verification.pipeline import orchestrator
+
+    texts = ["Register A uses Juniper.", "Register B uses Cedar."]
+    fused, decompose, _ = _no_fused_two_step(texts)
+    batch = {
+        1: {"verdict": "SUPPORTED", "supporting_segments": [1]},
+        2: {"verdict": "SUPPORTED", "supporting_segments": [2]},
+    }
+    single = AsyncMock(
+        return_value={"verdict": "SUPPORTED", "supporting_segments": fallback_segments}
+    )
+    collection = _mock_collections()
+    collection.insert_many.return_value.inserted_ids = [ObjectId(), ObjectId()]
+    with (
+        fused,
+        decompose,
+        patch.object(orchestrator, "batch_verify_claims_nli", AsyncMock(return_value=batch)),
+        patch.object(orchestrator, "verify_claim_nli", single),
+        patch.object(orchestrator, "get_collection", return_value=collection),
+    ):
+        claims = await execute_claim_verification(
+            analysis_id_str=ANALYSIS_ID,
+            answer=" ".join(texts),
+            chunks=[_fused_chunk("A", 0, " ".join(texts))],
+            evidence_ids=[ObjectId()],
+        )
+    single.assert_awaited_once()
+    assert single.await_args.args[0] == texts[1]
+    assert [row["state"] for row in claims] == ["SUPPORTED", expected]
+
+
+@pytest.mark.asyncio
 async def test_contradicted_claims_are_never_re_retrieved():
     p1 = patch(
         "app.rag.verification.pipeline.orchestrator.fused_decompose_verify",

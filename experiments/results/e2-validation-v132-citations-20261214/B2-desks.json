@@ -1,0 +1,61 @@
+{
+  "request": {
+    "knowledge_base_id": "6b1f89491a0647c39fadb951",
+    "query": "How many reading desks does the Merrow station archive have?",
+    "llm_provider": "mlx",
+    "llm_model": "mlx-community/Llama-3.2-3B-Instruct-4bit"
+  },
+  "status": "completed",
+  "analysis_id": "6b1f89596a7228ef7204356e",
+  "snapshot": {
+    "config_version": "1.32",
+    "llm_provider": "mlx",
+    "llm_model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "embedding_version": "1",
+    "embedding_dimensionality": 384,
+    "verification_provider": "mlx",
+    "verification_model": "mlx-community/SmolLM3-3B-4bit",
+    "verification_enabled": false,
+    "temporal_filter_enabled": true,
+    "reranker_enabled": true,
+    "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "fusion_method": "rrf",
+    "fusion_top_k": 20,
+    "max_fanout_sub_queries": 3,
+    "ocr_enabled": true,
+    "ocr_store_page_images": true,
+    "sparse_k1": 1.2,
+    "sparse_b": 0.75,
+    "sparse_avg_len_tokens": 128,
+    "max_context_chunks": 8,
+    "abstain_below": 0.5,
+    "max_recovery_attempts": 0,
+    "max_claim_retrievals": 3,
+    "self_verification_warning": true
+  },
+  "events": [
+    "analysis.started",
+    "retrieval.started",
+    "retrieval.query",
+    "retrieval.segments",
+    "retrieval.completed",
+    "generation.started",
+    "generation.reasoning",
+    "generation.completed",
+    "claims.skipped_disabled",
+    "analysis.completed"
+  ],
+  "answer": "- The Merrow station archive has seven reading desks.",
+  "diagnosis": {
+    "type": "NONE",
+    "failures": [
+      "Verification disabled (VERIFICATION_ENABLED=0, eval arm)"
+    ]
+  },
+  "claims": [],
+  "observation_slice": [
+    3,
+    5
+  ]
+}

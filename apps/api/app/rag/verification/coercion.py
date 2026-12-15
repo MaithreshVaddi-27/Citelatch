@@ -170,6 +170,12 @@ _BENIGN_NEGATION_RE = re.compile(
     r"|\bnot\s+incompatible\b",
     re.IGNORECASE,
 )
+# Countering an expectation can be the reason the verifier supports the claim.
+_COUNTEREXPECTATION_RE = re.compile(
+    r"\bcontradicts?\s+(?:the|an)\s+expectation\b"
+    r"(?=[^.!?]*\bsupport(?:s|ing)?\s+the\s+(?:claim|hypothesis)\b)",
+    re.IGNORECASE,
+)
 _CONTRADICTION_EXPLANATION_RE = re.compile(
     r"\b(?:contradicts?|refutes?|incompatible\s+with|inconsistent\s+with|directly\s+opposes?)\b",
     re.IGNORECASE,
@@ -186,6 +192,7 @@ def reconcile_verdict_with_explanation(verdict: str, explanation: str | None) ->
     if verdict != "SUPPORTED" or not explanation:
         return verdict
     cleaned = _BENIGN_NEGATION_RE.sub("", explanation)
+    cleaned = _COUNTEREXPECTATION_RE.sub("", cleaned)
     if _CONTRADICTION_EXPLANATION_RE.search(cleaned):
         logger.warning(
             "Downgrading SUPPORTED verdict whose explanation states contradiction",

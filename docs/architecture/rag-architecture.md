@@ -95,7 +95,7 @@ TrustRAG/
 │   │   │   │   └── search_service.py # Web-search orchestration (SSRF-guarded)
 │   │   │   └── mcp/                  # MCP server (`trustrag_*` tools) + client
 │   │   ├── config/
-│   │   │   └── models.yaml           # Model IDs, thresholds, tuning params (v1.30)
+│   │   │   └── models.yaml           # Model IDs, thresholds, tuning params (v1.32)
 │   │   ├── tests/                    # Backend suite incl. `tests/eval/` harness
 │   │   └── pyproject.toml
 │   └── web/                          # React frontend
@@ -127,12 +127,7 @@ User Query
     │
     ▼
 ┌─────────────────────────┐
-│ Semantic Cache Check    │  cosine similarity ≥ 0.94 → skip generation
-└────────────┬────────────┘
-             │ miss
-             ▼
-┌─────────────────────────┐
-│ Retrieval Node          │  hybrid dense + sparse → RRF → CrossEncoder rerank
+│ Retrieval Node          │  hybrid dense + sparse → RRF → optional reranking
 └────────────┬────────────┘
              │ top-k chunks + evidence_ids
              ▼
@@ -177,7 +172,6 @@ class AgentState(TypedDict):
     reliability_score: float | None
     diagnosis_type: str | None
     diagnosis_failures: list[str]
-    cache_hit: bool
     node_errors: list[dict]
 ```
 
@@ -256,7 +250,7 @@ Verifier (`app/rag/verification/verifier.py`):
 
 ### Adaptive Recovery
 
-Recovery node (`app/rag/agent/graph.py:recovery_node`) cycles through strategies until verdict passes or `max_recovery_attempts` is exhausted:
+The [recovery node](../../apps/api/app/rag/agent/graph/nodes/recovery.py) allows up to `max_recovery_attempts` retries after the initial generation. A passing verdict, exhausted budget or unusable strategy ends the loop early.
 
 | Strategy | Behavior |
 |---|---|
@@ -323,7 +317,6 @@ Motion system: `motion` package with shared config (`lib/motionConfig.js`), entr
 - LLM model IDs, timeouts, context window sizes
 - Retrieval parameters (top_k, chunk_size, overlap, RRF k)
 - Recovery strategy priority order and max attempts
-- Semantic cache similarity threshold
 
 **`.env`** — secrets and deployment-specific values:
 - `JWT_SECRET`, `MONGODB_URI`, `QDRANT_URL` (+ `QDRANT_API_KEY` for cloud)
@@ -373,6 +366,6 @@ nor fails over between them.
 3. **Early termination in reranking** — stops scoring candidates once top result is confident enough, cutting latency 30-50% on easy queries
 4. **NLI-based verification, not faithfulness scoring** — decomposes into atomic claims and uses a trained NLI model for objective support/contradiction classification
 5. **Adaptive recovery loop** — retries with targeted query rewriting instead of blind regeneration; knows when to stop (max attempts, evidence already sufficient)
-6. **Semantic cache with verification revalidation** — cached answers skip generation but still run retrieval + NLI to ensure claims and evidence are current
+6. **Embedding reuse** — a repeated query can reuse its vector while retrieval still searches the current index
 7. **Evidence integrity audit** — post-ingestion sha256 hash comparison detects vector drift or storage corruption
 8. **Per-branch retrieval timeouts** — one slow retrieval path degrades to the other instead of failing the whole query

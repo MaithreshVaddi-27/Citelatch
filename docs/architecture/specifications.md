@@ -268,7 +268,7 @@ TRUSTRAG/
 │       │   │   └── search_service.py      # Web search orchestration (SSRF-guarded)
 │       │   └── mcp/                       # MCP server (trustrag_* tools) + client dispatcher
 │       ├── config/
-│       │   └── models.yaml                # Model IDs, thresholds, tuning params (v1.30)
+│       │   └── models.yaml                # Model IDs, thresholds, tuning params (v1.32)
 │       ├── tests/                         # Backend suite incl. tests/eval/ harness
 │       ├── pyproject.toml
 │       └── Dockerfile
@@ -380,14 +380,16 @@ embedding:
   lru_cache_size: 512              # query-vector LRU cache
 
 reranker:
-  enabled: false                   # off by default; needs local-models extra
-  provider: onnx
+  enabled: false
+  provider: cross_encoder
   model: "cross-encoder/ms-marco-MiniLM-L-6-v2"
-  top_k: 20                        # scoring-depth cap, floored at fusion_top_k
-  onnx_model_path: ".model_cache/reranker-ms-marco-MiniLM-L-6-v2_int8.onnx"
+  top_k: 20
   batch_size: 16
-  early_termination: true
-  cache_enabled: true
+  max_seq_length: 512
+  early_termination_confidence: 0.85
+  score_gap_threshold: 0.15
+  use_onnx: true
+  onnx_model_path: ""              # resolved automatically
 
 retrieval:
   dense_top_k: 20
@@ -428,8 +430,12 @@ observability:
   pre_request_budget_enforcement: true
 
 runtime:
-  config_version: "1.30"
+  config_version: "1.32"
 ```
+
+Version 1.32 adds an optional `MLX_VERIFICATION_MODEL` for local claim verification. Use a discovered model distinct from the requested generator. The API rejects identical IDs or an undiscovered verifier when verification is enabled. Unset it to keep automatic routing. The generation model remains selectable via `MLX_MODEL` or the request. Single claims on compact models use the individual verdict schema. Invalid batch schemas go directly to budgeted individual checks. Unsupported triple boundaries leave the predicate and object unset.
+
+Since version 1.31, the pipeline allows up to two additional generation rounds at the default recovery limit. Setting `RECOVERY_MAX_ATTEMPTS=0` disables retries.
 
 Version 1.30 introduced platform-based provider selection for generation and verification. A nonblank `AI_PROVIDER` overrides both stages and takes precedence over `LLM_PROVIDER`. Leave both unset to use the YAML stage settings.
 

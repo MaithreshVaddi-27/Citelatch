@@ -29,12 +29,23 @@ def _reset():
     asyncio.run(reset_global_semaphore())
 
 
-@pytest.mark.parametrize(("override", "expected"), [("0", 2), ("-1", 2), ("invalid", 2), ("5", 5)])
+@pytest.mark.parametrize(("override", "expected"), [("0", 1), ("-1", 1), ("invalid", 1), ("5", 5)])
 def test_concurrency_override(monkeypatch, override, expected):
     monkeypatch.setenv("LOCAL_LLM_MAX_CONCURRENCY", override)
     monkeypatch.setattr(concurrency, "get_system_memory_info", lambda: {"total_gb": 8})
 
     assert concurrency._compute_concurrency() == expected
+
+
+@pytest.mark.parametrize(("ram", "slots"), [(8.5, 1), (16.5, 2), (32, 4)])
+def test_client_matches_server_slots(monkeypatch, ram, slots):
+    from app.core.system import hardware
+
+    monkeypatch.delenv("LOCAL_LLM_MAX_CONCURRENCY", raising=False)
+    for module in (hardware, concurrency):
+        monkeypatch.setattr(module, "get_system_memory_info", lambda: {"total_gb": ram})
+    assert concurrency._compute_concurrency() == slots
+    assert hardware.get_llamacpp_launch_args()[-4:] == ["-c", str(4096 * slots), "-np", str(slots)]
 
 
 def _loop_id() -> int:

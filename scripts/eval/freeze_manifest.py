@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -76,6 +77,7 @@ def _load_models_summary(models_yaml: Path) -> dict[str, Any]:
     embedding = data.get("embedding") or {}
     return {
         "config_version": runtime.get("config_version"),
+        "model_mlx": llm.get("model_mlx"),
         "llm_provider": llm.get("provider"),
         "llm_temperature": llm.get("temperature"),
         "llm_top_p": llm.get("top_p"),
@@ -86,10 +88,36 @@ def _load_models_summary(models_yaml: Path) -> dict[str, Any]:
     }
 
 
+def mlx_snapshot(model: str) -> Path:
+    """Resolve the cached revision locally. Never download weights during a freeze."""
+    home = Path(os.environ.get("HF_HOME", Path.home() / ".cache/huggingface"))
+    hub = Path(os.environ.get("HF_HUB_CACHE", home / "hub"))
+    repo = hub / ("models--" + model.replace("/", "--"))
+    revision = (repo / "refs/main").read_text().strip()
+    return repo / "snapshots" / revision
+
+
+def generator_files(path: Path) -> list[dict[str, Any]]:
+    """Hash a standalone local weight or the complete sharded MLX snapshot."""
+    if path.is_file():
+        return [_file_record(path, base_dir=path.parent)]
+    index = path / "model.safetensors.index.json"
+    files = sorted(path.glob("*.safetensors"))
+    if not files:
+        raise FileNotFoundError(f"No generator weights in {path}")
+    if index.is_file():
+        shards = set(json.loads(index.read_text())["weight_map"].values())
+        if not shards or not shards.issubset({f.name for f in files}):
+            raise ValueError("Incomplete generator shard set")
+    return [_file_record(f, base_dir=path) for f in files + sorted(path.glob("*.json"))]
+
+
 def build_manifest(
     repo_root: Path = ROOT,
     *,
     model_cache_dir: Path | None = None,
+    seed: int = 42,
+    generator_weights: Path | None = None,
 ) -> dict[str, Any]:
     """Assemble the Gate 6 reproducibility manifest dictionary."""
     cache_dir = model_cache_dir or (repo_root / "apps" / "api" / ".model_cache")
@@ -119,6 +147,19 @@ def build_manifest(
 
     return {
         "manifest_version": "1.0",
+        "seed": seed,
+        "harness": {
+            str(p.relative_to(repo_root)): sha256_file(p)
+            for directory in ("experiments/scripts", "scripts/eval", "apps/api/tests/eval")
+            for p in sorted((repo_root / directory).glob("*"))
+            if p.suffix in {".py", ".sh"} and p.is_file()
+        },
+        "generator_weights": generator_files(generator_weights) if generator_weights else [],
+        "generator_revision": (
+            generator_weights.name
+            if generator_weights and generator_weights.parent.name == "snapshots"
+            else None
+        ),
         "generated_at": datetime.now(UTC).isoformat(),
         "git": {
             "commit": git_commit,
@@ -155,13 +196,16 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional output path for the manifest JSON (defaults to stdout).",
     )
+    parser.add_argument("--seed", type=int, default=42, help="Sampling seed, not model RNG")
+    parser.add_argument("--generator-weights", type=Path, help="Local weight file or MLX snapshot")
     args = parser.parse_args(argv)
 
-    manifest = build_manifest(ROOT)
+    manifest = build_manifest(ROOT, seed=args.seed, generator_weights=args.generator_weights)
     payload = json.dumps(manifest, indent=2) + "\n"
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(payload, encoding="utf-8")
+        with args.out.open("x", encoding="utf-8") as out:
+            out.write(payload)
         print(f"Wrote {args.out}")
     else:
         sys.stdout.write(payload)

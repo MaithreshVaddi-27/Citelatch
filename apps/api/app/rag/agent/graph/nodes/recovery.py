@@ -187,11 +187,14 @@ def _decide_next_round(state: AgentState, cfg: Any) -> str:
     """
     # The analysis-wide wall-clock budget outranks every other condition.
     if deadline_spent(state):
+        logger.info("Recovery stopped", exhausted_limits=["analysis deadline"])
         mark_budget_exhausted(state)
         return "end"
 
-    # The recovery budget is spent — no further rounds.
-    if state.get("attempts", 0) >= cfg.max_recovery_attempts:
+    # should_recover admitted this retry before the increment. Equality is
+    # the last allowed retry, and only a reduced cap can put it over budget.
+    if state.get("attempts", 0) > cfg.max_recovery_attempts:
+        logger.info("Recovery stopped", exhausted_limits=["recovery attempts"])
         return "end"
 
     # A passing verdict never needs another round.
@@ -363,11 +366,15 @@ async def recovery_node(state: AgentState) -> AgentState:
         max_tokens = cfg.max_recovery_tokens
         max_latency = cfg.max_recovery_latency_seconds * 1000  # Convert to ms
 
-        tokens_exceeded = state["recovery_tokens_used"] >= max_tokens
-        latency_exceeded = state["recovery_latency_ms"] >= max_latency
-        if tokens_exceeded or latency_exceeded:
+        limits = []
+        if state["recovery_tokens_used"] >= max_tokens:
+            limits.append("estimated tokens")
+        if state["recovery_latency_ms"] >= max_latency:
+            limits.append("latency")
+        if limits:
             logger.warning(
                 "Recovery budget exhausted, forcing abstention",
+                exhausted_limits=limits,
                 tokens_used=state["recovery_tokens_used"],
                 max_tokens=max_tokens,
                 latency_ms=state["recovery_latency_ms"],
@@ -376,7 +383,8 @@ async def recovery_node(state: AgentState) -> AgentState:
             state["verdict_status"] = "FAIL"
             state["diagnosis_type"] = "RECOVERY_BUDGET_EXHAUSTED"
             state["diagnosis_failures"] = [
-                f"Recovery budget exhausted: tokens={state['recovery_tokens_used']}/{max_tokens}, "
+                f"Recovery budget exhausted ({', '.join(limits)}): "
+                f"estimated tokens={state['recovery_tokens_used']}/{max_tokens}, "
                 f"latency={state['recovery_latency_ms']}ms/{max_latency}ms"
             ]
             state["attempts"] = cfg.max_recovery_attempts  # Force end
@@ -441,7 +449,7 @@ async def recovery_node(state: AgentState) -> AgentState:
             # Update budget tracking
             elapsed_ms = int((time.monotonic() - start_time) * 1000)
             state["recovery_latency_ms"] = state.get("recovery_latency_ms", 0) + elapsed_ms
-            # Estimate tokens used (rough approximation: 4 chars ≈ 1 token for output)
+            # Query-length estimate plus overhead, independent of the LLM call ledger.
             tokens_estimate = len(str(state.get("current_query", ""))) // 4 + 100  # base cost
             state["recovery_tokens_used"] = state.get("recovery_tokens_used", 0) + tokens_estimate
 

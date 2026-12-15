@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 from app.config import get_model_config
@@ -25,6 +26,23 @@ logger = get_logger(__name__)
 # Module-level cache for hardware profile
 _hardware_profile_cache: dict[str, Any] | None = None
 _HARDWARE_PROFILE_TTL_SECONDS = 300  # 5 minutes
+
+
+def local_model_slots(total_gb: float) -> int:
+    """Keep default client concurrency within the local server's slot budget."""
+    return 1 if total_gb <= 8.5 else 2 if total_gb <= 16.5 else 4
+
+
+def local_cpu_threads(total_gb: float) -> int:
+    """Leave CPU capacity for other processes, including on affinity-limited hosts."""
+    try:
+        if hasattr(os, "sched_getaffinity"):
+            cpus = len(os.sched_getaffinity(0))
+        else:
+            cpus = os.cpu_count() or 1
+    except OSError:
+        return 1
+    return max(1, min(2 if total_gb <= 8.5 else 4, cpus // 2))
 
 
 def get_llamacpp_launch_args() -> list[str]:
@@ -73,19 +91,14 @@ def get_llamacpp_launch_args() -> list[str]:
             "--split-mode",
             "layer",
         ]
+    if not os.getenv("LLAMA_ARG_THREADS"):
+        args += ["-t", str(local_cpu_threads(total_gb))]
     # Context + concurrency budget by available memory.
-    # KV cache ~ n_embd(2048) x 2 (K/V) x n_ctx x 4B x slots; conservative.
-    # llama-server divides -c evenly across -np slots, and the backend sends
-    # num_ctx=4096 requests through a single serial consumer
-    # (LOCAL_LLM_MAX_CONCURRENCY=1). So -np must keep n_ctx_slot >= 4096:
+    # llama-server divides -c evenly across -np slots. Each needs 4096 tokens:
     # measured on 8 GB (LFM2.5-1.2B): -np 2 gives 2x2048 slots (backend
     # contexts overflow the slot) while -np 1 gives 1x4096 at the same RSS.
-    if total_gb <= 8.5:
-        args += ["-c", "4096", "-np", "1"]
-    elif total_gb <= 16.5:
-        args += ["-c", "8192", "-np", "2"]
-    else:
-        args += ["-c", "16384", "-np", "4"]
+    slots = local_model_slots(total_gb)
+    args += ["-c", str(4096 * slots), "-np", str(slots)]
 
     return args
 
@@ -185,6 +198,27 @@ def detect_accelerator() -> str:
     return "cpu"
 
 
+def _container_memory(
+    total: int, available: int, root: Path = Path("/sys/fs/cgroup")
+) -> tuple[int, int]:
+    """Bound Linux host figures by the container's hard limit and remaining bytes."""
+    for limit_file, usage_file in (
+        ("memory.max", "memory.current"),
+        ("memory/memory.limit_in_bytes", "memory/memory.usage_in_bytes"),
+    ):
+        try:
+            limit = int((root / limit_file).read_text())
+        except (OSError, ValueError):
+            continue
+        if 0 < limit <= total:
+            try:
+                used = int((root / usage_file).read_text())
+            except (OSError, ValueError):
+                return limit, min(available, limit)
+            return limit, min(available, max(0, limit - used))
+    return total, available
+
+
 def get_system_memory_info() -> dict[str, Any]:
     """
     Inspect total and available system memory across macOS, Linux, and Windows.
@@ -230,19 +264,20 @@ def get_system_memory_info() -> dict[str, Any]:
         if sys.platform == "darwin":
             try:
                 vm = subprocess.check_output(
-                    ["/usr/sbin/vm_stat"], stderr=subprocess.DEVNULL, timeout=5
+                    ["/usr/bin/vm_stat"], stderr=subprocess.DEVNULL, timeout=5
                 ).decode()
                 v_page_size = 4096
                 free_pages = 0
-                speculative_pages = 0
+                inactive_pages = 0
                 for line in vm.splitlines():
                     if "page size of" in line:
                         v_page_size = int(line.split()[7])
                     elif "Pages free:" in line:
                         free_pages = int(line.split(":")[1].strip().rstrip("."))
-                    elif "Pages speculative:" in line:
-                        speculative_pages = int(line.split(":")[1].strip().rstrip("."))
-                free_bytes = (free_pages + speculative_pages) * v_page_size
+                    elif "Pages inactive:" in line:
+                        inactive_pages = int(line.split(":")[1].strip().rstrip("."))
+                # Include reclaimable inactive pages in this availability estimate.
+                free_bytes = (free_pages + inactive_pages) * v_page_size
             except Exception:
                 logger.debug("vm_stat failed, estimating free memory as 25% of total")
                 free_bytes = int(total_bytes * 0.25)
@@ -257,6 +292,7 @@ def get_system_memory_info() -> dict[str, Any]:
             except Exception:
                 logger.debug("/proc/meminfo read failed, estimating free memory as 25% of total")
                 free_bytes = int(total_bytes * 0.25)
+            total_bytes, free_bytes = _container_memory(total_bytes, free_bytes)
         else:
             free_bytes = int(total_bytes * 0.3)
 
@@ -277,19 +313,15 @@ def get_system_memory_info() -> dict[str, Any]:
     }
 
 
-# Audit MEDIUM backend-3: ingest embedding batch size follows the RAM tier so
-# lean hosts never hold a 50-vector torch batch while high-RAM hosts get
-# throughput (lean 32 / standard 64 / high 128).
-_INGEST_EMBED_BATCH_BY_TIER = (("lean", 32), ("standard", 64), ("high", 128))
+# Bound the padded inference tensors as well as the outer ingestion batch.
+_INGEST_EMBED_BATCH_BY_TIER = {"lean": 8, "standard": 32, "high": 64}
 
 
-def get_ingest_embed_batch_size(default: int = 64) -> int:
+def get_ingest_embed_batch_size(default: int = 8) -> int:
     """Return the tier-appropriate ingest embedding batch size."""
     try:
         tier = str(get_cached_hardware_profile().get("tier", ""))
-        for prefix, size in _INGEST_EMBED_BATCH_BY_TIER:
-            if tier.startswith(prefix):
-                return size
+        return _INGEST_EMBED_BATCH_BY_TIER.get(tier.partition("_")[0], default)
     except Exception as exc:
         logger.debug("Tier batch-size lookup failed; using default", error=str(exc))
     return default
@@ -353,20 +385,14 @@ def detect_hardware_profile() -> dict[str, Any]:
         tier = "lean_accelerated" if device in ("mps", "cuda") else "lean_cpu"
         recommended_llm = cfg.llm_model_for("llama_cpp")
         recommended_llm_alt = cfg.llm_model_for("ollama")
-        max_batch_size = 16
-        max_concurrency = 2
     elif total_ram <= 16.5:
         tier = "standard_accelerated" if device in ("mps", "cuda") else "standard_cpu"
         recommended_llm = cfg.llm_model_for("mlx") if device == "mps" else cfg.standard_local_model
         recommended_llm_alt = cfg.llm_model_for("ollama")
-        max_batch_size = 32
-        max_concurrency = 4
     else:
         tier = "high_performance"
         recommended_llm = cfg.llm_model_for("mlx") if device == "mps" else cfg.standard_local_model
         recommended_llm_alt = cfg.llm_model_for("ollama")
-        max_batch_size = 64
-        max_concurrency = 8
 
     # System Health Evaluation
     process_rss_mb = get_memory_usage_mb()
@@ -401,8 +427,8 @@ def detect_hardware_profile() -> dict[str, Any]:
             "primary_llm": recommended_llm,
             "secondary_llm": recommended_llm_alt,
             "primary_embedding": recommended_embedding,
-            "max_batch_size": max_batch_size,
-            "max_concurrency": max_concurrency,
+            "max_batch_size": _INGEST_EMBED_BATCH_BY_TIER[tier.partition("_")[0]],
+            "max_concurrency": local_model_slots(total_ram),
         },
         "health": {
             "status": health_status,

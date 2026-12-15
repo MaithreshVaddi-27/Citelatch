@@ -143,9 +143,13 @@ def test_invoke_counted_refuses_before_call_when_budget_spent():
         finally:
             end_analysis(tok)
 
-    with patch(CONFIG_PATH, return_value=_cfg("ollama", cap=1)):
+    with (
+        patch(CONFIG_PATH, return_value=_cfg("ollama", cap=1)),
+        patch("app.llm.llm_ledger.logger") as log,
+    ):
         asyncio.run(run())
     assert llm.ainvoke.await_count == 1
+    assert log.warning.call_args.kwargs["exhausted_limits"] == ["llm calls"]
 
 
 def test_budget_guard_does_not_fire_for_local_however_many_calls():

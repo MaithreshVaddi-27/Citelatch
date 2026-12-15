@@ -103,6 +103,14 @@ async def batch_verify_claims_nli(
     if not claims or not chunks:
         return {}
 
+    if provider is None and model is None:
+        cfg = get_model_config()
+        provider, model = cfg.verification_provider, cfg.verification_model
+
+    # Avoid a nested verdict array for a single claim on compact models.
+    if len(claims) == 1 and is_small_model(model, provider):
+        return {1: await verify_claim_nli(claims[0], chunks, provider, model, context_str)}
+
     if context_str is None:
         context_str = format_context(chunks)
     claims_list_str = "\n".join(f"{i}. {text}" for i, text in enumerate(claims, start=1))

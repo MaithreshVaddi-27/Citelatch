@@ -288,9 +288,9 @@ The dense leg in `retriever.py`:
 
 1. obtains the async Qdrant client;
 2. gets the target collection’s expected dimension (cached metadata);
-3. checks an in-memory query embedding LRU under an `onnx:` namespace;
-4. if needed, embeds the query in a worker thread with the cached ONNX model;
-5. aligns dimensions as a last-resort compatibility measure, logging mismatch loudly; and
+3. calls the embedding wrapper in a worker thread to look up the query by mode and normalized text;
+4. computes and stores the ONNX vector on a cache miss;
+5. rejects a vector whose dimension differs from the known collection dimension; and
 6. calls Qdrant `query_points` using the default dense vector.
 
 The project explicitly treats a real infrastructure failure as `RetrievalOutageError`. An empty successful query means “the index ran and found no matching point”; that is a different result from “Qdrant or the embedding model is unavailable.” This distinction prevents the UI from falsely telling a user there is no evidence when the search service is actually broken.
@@ -375,11 +375,10 @@ top candidates --more precise pair scoring--> best evidence context
 
 `rerank_candidate_chunks()` delegates CPU-bound inference to a worker thread. `_rerank_sync()`:
 
-1. caps the candidates using configured reranker depth (at least as wide as fusion/context bounds);
-2. forms `(query, text)` pairs;
-3. checks a thread-safe LRU cache keyed by a hash of query and passage text;
-4. predicts scores for uncached pairs in batches; and
-5. sorts candidates by descending `rerank_score`, then slices to the context budget.
+1. Limits the candidate set to the configured scoring depth.
+2. Forms `(query, text)` pairs and scores them in fresh batches on each call.
+3. Sorts scored candidates by descending `rerank_score`, followed by any unscored candidates in their original order.
+4. Slices the ranked list to the context budget.
 
 The configured cross-encoder is `cross-encoder/ms-marco-MiniLM-L-6-v2`, with ONNX enabled. If the model cannot load or scoring fails, the system logs the issue and returns the previous retrieval ordering. That keeps the run usable, but relevance quality may be lower.
 
@@ -556,7 +555,7 @@ LangGraph models a workflow as a graph of named nodes that read/update shared st
 
 ### 13.2 Shared state
 
-`AgentState` holds the analysis id, user id, KB id, original/current query, answer, chunks, evidence ids, claims, attempts, pass/fail state, diagnosis, recovery strategy, selected provider/model, web-search settings, cache-hit flag, node errors, and recovery token/latency counters.
+`AgentState` holds the analysis id, user id, KB id, original/current query, answer, chunks, evidence ids, claims, attempts, pass/fail state, diagnosis, recovery strategy, selected provider/model, web-search settings, node errors, and recovery token/latency counters.
 
 ### 13.3 Nodes and edges
 
@@ -611,7 +610,7 @@ knowledge_bases API route
     → Mongo canonical chunks + Qdrant vectors
 ```
 
-`kb_service.py` handles KB ownership, document metadata, duplicate content handling, snapshots, rollback, and deletion. It coordinates cleanup of Qdrant vectors, Mongo records, page images, and semantic cache entries. When deleting a document, vector deletion is ordered before metadata deletion so a vector-store failure leaves the document record available for retry.
+`kb_service.py` handles KB ownership, document metadata, duplicate content handling, snapshots, rollback, and deletion. It coordinates cleanup of Qdrant vectors, Mongo records, and page images. When deleting a document, vector deletion is ordered before metadata deletion so a vector-store failure leaves the document record available for retry.
 
 ### Analysis flow
 
@@ -638,9 +637,6 @@ It keeps HTTP concerns (authentication, schema validation, status codes) apart f
 | Mechanism | What it avoids or controls |
 |---|---|
 | Embedding in-memory LRU | Re-embedding recent queries in one process |
-| Embedding SQLite cache | Recomputing embeddings across backend restarts |
-| Reranker LRU | Re-scoring identical question/passage pairs |
-| Semantic answer cache | Repeating generation for highly similar queries |
 | Context sorting/deduplication | Duplicate prompt text and unstable prompt prefixes |
 | Adaptive retrieval/context width | Excess candidate scoring and LLM input tokens |
 | Tier-aware caps | Overloading smaller local models with too many chunks/claims |
@@ -648,7 +644,7 @@ It keeps HTTP concerns (authentication, schema validation, status codes) apart f
 | Recovery token/time budgets | Repeating expensive recovery indefinitely |
 | Timeouts and branch degradation | One slow search branch blocking all retrieval |
 
-Semantic answer-cache reuse is in a safe mode: the answer text may be reused only after fresh retrieval, and claims/evidence/NLI are recomputed against current KB evidence. Web-search-enabled requests bypass that cache. KB mutations invalidate matching cache entries.
+The embedding cache lasts for the lifetime of the process. A cache hit saves an embedding computation. Retrieval still queries the index, and the pipeline does not reuse a previous answer.
 
 The RAG defaults include dense top-k 20, fusion top-k 20, max evidence context 8, maximum verified claims 8, targeted claim retrieval budget 3, and 2 recovery attempts. Hardware tier caps can reduce those for lean local environments.
 

@@ -225,7 +225,8 @@ SUPPORTED_CLAIM = [
 
 
 @pytest.mark.asyncio
-async def test_recovery_exhaustion_keeps_the_last_real_verification():
+@pytest.mark.parametrize("cap", [0, 1, 2])
+async def test_recovery_exhaustion_keeps_the_last_real_verification(monkeypatch, cap):
     """When the recovery budget runs out, the run ends with the verdict it earned.
 
     Before the fix the recovery node cleared the claims and the final verdict
@@ -233,18 +234,16 @@ async def test_recovery_exhaustion_keeps_the_last_real_verification():
     "No claims extracted for verification" instead of the real
     EVIDENCE_CONFLICT.
     """
+    monkeypatch.setenv("RECOVERY_MAX_ATTEMPTS", str(cap))
     graph, calls = _compiled_graph()
-    cfg = get_model_config()
-    rounds = cfg.max_recovery_attempts
 
     # Every verification round contradicts the same claim.
-    patched = _patched_runtime([CONTRADICTED_CLAIM] * (rounds + 1))
+    patched = _patched_runtime([CONTRADICTED_CLAIM] * (cap + 1))
     with patched[0], patched[1], patched[2], patched[3]:
         final = await graph.ainvoke(_initial_state())
 
-    # The loop really ran: retrieval was entered more than once.
-    assert calls.count("retrieval") == rounds, calls
-    assert final["attempts"] == cfg.max_recovery_attempts
+    assert calls == ["retrieval", "generation"] * (cap + 1)
+    assert final["attempts"] == cap
 
     # The final verdict reflects the claims that were actually verified.
     assert final["claims"], "the verified claims were lost"
@@ -261,29 +260,48 @@ async def test_recovery_exhaustion_keeps_the_last_real_verification():
 
 
 @pytest.mark.asyncio
-async def test_successful_recovery_loops_back_and_reports_the_fresh_verdict():
-    """A recovery round that fixes the problem must produce the fresh verdict.
-
-    This is the routing fix: before it, the graph never re-entered retrieval,
-    so a second (successful) verification round could never happen.
-    """
+@pytest.mark.parametrize(("cap", "failures"), [(2, 0), (1, 1), (2, 1), (2, 2)])
+async def test_successful_recovery_loops_back_and_reports_the_fresh_verdict(
+    monkeypatch, cap, failures
+):
+    """Stop at the first passing verification, including on the last allowed retry."""
+    monkeypatch.setenv("RECOVERY_MAX_ATTEMPTS", str(cap))
     graph, calls = _compiled_graph()
 
-    patched = _patched_runtime([CONTRADICTED_CLAIM, SUPPORTED_CLAIM])
+    patched = _patched_runtime([CONTRADICTED_CLAIM] * failures + [SUPPORTED_CLAIM])
     with patched[0], patched[1], patched[2], patched[3]:
         final = await graph.ainvoke(_initial_state())
 
-    # The graph looped back to retrieval for a second round.
-    assert calls.count("retrieval") == 2, calls
-    assert calls.count("generation") == 2, calls
+    assert calls == ["retrieval", "generation"] * (failures + 1)
+    assert final["attempts"] == failures
 
-    # The final state carries the SECOND round's verdict, not the first.
+    # The successful round supersedes the earlier failed verification.
     assert final["verdict_status"] == "PASS"
     assert final["claims"][0]["state"] == "SUPPORTED"
 
     verdict = verdict_from_state(final, _thresholds())
     assert verdict.diagnosis_type is DiagnosisType.NONE
     assert verdict.reliability_score == 1.0
+
+
+@pytest.mark.asyncio
+async def test_deadline_during_last_recovery_preserves_verification(monkeypatch):
+    monkeypatch.setenv("RECOVERY_MAX_ATTEMPTS", "1")
+    graph, calls = _compiled_graph()
+    patched = _patched_runtime([CONTRADICTED_CLAIM])
+    with (
+        patched[0],
+        patched[1],
+        patched[2],
+        patched[3],
+        patch("app.rag.agent.graph.nodes.recovery.deadline_spent", return_value=True),
+    ):
+        final = await graph.ainvoke(_initial_state())
+
+    assert calls == ["retrieval", "generation"]
+    assert final["diagnosis_type"] == "RECOVERY_BUDGET_EXHAUSTED"
+    assert final["claims"] == CONTRADICTED_CLAIM
+    assert final["answer"] == ANSWER
 
 
 @pytest.mark.asyncio
@@ -356,7 +374,15 @@ async def test_recovery_node_records_the_next_step_in_the_state():
 
 
 @pytest.mark.asyncio
-async def test_recovery_node_restores_the_verification_when_the_loop_ends():
+@pytest.mark.parametrize(
+    ("tokens", "latency", "limits"),
+    [
+        (True, False, ["estimated tokens"]),
+        (False, True, ["latency"]),
+        (True, True, ["estimated tokens", "latency"]),
+    ],
+)
+async def test_recovery_node_restores_the_verification_when_the_loop_ends(tokens, latency, limits):
     """When no further round is allowed, the last verification is restored."""
     from app.rag.agent.graph.nodes.recovery import recovery_node
 
@@ -377,9 +403,11 @@ async def test_recovery_node_restores_the_verification_when_the_loop_ends():
     state["diagnosis_failures"] = ["1/1 claims contradicted by evidence"]
     # Budget spent: this recovery round is the last one.
     state["attempts"] = cfg.max_recovery_attempts - 1
-    state["recovery_tokens_used"] = cfg.max_recovery_tokens + 1
+    state["recovery_tokens_used"] = cfg.max_recovery_tokens if tokens else 0
+    state["recovery_latency_ms"] = cfg.max_recovery_latency_seconds * 1000 if latency else 0
 
     with (
+        patch("app.rag.agent.graph.nodes.recovery.logger") as log,
         patch("app.rag.agent.graph.add_trace_event", AsyncMock()),
         patch("app.rag.agent.graph.get_collection", MagicMock(return_value=db)),
         patch("app.rag.agent.graph.get_verification_model", MagicMock(return_value=model)),
@@ -387,6 +415,12 @@ async def test_recovery_node_restores_the_verification_when_the_loop_ends():
         result = await recovery_node(state)
 
     assert result["diagnosis_type"] == "RECOVERY_BUDGET_EXHAUSTED"
+    assert log.warning.call_args.kwargs["exhausted_limits"] == limits
+    assert result["diagnosis_failures"][0].startswith(
+        f"Recovery budget exhausted ({', '.join(limits)})"
+    )
+    model.ainvoke.assert_not_awaited()
+    db.insert_one.assert_not_awaited()
     assert result["recovery_next"] == "end"
     # The verified claims survived the recovery round.
     assert result["claims"], "the verified claims were lost"

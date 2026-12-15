@@ -1,0 +1,23 @@
+{
+  "1": {
+    "verdict": "CONTRADICTED",
+    "supporting_segments": [
+      1
+    ],
+    "explanation": "The segments state the opposite."
+  },
+  "2": {
+    "verdict": "CONTRADICTED",
+    "supporting_segments": [
+      2
+    ],
+    "explanation": "The segments state the opposite."
+  },
+  "3": {
+    "verdict": "SUPPORTED",
+    "supporting_segments": [
+      3
+    ],
+    "explanation": "The segment states it directly."
+  }
+}

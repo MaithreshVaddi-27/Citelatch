@@ -1,0 +1,41 @@
+{
+  "scope": "Owner-approved paired E4 development pilot on the historical seed-42 questions. Prior exposure. No replacement or pooling. Local only, B2 followed by T-Full on the same single-document knowledge bases.",
+  "served": {
+    "mlx-community/Llama-3.2-3B-Instruct-4bit": 83,
+    "mlx-community/SmolLM3-3B-4bit": 141
+  },
+  "files": {
+    "B2-config.json": "050d83c5f3e3c6ee167c3761325a6a6976a1f483be8413ba9655d49159e35f37",
+    "B2-documents.json": "9835544ff11c4ec1ed43d2c53c40cbc18447aed55a60fbbad57cd0bb711303c8",
+    "B2-records.jsonl": "9b884dc34350ed80993794b051ebdbd00cc5851bb5ce3040f80ddf806be6af4b",
+    "B2-records.manifest.json": "b9678bdbff9f5f73692e603f9719c25007ef2a3d91de4835359c6da780696cec",
+    "T-Full-config.json": "31056579d46bd93593b30d3911b2d2a650ea89cb640b0c2659cec09299a235bb",
+    "T-Full-documents.json": "9835544ff11c4ec1ed43d2c53c40cbc18447aed55a60fbbad57cd0bb711303c8",
+    "T-Full-records.jsonl": "b45c9c5c0d64c63a2fe99a514df600195362021c021d2a4e37280c525f7554de",
+    "T-Full-records.manifest.json": "8016614d7ac46775848e234072a8183c6d8f812abac7e062020155b077a45b01",
+    "check_trace.py": "f938cc469521070f63a5dbe76696297d66a106e6831dcab43b6f3e256a53216e",
+    "diagnostics.txt": "37f3e8c8020a867c3b2555ece6934002f6e2c83bb242f8afa9aa82299aace2d3",
+    "driver-sources.json": "213149c0229cb49f2e7575d530e6e5a9d48a53ceca426de80c02951a448e8651",
+    "models.json": "33f27f965dbef2e50f7d4370639bc55217a84d54f16632919023120271917804",
+    "plan.json": "4ec7389fae5098a4dae8dee7f2aa25f7149f47910f7597d78e9c65744f8fc0b5",
+    "prior-driver-sources.json": "ff331b179a7308b42dfa0e6babb59579bb8e194f788b939abfd88ce1b4067ee4",
+    "score.py": "bfb58b14cd9c4adf0a222915129854570cc09c383743177c7f78b00ed7afb2d4",
+    "summary.json": "40eabd3ec9882096843da3aa7751ac7fbe353c68707373350d4ef52445fe685d",
+    "trace.jsonl": "2568c0ab1c31f115b1c8db2d67585b774c8bf075474a58103ea7fd23d0f9731e"
+  },
+  "private": {
+    "observations.jsonl": "ecc4707d229cdae3ada7c9fb50027cb096811053345d1bfbde97c525b3b09d9f",
+    "api-T-Full.log": "a4128eebacbd2fc633fb31e1a386a1faf8826ce90d9fbe4640d12c34f80140c6",
+    "mlx.log": "9b32feed496d1dada967709bd7c8d085107621d2338948f7a956904cceee2fbe",
+    "mongo.log": "88175334c7c58e785187faecea3bcdb966f85c9dd1a9db9aa360bda48baf370e"
+  },
+  "prior_private": {
+    "observations.jsonl": "cd4ad60e84784aec15b2a9f73a34dc191a308407799f314a916ba533c1d4f174",
+    "api-B2.log": "b593a03a01056d152b33fe8d493ee898a7fe8a587a8d41a4f582ed1045797eea",
+    "api-T-Full.log": "80b80cd6faf0f0472584fc22aba6300cf09f174e6de720117926378d6d2b3cdb",
+    "mlx.log": "d385ad8ba26d87e1b218935dc5725740561876a2391a6efbed9a855ec728edfb",
+    "mongo.log": "f2a475bde4cd90749a087d38c70ebe2d734889791188ba34a80f1e10542bd5d6"
+  },
+  "broken_pipes": 3,
+  "requests": 227
+}

@@ -8,8 +8,11 @@ inline in graph.py.
 from __future__ import annotations
 
 from app.config import get_model_config
+from app.observability.logging import get_logger
 from app.rag.agent.graph.budget import deadline_spent, mark_budget_exhausted
 from app.rag.agent.graph.state import AgentState
+
+logger = get_logger(__name__)
 
 __all__ = [
     "should_end",
@@ -32,7 +35,10 @@ def should_recover(state: AgentState) -> str:
     cfg = get_model_config()
     max_recovery = cfg.max_recovery_attempts
 
-    if state["verdict_status"] == "PASS" or state["attempts"] >= max_recovery:
+    if state["verdict_status"] == "PASS":
+        return "end"
+    if state["attempts"] >= max_recovery:
+        logger.info("Recovery stopped", exhausted_limits=["recovery attempts"])
         return "end"
     # Analysis-wide wall-clock budget.
     if deadline_spent(state):

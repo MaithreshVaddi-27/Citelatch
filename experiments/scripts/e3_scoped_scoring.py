@@ -17,15 +17,15 @@ original responses against gold spans (ragtruth_detection.py).
 Usage:
   apps/api/.venv/bin/python experiments/scripts/e3_scoped_scoring.py \
       --record B2=experiments/results/e3scoped/B2-records.jsonl \
-      --record T-Full=experiments/results/e3scoped/T-Full-records.jsonl \
+      --record T-Full-local=experiments/results/e3scoped/T-Full-local-records.jsonl \
       --out experiments/results/e3scoped/summary.json
 """
 
 import argparse
-import json
 from pathlib import Path
 
-from _common import bootstrap_ci
+from _common import bootstrap_ci, write_summary
+from arm_manifest import read_arms
 from e2_scoped_scoring import mean_max_cosine
 
 
@@ -46,7 +46,9 @@ def score_arm(records: list[dict], support_fn) -> dict:
                 "status": rec.get("status"),
                 "n_claims": len(claims),
                 "unsupported_claim_rate": unsupported_claim_rate(claims),
-                "emb_support_mean_maxcos": support_fn(rec.get("answer") or "", rec.get("served_contexts") or []),
+                "emb_support_mean_maxcos": support_fn(
+                    rec.get("answer") or "", rec.get("served_contexts") or []
+                ),
             }
         )
     done = [p for p in per_item if p["status"] == "completed"]
@@ -55,6 +57,7 @@ def score_arm(records: list[dict], support_fn) -> dict:
     agg = {
         "n": len(per_item),
         "completed": len(done),
+        "completed_fraction": len(done) / len(records) if records else None,
         "abstained": sum(1 for p in per_item if p["status"] == "abstained"),
         "failed": sum(1 for p in per_item if p["status"] == "failed"),
         "unsupported_claim_rate_mean": (sum(rates) / len(rates)) if rates else None,
@@ -79,29 +82,24 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--record", action="append", required=True, metavar="ARM=PATH")
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--holm-family", help="Prespecified family covering all paired contrasts here")
     args = ap.parse_args()
 
-    arms: dict[str, dict] = {}
-    for spec in args.record:
-        arm, _, path = spec.partition("=")
-        records = [json.loads(l) for l in Path(path).read_text(encoding="utf-8").splitlines() if l.strip()]
+    records_by_arm, full = read_arms(args.record, "source_id")
+    arms = {}
+    for arm, records in records_by_arm.items():
         arms[arm] = score_arm(records, mean_max_cosine)
 
     comparisons = {}
-    if "T-Full" in arms and "B2" in arms:
-        comparisons["T-Full minus B2 (emb_support_mean_maxcos)"] = paired_support(
-            arms["B2"]["per_item"], arms["T-Full"]["per_item"]
-        )
+    comparisons[f"{full} minus B2 (emb_support_mean_maxcos)"] = paired_support(
+        arms["B2"]["per_item"], arms[full]["per_item"]
+    )
     summary = {
-        "scope": "E3-scoped LOCAL pilot: unsupported-claim rate + EMB support proxy; NOT official RAGTruth Span-F1",
+        "scope": "E3-scoped LOCAL pilot: unsupported-claim rate and EMB proxy, no Span-F1",
         "arms": {a: v["aggregate"] for a, v in arms.items()},
         "comparisons": comparisons,
     }
-    text = json.dumps(summary, indent=2)
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(text, encoding="utf-8")
-    print(text)
+    write_summary(summary, args.out, args.holm_family)
     return 0
 
 

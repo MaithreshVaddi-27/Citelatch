@@ -20,7 +20,7 @@
 | FreshQA | Sheet 1, 600 rows | Temporal/false-premise answering | **NOT RUN** (canonical sheet unconfirmed) |
 | FEVER / NQ-open | 100-row mirror samples | — | **NOT RUN** (sanity only) |
 | HotpotQA (E1 scoped) | 1,000 sampled queries / 5,860 corpus | Open-corpus LEX vs EMB vs HYBRID vs EMB+RERANK | **DONE 2026-12-13** (§13) |
-| WikiContradict | Identity verified (NeurIPS 2024); data not located | — | **BLOCKED** — formally excluded until sourced |
+| WikiContradict | 253 questions (MIT) | E4-lite retrieval and a 30-question live pilot | Sourced. See §9 for scope and artifacts. |
 | Internal `baseline_v1` (27 queries) | Repo fixture | Regression smoke | Fixture only, **never benchmark evidence** |
 
 Freeze state: `experiments/results/freeze-manifest.json` generated clean-tree (`dirty:false`) at
@@ -179,15 +179,17 @@ licence/provenance status — regenerate via `experiments/scripts/freeze_dataset
 not frozen. Intended roles only: FEVER = isolated NLI calibration, HotpotQA = multi-hop sanity,
 NQ = null/abstention sanity — none is end-to-end RAG evidence.
 
-## 9. WikiContradict (BLOCKED / excluded — identity verified 2026-12-12)
+## 9. WikiContradict (source confirmed)
 
 Paper verified via OpenAlex: *WikiContradict: A Benchmark for Evaluating LLMs on Real-World
 Knowledge Conflicts from Wikipedia*, NeurIPS 2024 Datasets & Benchmarks Track,
 arXiv:2406.13805, DOI 10.52202/079017-3481. 253 instances + 55 human-eval subset design.
-Data still unlocated after: GitHub repository search (0 repos), Hugging Face datasets API
-(empty), arXiv abs page (no data links), NeurIPS proceedings fetch (timed out in audit env).
-Formally excluded from current claims; next step is the paper's data-availability statement /
-author contact (P1). Conflict-detection claims must not cite it until sourced.
+
+**Correction (2026-12-13).** The initial search missed [IBM Research’s dataset](https://huggingface.co/datasets/ibm-research/Wikipedia_contradict_benchmark).
+The [dataset manifest](../../experiments/results/dataset-freeze-manifest.json) records the MIT licence and SHA-256 of the RAG-QA CSV.
+The [E4-lite retrieval results](../../experiments/results/wikicontradict/wikicontradict-retrieval.json) measure retrieval of both sides of a conflict across 253 questions.
+The separate [live pilot](../../experiments/results/e4/wikicontradict-live-records.jsonl) covers 30 questions.
+Its lexical checks alone cannot establish whether an answer handles a conflict correctly.
 
 ## 10. Internal fixture — `baseline_v1.jsonl` (27 queries) + Gate-3-lite pilot (2026-12-12)
 

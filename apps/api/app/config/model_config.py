@@ -283,6 +283,9 @@ class ModelConfig:
                 or str(self._get("verification", "model"))
             )
         if p == "mlx":
+            verifier = _blank_as_none("MLX_VERIFICATION_MODEL")
+            if verifier:
+                return verifier.strip()
             env_model = os.environ.get("MLX_MODEL")
             if env_model:
                 return env_model
@@ -437,7 +440,7 @@ class ModelConfig:
     # ── ONNX Runtime (shared embedding + reranker engine) ──────────────
     # Central knobs for every ORT session (see `onnx:` in models.yaml).
     # Env vars (ONNX_*) win over yaml so a deploy can tune without editing
-    # config. 0 intra-op threads = auto → min(cpu_count, 4) at session build.
+    # config. 0 intra-op threads = auto based on RAM and available CPUs.
     @property
     def onnx_providers(self) -> list[str]:
         env_val = _blank_as_none("ONNX_PROVIDERS")
@@ -918,9 +921,13 @@ class ModelConfig:
             "embedding_model": self.embedding_model,
             "embedding_version": self.embedding_version,
             "embedding_dimensionality": self.embedding_dimensionality,
+            "onnx_requested_providers": self.onnx_providers,
+            "onnx_intra_op_threads": self.onnx_intra_op_threads,
+            "onnx_embed_micro_batch": self.onnx_embed_micro_batch,
             "verification_provider": self.verification_provider,
             "verification_model": self.verification_model,
             "verification_enabled": self.verification_enabled,
+            "fused_decompose_verify": self.fused_decompose_verify,
             "temporal_filter_enabled": self.temporal_filter_enabled,
             "reranker_enabled": self.reranker_enabled,
             "reranker_model": self.reranker_model if self.reranker_enabled else None,

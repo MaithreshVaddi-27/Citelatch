@@ -1,0 +1,111 @@
+{
+  "scope": "Local fixture pilot. A is the higher retry cap. Latency is descriptive.",
+  "bootstrap": {
+    "seed": 42,
+    "resamples": 10000
+  },
+  "arms": {
+    "T-no-recovery": {
+      "n": 27,
+      "completed": 20,
+      "completed_fraction": 0.7407407407407407,
+      "matches": 23,
+      "match_fraction": 0.8518518518518519,
+      "match_wilson95": [
+        0.6752,
+        0.9408
+      ],
+      "terminal_p50_ms": 6083.6,
+      "terminal_p95_ms": 12104.1
+    },
+    "T-recovery-1": {
+      "n": 27,
+      "completed": 20,
+      "completed_fraction": 0.7407407407407407,
+      "matches": 23,
+      "match_fraction": 0.8518518518518519,
+      "match_wilson95": [
+        0.6752,
+        0.9408
+      ],
+      "terminal_p50_ms": 6250.6,
+      "terminal_p95_ms": 22278.8
+    },
+    "T-Full": {
+      "n": 27,
+      "completed": 20,
+      "completed_fraction": 0.7407407407407407,
+      "matches": 23,
+      "match_fraction": 0.8518518518518519,
+      "match_wilson95": [
+        0.6752,
+        0.9408
+      ],
+      "terminal_p50_ms": 16209.6,
+      "terminal_p95_ms": 93590.4
+    }
+  },
+  "comparisons": {
+    "T-recovery-1 minus T-no-recovery": {
+      "n": 27,
+      "a_only_correct": 0,
+      "b_only_correct": 0,
+      "discordant": 0,
+      "method": "exact_binomial",
+      "statistic": 0.0,
+      "p_value": 1.0,
+      "match_delta": 0.0,
+      "match_ci95": [
+        0.0,
+        0.0
+      ],
+      "cohens_h": 0.0,
+      "mean_terminal_delta_ms": 1779.2131542982706,
+      "terminal_delta_ci95_ms": [
+        768.5037994125634,
+        2964.455606336102
+      ]
+    },
+    "T-Full minus T-no-recovery": {
+      "n": 27,
+      "a_only_correct": 0,
+      "b_only_correct": 0,
+      "discordant": 0,
+      "method": "exact_binomial",
+      "statistic": 0.0,
+      "p_value": 1.0,
+      "match_delta": 0.0,
+      "match_ci95": [
+        0.0,
+        0.0
+      ],
+      "cohens_h": 0.0,
+      "mean_terminal_delta_ms": 19205.29931640744,
+      "terminal_delta_ci95_ms": [
+        10589.519091042112,
+        29384.154703815173
+      ]
+    },
+    "T-Full minus T-recovery-1": {
+      "n": 27,
+      "a_only_correct": 0,
+      "b_only_correct": 0,
+      "discordant": 0,
+      "method": "exact_binomial",
+      "statistic": 0.0,
+      "p_value": 1.0,
+      "match_delta": 0.0,
+      "match_ci95": [
+        0.0,
+        0.0
+      ],
+      "cohens_h": 0.0,
+      "mean_terminal_delta_ms": 17426.086162109168,
+      "terminal_delta_ci95_ms": [
+        9629.306632742993,
+        26632.54880854166
+      ]
+    }
+  },
+  "holm_artifact": "summary.holm.json"
+}
