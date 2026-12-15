@@ -35,10 +35,10 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install ruff and mypy
+      - name: Install ruff
         # Pinned: unpinned `ruff` broke CI when 0.16.9 added E402 coverage
         # (conftest import order). Bump deliberately with a lint pass.
-        run: pip install "ruff==0.16.9" "mypy==2.3.1"
+        run: pip install "ruff==0.16.9"
 
       - name: Lint
         run: ruff check app/ tests/ scripts/
@@ -53,12 +53,6 @@ jobs:
         # repository-root `ruff.toml`, so the same standard applies to both.
         working-directory: ./
         run: ruff check scripts/ && ruff format --check scripts/
-
-      - name: Type check (mypy ratchet)
-        # N-94: mypy was configured but never run, so its 48-error backlog was
-        # invisible. Fails only on NEW errors (ceiling ratchets down over time).
-        working-directory: ./
-        run: ./scripts/checks/typecheck_ratchet.sh
 
       - name: Port registry drift check
         run: python3 ../../scripts/checks/apply_ports.py --check
@@ -80,7 +74,12 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev]" "mypy==2.3.1"
+
+      - name: Type check (mypy ratchet)
+        # Run with the API's typed dependencies installed.
+        working-directory: ./
+        run: ./scripts/checks/typecheck_ratchet.sh
 
       - name: Validate configuration
         # Ensures models.yaml is valid YAML and has required sections
