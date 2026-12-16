@@ -1,5 +1,7 @@
 # TrustRAG — Implementation Sequence (dependency-aware, gated)
 
+> **Codex · R02 · 2026-12-16.** Historical planning record. The [verified inventory](../agent-handoff/codex-initial-review.md) counts 35 dataset files. WikiContradict has [253 questions](../../experiments/results/wikicontradict/wikicontradict-retrieval.json), superseding the 506-row estimate. Any recruitment or execution instructions below are superseded by the [paired protocol hold](ANNOTATION_KIT.md) and [decision log](../agent-handoff/decision-log.md).
+
 > **Gate rule:** each phase exits only on its acceptance evidence. No phase
 > starts major code/experiment work before the prior gate passes.
 > **This document is the approval gate — STOP here pending explicit user approval.**

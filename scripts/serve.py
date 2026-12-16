@@ -305,7 +305,11 @@ def find_python() -> str | None:
             continue
         try:
             check = subprocess.run(  # noqa: S603 — validated interpreter path, fixed argv
-                [exe, "-c", "import sys, uvicorn; assert sys.version_info >= (3, 11)"],
+                [
+                    exe,
+                    "-c",
+                    "import sys, uvicorn; sys.exit(not ((3, 11) <= sys.version_info < (3, 13)))",
+                ],
                 capture_output=True,
                 timeout=20,
                 check=False,
@@ -371,12 +375,13 @@ def remote_api_override() -> bool:
 
 
 def cmd_doctor(ports: dict[str, int]) -> int:
+    running = {service: probe(service, ports) for service in PROBES}
     checks: list[tuple[str, bool, str]] = [
         ("ports registry", PORTS_YAML.exists(), str(PORTS_YAML)),
         ("root .env", (REPO / ".env").exists(), "copy .env.example to .env"),
         ("backend venv python", find_python() is not None, "pip install -e '.[dev]' in apps/api"),
-        ("npm", find_npm() is not None, "install Node.js 20+"),
-        ("frontend deps", (WEB_DIR / "node_modules").exists(), "npm install in apps/web"),
+        ("npm", find_npm() is not None, "install Node.js 22+"),
+        ("frontend deps", (WEB_DIR / "node_modules").exists(), "npm ci in apps/web"),
         # A local VITE_API_URL bypasses the Vite dev proxy and breaks CORS.
         # .env.example documents the empty value for exactly this reason.
         (
@@ -391,17 +396,16 @@ def cmd_doctor(ports: dict[str, int]) -> int:
         ),
         (
             "mongod",
-            shutil.which("mongod") is not None,
-            "install MongoDB or use docker compose up mongodb",
+            running["mongodb"] or shutil.which("mongod") is not None,
+            "install mongod or start MongoDB on the configured port",
         ),
-        ("ollama", shutil.which("ollama") is not None, "optional: install Ollama for local LLM"),
     ]
     failed = 0
     for name, ok, hint in checks:
         print(f"{'PASS' if ok else 'FAIL'}  {name:22} {'' if ok else hint}")
         failed += 0 if ok else 1
-    for service in ("mongodb", "ollama", "backend", "frontend"):
-        state = "PASS" if probe(service, ports) else "DOWN"
+    for service, up in running.items():
+        state = "PASS" if up else "DOWN"
         print(f"{state}  {service} ({base_url(service, ports)})")
     return 1 if failed else 0
 
@@ -440,7 +444,7 @@ def cmd_serve(args: argparse.Namespace, ports: dict[str, int]) -> int:
 
     if only in ("all", "backend") and py is None:
         print(
-            "[serve] no Python 3.11+ with uvicorn found; run 'python scripts/serve.py doctor'",
+            "[serve] no Python 3.11/3.12 with uvicorn found; run 'python scripts/serve.py doctor'",
             file=sys.stderr,
         )
         return 1
@@ -449,7 +453,7 @@ def cmd_serve(args: argparse.Namespace, ports: dict[str, int]) -> int:
         return 1
     if only in ("all", "frontend") and not (WEB_DIR / "node_modules").exists():
         print(
-            f"[serve] frontend dependencies missing; run 'npm install' in {WEB_DIR}",
+            f"[serve] frontend dependencies missing; run 'npm ci' in {WEB_DIR}",
             file=sys.stderr,
         )
         return 1

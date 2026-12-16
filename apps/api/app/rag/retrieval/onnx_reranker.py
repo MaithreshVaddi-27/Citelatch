@@ -8,6 +8,8 @@ for 3-4x speedup over PyTorch on CPU, fully torch-free.
 from __future__ import annotations
 
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import numpy as np
@@ -242,7 +244,7 @@ def export_crossencoder_to_onnx(
     # Get tokenizer for dummy input (revision pinned for supply-chain security, Bandit B615)
     settings = get_settings()
     tokenizer = AutoTokenizer.from_pretrained(
-        tokenizer_name, use_fast=True, revision=settings.hf_tokenizer_revision
+        tokenizer_name, use_fast=True, revision=settings.hf_reranker_tokenizer_revision
     )
 
     # Create dummy inputs
@@ -261,45 +263,35 @@ def export_crossencoder_to_onnx(
     # Export to ONNX — include token_type_ids so graphs for BERT-style
     # encoders match what predict() feeds at inference time.
     dummy_inputs = (encoded["input_ids"], encoded["attention_mask"], encoded["token_type_ids"])
-    torch.onnx.export(
-        inner,
-        dummy_inputs,
-        output_path,
-        export_params=True,
-        opset_version=opset_version,
-        do_constant_folding=True,
-        input_names=["input_ids", "attention_mask", "token_type_ids"],
-        output_names=["logits"],
-        dynamic_axes={
-            "input_ids": {0: "batch_size", 1: "sequence_length"},
-            "attention_mask": {0: "batch_size", 1: "sequence_length"},
-            "token_type_ids": {0: "batch_size", 1: "sequence_length"},
-            "logits": {0: "batch_size"},
-        },
-    )
+    target = Path(output_path)
+    # Stage on the same volume so a failed conversion cannot replace a working model.
+    with TemporaryDirectory(dir=target.parent) as work:
+        graph = Path(work) / "model.onnx"
+        torch.onnx.export(
+            inner,
+            dummy_inputs,
+            str(graph),
+            # The dynamo graph fixes a sequence dimension and fails INT8 shape inference.
+            dynamo=False,
+            export_params=True,
+            opset_version=opset_version,
+            do_constant_folding=True,
+            input_names=["input_ids", "attention_mask", "token_type_ids"],
+            output_names=["logits"],
+            dynamic_axes={
+                "input_ids": {0: "batch_size", 1: "sequence_length"},
+                "attention_mask": {0: "batch_size", 1: "sequence_length"},
+                "token_type_ids": {0: "batch_size", 1: "sequence_length"},
+                "logits": {0: "batch_size"},
+            },
+        )
 
-    logger.info("Base ONNX export complete", path=output_path)
-
-    if quantize_int8:
-        try:
+        if quantize_int8:
             from onnxruntime.quantization import QuantType, quantize_dynamic
 
-            quantized_path = output_path.replace(".onnx", "_int8.onnx")
-            quantize_dynamic(
-                output_path,
-                quantized_path,
-                weight_type=QuantType.QInt8,
-                optimize_model=True,
-                per_channel=False,
-                reduce_range=False,
-            )
-
-            # Replace original with quantized version
-            import shutil
-
-            shutil.move(quantized_path, output_path)
-            logger.info("Int8 quantization complete", path=output_path)
-        except Exception as exc:
-            logger.warning("Int8 quantization failed, keeping FP32 model", error=str(exc))
+            quantized = Path(work) / "quantized.onnx"
+            quantize_dynamic(str(graph), str(quantized), weight_type=QuantType.QInt8)
+            graph = quantized
+        graph.replace(target)
 
     logger.info("ONNX export complete", path=output_path)

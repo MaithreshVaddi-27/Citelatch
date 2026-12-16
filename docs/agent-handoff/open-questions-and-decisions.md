@@ -1,5 +1,7 @@
 # Open questions & decisions — owner action required
 
+> **Codex · R02 · 2026-12-16.** The dated updates and [decision log](decision-log.md) supersede the original options. Q2 stays local, Q3 pilot complete with failed coverage, Q4 cite-only, Q5 closed. Q7 requires a new paired protocol before recruitment. Q1 is open. See the [owner gates](codex-initial-review.md#a8--owner-decisions).
+
 > Only material questions. Everything else was resolved by inspection. **P04 cannot start correctly until Q2–Q4 are answered.** Record answers in `decision-log.md`.
 
 | ID | Question | Options | Recommendation | Blocks |
@@ -9,9 +11,9 @@
 | Q3 | Incomplete `e2scoped/` fragments (5/5/21 lines): rerun to n=120/arm or discard with record? | A) Rerun complete (P04) · B) Archive fragments + discard decision · C) Leave untracked | **A if Q2=B-scoped retained, else B.** Never score fragments. | P04 |
 | Q4 | Claim B4 Self-RAG / B5 CRAG empirically, or cite-only? | A) Run fairly (expensive, needs trained Self-RAG + CRAG-2026) · B) Cite-only, compare B1/B2/B3/T-Full | **B** — running them badly weakens credibility (prior audit consensus) | P04 scope |
 | Q5 | JWT localStorage → httpOnly cookie session migration? | — | **RESOLVED: already implemented** (httpOnly `trustrag_access` + CSRF cookie, memory JWT; verified live 2026-12-13 incl. deep-link race fix). No owner action. | — |
-| Q6 | Superseded Dec-8 PDF (untracked, 1MB): commit to archive, keep local-only, or delete? | A) Move to `docs/research/archive/` + commit · B) Keep local untracked · C) Delete local (still in git history) | **B** — zero benefit to committing binary; history already holds it | P01 |
-| Q7 | Human annotators for E5 (n≥200, κ≥0.75): who/when? Longest lead time. | A) Recruit now (2 annotators + adjudicator) · B) Defer → journal NO-GO until done | **A immediately, in parallel with P03/P04** | P10 GO |
-| Q8 | Push 38-ahead branch + open PR to `main`? (Protection ON; CI must be green.) | A) Push + PR after P00/P01 · B) Keep local until P10 | **A after P01** — remote backup + CI proof on exact HEAD | P00/P01 hygiene |
+| Q6 | Superseded Dec-8 PDF (untracked, 1MB): commit to archive, keep local-only, or delete? | A) Move to `docs/research/archive/` + commit · B) Keep local untracked · C) Delete local (withdrawn) | **B approved** under D-011. No matching reachable blob. Preserve in place. | P01 |
+| Q7 | Human annotators for E5 (n≥200, κ≥0.75): who/when? Longest lead time. | A) Recruit now (2 annotators + adjudicator) · B) Defer → journal NO-GO until done | Hold recruitment pending Q7 and protocol approval | P10 GO |
+| Q8 | Push 38-ahead branch + open PR to `main`? (Protection ON; CI must be green.) | A) Push + PR after P00/P01 · B) Keep local until P10 | Push completed under D-031. No feature PR found. Main unprotected at P00. Separate owner decision required. | P00/P01 hygiene |
 
 ## Decisions already taken (do not relitigate without new evidence)
 

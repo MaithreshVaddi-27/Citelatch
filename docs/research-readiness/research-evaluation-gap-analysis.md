@@ -1,5 +1,7 @@
 # TrustRAG — Research Evaluation Gap Analysis
 
+> **Codex · R02 · 2026-12-16.** Historical planning record. The [verified inventory](../agent-handoff/codex-initial-review.md) counts 35 dataset files. WikiContradict has [253 questions](../../experiments/results/wikicontradict/wikicontradict-retrieval.json), superseding the 506-row estimate. Any recruitment or execution instructions below are superseded by the [paired protocol hold](ANNOTATION_KIT.md) and [decision log](../agent-handoff/decision-log.md).
+
 > **Date:** 2026-12-12 · **Sources:** `experiments/results/` artifacts +
 > `EVAL_REPORT_PER_DATASET_2026-12-12.md` + this pass's re-runs.
 > **Headline:** harness engineering is unusually honest; evidence is still

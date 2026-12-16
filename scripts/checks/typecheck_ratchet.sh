@@ -36,10 +36,14 @@ if ! "$PY" -c 'import mypy' 2>/dev/null; then
   exit 2
 fi
 
-# python_version comes from pyproject.toml [tool.mypy] (3.11) — do not override.
 OUTPUT="$("$PY" -m mypy app/ 2>&1)"
+STATUS=$?
 COUNT="$(printf '%s\n' "$OUTPUT" | grep -cE '^(app|apps)/.*: error:' || true)"
 
+if [ "$STATUS" -gt 1 ] || { [ "$STATUS" -ne 0 ] && [ "$COUNT" -eq 0 ]; }; then
+  printf '%s\n' "$OUTPUT" >&2
+  exit "$STATUS"
+fi
 echo "$OUTPUT" | tail -1
 echo "mypy errors: ${COUNT} (ceiling ${CEILING})"
 
