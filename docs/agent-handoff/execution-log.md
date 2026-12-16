@@ -194,3 +194,7 @@ Verdict: PASS. Stack stopped after verification (restart: `python3 scripts/serve
 - Owner requested continuation, macOS/Windows/Linux support and README updates. Docker remained stopped by request. HEAD before/after `a1799391723650e75b52d444be42e407248d9336`. [R03 findings and file list](r03-correctness-security-report.md) record the setup, CI, launcher, typing, regression and documentation changes.
 - Five new regression cases failed before fixes (pytest 1). Focused retest passed 48 including CE ownership. Clean offline cache export, verification, actual INT8 singleton and batch checks, doctor prerequisites, port check, Ruff, mypy and README checks passed (0). Full sandbox pytest exited 1 on hardware detection. Host pytest exited 0 with 1,101 passed, four optional cloud skips and nine warnings. Frontend 113 passed, lint and build exited 0.
 - **PASS on tested Mac scope. Windows and Linux UNVERIFIED.** Workflow updated locally only. No live stack, broad deployment assurance, research collection, commits or pushes. R04 awaits separate direction.
+
+## 2026-12-16 — R04 methodology review
+
+At 09ed594 reviewed 188 tracked results files structurally, checked recorded hashes and traced the scorer direction. [Matrix](r04-experiment-matrix.md) records evidence limits, corrected paired protocols and blocked designs. Owner authorized only D1 for R05 and separately authorized commits and feature-branch push. No inference or experiments in R04. D-017 and D-028 remain open.
