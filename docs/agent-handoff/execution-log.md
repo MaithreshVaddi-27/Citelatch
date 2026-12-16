@@ -198,3 +198,7 @@ Verdict: PASS. Stack stopped after verification (restart: `python3 scripts/serve
 ## 2026-12-16 — R04 methodology review
 
 At 09ed594 reviewed 188 tracked results files structurally, checked recorded hashes and traced the scorer direction. [Matrix](r04-experiment-matrix.md) records evidence limits, corrected paired protocols and blocked designs. Owner authorized only D1 for R05 and separately authorized commits and feature-branch push. No inference or experiments in R04. D-017 and D-028 remain open.
+
+## 2026-12-16 — R05 approved offline D1 only
+
+At 76bca9a, owner-approved [D1](r05-experiment-report.md) reproduced AUROC 0.293603 with source-clustered 95% interval 0.276687–0.310844. All 10,000 draws matched independent read-back and repeated output was byte-identical. No live services, formal collection, downloads or other rows. Docker remained stopped. Feature-branch push authorized separately. No PR or merge authorized.
