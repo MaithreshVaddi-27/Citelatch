@@ -202,3 +202,7 @@ At 09ed594 reviewed 188 tracked results files structurally, checked recorded has
 ## 2026-12-16 — R05 approved offline D1 only
 
 At 76bca9a, owner-approved [D1](r05-experiment-report.md) reproduced AUROC 0.293603 with source-clustered 95% interval 0.276687–0.310844. All 10,000 draws matched independent read-back and repeated output was byte-identical. No live services, formal collection, downloads or other rows. Docker remained stopped. Feature-branch push authorized separately. No PR or merge authorized.
+
+## 2026-12-16 — R06 local stack
+
+At 3d7c119, [live smoke](r06-live-stack-report.md) exercised the approved stream and two README analyses. Direct submission initially returned 422. After authenticated discovery, both terminal paths ran. **Release blocked** because TRUSTED included an unsupported 30-day limit matching the compact prompt. The missing postal code triggered two recoveries then abstention. Connection refusal was live, timeout simulated. All temporary services stopped. No product changes or further generation.
