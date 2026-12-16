@@ -26,11 +26,11 @@ if (Test-Path -LiteralPath $venv -PathType Leaf) {
     exit $LASTEXITCODE
 }
 
-$python = Get-Command python -CommandType Application -ErrorAction SilentlyContinue
+$python = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($python) {
     & $python.Source $entry @args
 } else {
-    $launcher = Get-Command py -ErrorAction SilentlyContinue
+    $launcher = Get-Command py -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $launcher) {
         throw 'Python 3.11 or 3.12 is required. Install it from https://www.python.org/downloads/ and enable "Add Python to PATH".'
     }
