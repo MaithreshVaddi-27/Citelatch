@@ -377,7 +377,6 @@ embedding:
   output_dimensionality: 384
   version: "1"
   onnx_model_path: ".model_cache/bge-small-en-v1.5.onnx"
-  lru_cache_size: 512              # query-vector LRU cache
 
 reranker:
   enabled: false
@@ -392,6 +391,7 @@ reranker:
   onnx_model_path: ""              # resolved automatically
 
 retrieval:
+  query_cache_capacity: 1024       # query-vector LRU, Codex R02 2026-12-16
   dense_top_k: 20
   sparse_top_k: 20                 # 0 disables the sparse query leg
   fusion_method: rrf
@@ -729,7 +729,7 @@ Verification may combine:
 
 - deterministic checks;
 - semantic/NLI verification;
-- provider-based structured verification (decoupled verifier; never the generator judging itself).
+- provider-based structured verification. **Codex · R02 · 2026-12-16.** The verification node falls back to the generator when no separate model is provided. See [the fallback](../../apps/api/app/rag/agent/graph/nodes/verification.py#L152) and [synthetic routing evidence](../agent-handoff/p04-routing-readiness.md). Distinct routing alone says nothing about verifier accuracy.
 
 No single LLM judgment is ground truth.
 

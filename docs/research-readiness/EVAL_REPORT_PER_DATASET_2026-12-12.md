@@ -1,5 +1,7 @@
 # TrustRAG — Complete Evaluation Report Per Dataset (2026-12-12)
 
+> **Codex · R02 · 2026-12-16.** The original scope statement applies to detector and retrieval experiments. Later live pilots are separately identified in §§9–11. For RAGTruth and RAGBench, keep 0.294 and 0.307 as-run with higher similarity scored as non-support. Negation is exploratory. The [P00 review](../agent-handoff/codex-initial-review.md) separates sign choice from threshold behavior and sample composition.
+
 > **Date:** 2026-12-12 · **Branch:** `feature/trustrag-refined`
 > **Sources of numbers:** `experiments/results/` JSONs only (recomputed from raw where noted).
 > **Scope honesty:** all executed experiments are *offline detector/retrieval proxies* over frozen
@@ -191,6 +193,8 @@ The [E4-lite retrieval results](../../experiments/results/wikicontradict/wikicon
 The separate [live pilot](../../experiments/results/e4/wikicontradict-live-records.jsonl) covers 30 questions.
 Its lexical checks alone cannot establish whether an answer handles a conflict correctly.
 
+> **Codex · R02 · 2026-12-16.** The raw pilot has 17 completions and 13 abstentions. The separate [paired summary](../../experiments/results/e4-paired-local-20261214-continued/summary.json) reports B2 30/30 and T-Full 22/30 delivered, with identical lexical category counts across 22 shared completions. These are descriptive counts. Raw paired JSONL and the source CSV are unverified from this clone.
+
 ## 10. Internal fixture — `baseline_v1.jsonl` (27 queries) + Gate-3-lite pilot (2026-12-12)
 
 Regression-smoke corpus under `apps/api/tests/eval/datasets/`. Internal unit/regression use only;
@@ -325,7 +329,7 @@ consistent with corrected RGB, opposite the pre-fix artifact.
 |---|---|
 | Claim-targeted verification improves factual precision | **None** (untested hypothesis) |
 | Temporal/provenance constraints improve wrong-version detection | **None** (untested hypothesis) |
-| Relevance proxies suffice for hallucination filtering | **Refuted** (HaluEval anti-correlation; RAGTruth polarity) |
+| Relevance proxies suffice for hallucination filtering | Unresolved in general. HaluEval paired accuracy and the as-run RAGTruth/RAGBench polarity are sample-specific. |
 | Cross-encoder rerank after EMB helps ranking | **Supported within RGB pools post pair-order fix** (refine ΔMRR +0.096 [+0.069, +0.123] SIG; fact +0.062 [+0.004, +0.121], p=0.038) — pool-conditional |
 | Dense EMB beats LEX on open corpus; RRF proxy fusion helps | EMB>LEX **supported** E1 (hit@8 +0.031 SIG); HYBRID≈EMB n.s. — RRF proxy adds nothing over EMB alone (§13) |
 | Reranker improves end-to-end fixture answers | **No effect at pilot scale** (identical keyword-hit, 0 discordant pairs; +54% median latency) §10 |

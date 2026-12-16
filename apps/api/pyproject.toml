@@ -133,7 +133,7 @@ testpaths = ["tests"]
 addopts = "--cov=app --cov-report=term-missing --cov-fail-under=78 -v"
 
 [tool.mypy]
-python_version = "3.11"
+# Match the installed dependency stubs on 3.11 (CI) and 3.12.
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true

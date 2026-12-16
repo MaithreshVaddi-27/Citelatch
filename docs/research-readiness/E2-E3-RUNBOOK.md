@@ -1,5 +1,7 @@
 # E2/E3 runbook — official scoring protocols (verified 2026-12-13)
 
+> **Codex · R02 · 2026-12-16.** E3 correction applies throughout. Gold character offsets index the original RAGTruth response only. New B2 and T-Full outputs require fresh labels for each answer or [explicit proxies](../../experiments/scripts/e3_scoped_scoring.py#L12). Missing B2 verdicts cannot count as zero errors. Proposed sample sizes need source-level checks. [D-017 and D-028](../agent-handoff/decision-log.md) remain in force.
+
 > **SUPERSEDED 2026-12-13 (user decision): no cloud execution.** Official
 > T5-XXL AutoAIS scoring is not run; evaluation is local-only on scoped
 > subsets with labelled proxies (`LOCAL-SCOPED-EVAL-PLAN.md`). This file is
@@ -56,7 +58,7 @@ between predicted hallucinated span and human-labelled span; report
 summarization). Response-level binary (non-empty gold spans = hallucinated)
 is the secondary view.
 
-### TrustRAG mapping (pre-registration draft)
+### Historical mapping withdrawn for new generations
 
 - Predicted spans: character ranges of sentences our pipeline flags
   unsupported (claim-verdict spans from the frozen arm outputs), offsets from

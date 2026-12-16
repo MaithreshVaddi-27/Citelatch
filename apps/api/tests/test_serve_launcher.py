@@ -220,3 +220,22 @@ def test_docker_files_decouple_dbs_for_lower_load() -> None:
     assert "--workers 1" in dockerfile
     assert "QDRANT_DATA_DIR=/app/data/qdrant" in dockerfile
     assert "USER trustrag" in dockerfile
+
+
+def test_doctor_accepts_external_mongo_without_ollama(tmp_path, monkeypatch):
+    monkeypatch.setattr(serve, "REPO", tmp_path)
+    monkeypatch.setattr(serve, "API_DIR", tmp_path)
+    monkeypatch.setattr(serve, "WEB_DIR", tmp_path)
+    (tmp_path / ".env").touch()
+    (tmp_path / "node_modules").mkdir()
+    cache = tmp_path / ".model_cache"
+    cache.mkdir()
+    for name in ("embedding.onnx", "reranker-model_int8.onnx"):
+        (cache / name).touch()
+    monkeypatch.setattr(serve, "find_python", lambda: sys.executable)
+    monkeypatch.setattr(serve, "find_npm", lambda: "npm")
+    monkeypatch.setattr(serve.shutil, "which", lambda name: None)
+    monkeypatch.setattr(serve, "probe", lambda service, ports: service == "mongodb")
+    assert serve.cmd_doctor(serve.DEFAULT_PORTS) == 0
+    monkeypatch.setattr(serve, "probe", lambda *_: False)
+    assert serve.cmd_doctor(serve.DEFAULT_PORTS) == 1

@@ -1,5 +1,7 @@
 # Local scoped evaluation plan (user decision 2026-12-13: no cloud)
 
+> **Codex · R02 · 2026-12-16.** Historical schedule only. The detector chain remains stopped. See the [execution log](../agent-handoff/execution-log.md) for the separate E2, E4 and fixture recovery pilots. No row authorizes a restart.
+
 > Everything runs on this host (M2, 8 GB): MLX Llama-3.2-3B-4bit generator
 > (Metal), local ONNX embedding/reranker/NLI at capped threads. Datasets are
 > large, so each phase evaluates a **seeded subset**; every subset result is

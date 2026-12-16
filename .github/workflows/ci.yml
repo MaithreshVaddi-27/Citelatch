@@ -237,9 +237,17 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
-      - name: Install backend (main deps only)
-        run: pip install -e .
+      - name: Install backend and test tools
+        run: python -m pip install -e ".[dev]"
         working-directory: apps/api
+
+      - name: Exercise launcher and offline bootstrap contracts
+        run: python -m pytest -q --no-cov tests/test_serve_launcher.py tests/test_setup_models.py
+        working-directory: apps/api
+
+      - name: Check PowerShell argument forwarding
+        if: runner.os == 'Windows'
+        run: ./scripts/serve.ps1 serve --skip-ollama --detach --help
 
       - name: Backend import + config smoke
         run: |

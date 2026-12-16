@@ -1,4 +1,6 @@
-# Gate-4 Human Evaluation Kit (ready to run — needs annotators)
+# Gate-4 Human Evaluation Kit (historical pilot only)
+
+> **Codex · R02 · 2026-12-16.** **Hold recruitment.** The [generator](../../experiments/scripts/make_annotation_sample.py#L46) truncates original and TrustRAG answers at 4,000 characters. The [scorer](../../experiments/scripts/score_annotations.py#L68) credits one value to slot A. For E5, require full matched B2 and T-Full answers, randomized slots, a private key, evidence, per-answer labels from each blinded rater, claim denominators, abstention rules, adjudication, categorical agreement and paired uncertainty. Q7 remains open.
 
 Purpose: blind dual annotation of system answers, with inter-annotator
 agreement κ ≥ 0.75 and third-reviewer adjudication. Generated sample:

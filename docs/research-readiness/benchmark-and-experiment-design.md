@@ -1,5 +1,7 @@
 # TrustRAG — Benchmark & Experiment Design (E0–E7)
 
+> **Codex · R02 · 2026-12-16.** E3 correction applies throughout. Gold character offsets index the original RAGTruth response only. New B2 and T-Full outputs require fresh labels for each answer or [explicit proxies](../../experiments/scripts/e3_scoped_scoring.py#L12). Missing B2 verdicts cannot count as zero errors. Proposed sample sizes need source-level checks. [D-017 and D-028](../agent-handoff/decision-log.md) remain in force.
+
 > **Rule:** pre-register hypotheses, primary metric per experiment, Holm families,
 > and dev-only threshold tuning **before** runs. Freeze splits/prompts/weights first.
 > Claim scope decides the system set: **B1/B2/B3/T-Full is the minimum for H1**;
@@ -58,15 +60,14 @@
 ## E3 — RAGTruth generation Span-F1 · needs compute decision
 
 - **Data:** n=500 seeded test items stratified QA/Summ/Data2txt (~167 ea.).
-- **Design:** generate B2 vs T-Full over source passages; official span-overlap F1
-  vs human labels; threshold from train only. No polarity post-hoc fixes as primary.
+- **Design:** generate B2 vs T-Full over source passages; span-overlap F1
+  only with new human labels for each generated response; threshold from train only. No polarity post-hoc fixes as primary.
 - **Acceptance:** Span-F1 + sentence AUROC/P/R with CIs per task type; direction
   correct by construction.
 
 ## E4 — Abstention / temporal / conflict / adversarial · mostly LOCAL
 
-- **Data:** **WikiContradict (now sourced: `ibm/Wikipedia_contradict_benchmark`,
-  MIT, 506 rows — run it; cheapest direct C3 test)**; TimeQA seeded n=500 stratified
+- **Data:** [WikiContradict](EVAL_REPORT_PER_DATASET_2026-12-12.md#9-wikicontradict-source-confirmed) (MIT, 253 questions, correcting the earlier 506-row figure); TimeQA seeded n=500 stratified
   easy/hard (official release); FreshQA canonical n=600; internal multi-version
   corpus n=200 (50 current/50 superseded/50 conflicting/50 unanswerable-false-premise,
   gold = verbatim evidence); security set n=200 (100 benign/100 injection across
@@ -79,17 +80,16 @@
 - **Compute:** TimeQA/FreshQA answering needs generator (see E2); internal corpus
   + security scoring local-feasible once E0 switches land.
 
-## E5 — Human evaluation (Gate 4) · people-bound, start recruiting NOW
+## E5 — Human evaluation (Gate 4) · pending Q7 and paired protocol
 
 - **Design:** n=200 stratified (50 factual/multi-hop, 50 temporal, 50 conflicting,
   50 unanswerable) × B2 vs T-Full paired (400 judgments/set), blinded, randomised,
   2 independent annotators + blind adjudicator. Rubric: `ANNOTATION_KIT.md`
   (atomic precision, citation entailment, wrong-version handling, abstention appropriateness).
-- **Acceptance:** Cohen's κ≥0.75 per dimension (+raw agreement); adjudication log
+- **Acceptance:** Proposed Cohen's κ≥0.75 for categorical labels, numeric agreement for precision (+raw agreement); adjudication log
   published. **Human atomic-precision Δ = primary H1 endpoint.** LLM judges
   (incl. RAGAS) = secondary agreement analyses vs these labels only.
-- **Note:** kit + blinded 30-item sample + κ scorer already exist; scale sample
-  from first E2 outputs. Longest lead time — parallelize from day one.
+- **Note:** The [legacy kit](ANNOTATION_KIT.md) cannot estimate the paired difference. Redesign before recruitment.
 
 ## E6 — Ablations (single-factor, on E2-ASQA n=400 or frozen n≥300 subset)
 
@@ -111,7 +111,7 @@ AUARC-vs-latency trade-off stated. No "free reliability" claim without it.
 
 ```
 E0 (blocker) → E1 + E4-internal (local, cheap) → E2/E3/E6/E7 (16GB+ or cloud gen)
-             → E5 in parallel from first E2 outputs (recruit annotators immediately)
+             → E5 only after Q7 protocol and recruitment approval
 8GB M2 local:  E0, E1, proxies, fixture-scale pilots (~6s/query MLX-3B), offline scoring
 External:      E2/E3 formal sweeps at n≥400, concurrent decoupled verifier, B4/B5 if claimed
 ```

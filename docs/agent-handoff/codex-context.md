@@ -1,5 +1,7 @@
 # Codex context — read this first (compact)
 
+> **Codex · R02 · 2026-12-16.** The Dec 13 snapshot below is historical. The [execution log](execution-log.md) records P01–P05 work through a179939, including scoped pilots. The [configuration](../../apps/api/config/models.yaml#L28) is v1.32. The latest logged backend and frontend counts are 1,100 and 113 on prior runs. Neither suite was rerun for this update. Follow [D-017 and D-028](decision-log.md) for collection holds. No clean freeze at this revision. Use one explicitly approved stage at a time.
+
 ## Repo in one paragraph
 
 TrustRAG (`feature/trustrag-refined` Harnessed @ `ec7311a`, 38 ahead of origin): local-first RAG reliability workbench. FastAPI backend (`apps/api/app/`: `api/v1` REST+MCP+SSE, `rag/` ingestion→ONNX-BGE hybrid-Qdrant retrieval→grounded generation→claim NLI verification→SHA-256/temporal audit→LangGraph bounded recovery→abstain, `llm/` MLX/llama.cpp/Ollama/Gemini-opt-in, Mongo+Qdrant persistence) + React 18/Vite workbench (`apps/web/src/`). Config SSOT: `apps/api/config/models.yaml` v1.30; ports SSOT: `config/ports.yaml`. Tests: backend pytest root `apps/api/tests/` (1031 pass `--no-cov`), frontend vitest colocated (113 pass). Research: `experiments/` (scripts + gitignored data + tracked raw results) + `docs/research-readiness/` (evidence) + `docs/research-paper/main.tex`.
@@ -27,4 +29,4 @@ TrustRAG (`feature/trustrag-refined` Harnessed @ `ec7311a`, 38 ahead of origin):
 
 ## Current truth (2026-12-13)
 
-Suites green (1031/113). H1/H2 untested; C7 measurement is the evidenced contribution. Ge-EMNLP-2026 is the differentiation target. E2-scoped fragments incomplete — rerun per Q3. Freeze stale vs HEAD — P00 re-freezes. Full detail: sibling docs in this folder; evidence in `../research-readiness/`.
+Suites green (1031/113). H1/H2 untested; C7 measurement is the evidenced contribution. Ge-EMNLP-2026 is the differentiation target. The original fragment and freeze instructions were superseded. See the [E2 feasibility result](p04-e2-feasibility.md). Full detail: sibling docs in this folder; evidence in `../research-readiness/`.

@@ -1,6 +1,8 @@
 # TrustRAG — Local-First RAG Reliability Workbench
 
-TrustRAG lets you ask questions about your documents and inspect the evidence behind each answer. It decomposes drafts into atomic claims, verifies them against retrieved passages via NLI, and uses SHA-256 hashes to audit source integrity. When evidence is missing or contradicted, the pipeline either runs a bounded recovery loop or abstains safely.
+Ask a question about your documents, then see which passages support each claim. TrustRAG retrieves evidence, checks the answer against it, and can retry or abstain when support is weak. The workbench shows citations, source integrity checks, and the reason for each decision.
+
+[Install locally](#installation) · [Choose a model](#supported-llm-providers) · [Try your first question](#usage) · [Review the evidence](docs/agent-handoff/codex-initial-review.md)
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 ![Python 3.11–3.12](https://img.shields.io/badge/python-3.11--3.12-blue.svg)
@@ -21,11 +23,10 @@ TrustRAG lets you ask questions about your documents and inspect the evidence be
 - [Project Structure](#project-structure)
 - [OS Compatibility](#os-compatibility)
 - [Installation](#installation)
-  - [2a. macOS](#2a-macos)
-  - [2b. Linux and WSL2](#2b-linux-and-wsl2)
-  - [2c. Windows (PowerShell)](#2c-windows-powershell)
-  - [2d. Docker Compose](#2d-docker-compose)
-  - [Stack launcher and shutdown](#stack-launcher-and-shutdown)
+  - [Prepare the project](#1-prepare-the-project)
+  - [Configure local inference](#2-configure-local-inference)
+  - [Verify and launch](#3-verify-and-launch)
+  - [Docker Compose](#docker-compose)
 - [Configuration](#configuration)
 - [Supported LLM Providers](#supported-llm-providers)
 - [Usage](#usage)
@@ -38,7 +39,7 @@ TrustRAG lets you ask questions about your documents and inspect the evidence be
 
 ## Overview
 
-Standard RAG pipelines fail silently—producing confident-sounding answers with fabricated or unsupported facts. TrustRAG closes that gap with an 8-stage pipeline:
+A fluent answer can still misrepresent its sources. TrustRAG makes the evidence and the checks visible at each step.
 
 ```text
 Query → Route → Retrieve (hybrid) → Generate (grounded) → Decompose
@@ -51,10 +52,12 @@ Query → Route → Retrieve (hybrid) → Generate (grounded) → Decompose
 4. **Decompose** — splits the draft answer into atomic, checkable claims.
 5. **Verify** — judges each claim `SUPPORTED`, `CONTRADICTED`, or `NEUTRAL`.
 6. **Audit** — SHA-256 tamper detection and temporal validity checks on sources.
-7. **Recover** — budget-aware LangGraph self-heal loop (rewrite → re-retrieve → regenerate, ≤2 attempts).
+7. **Recover** — rewrite and retrieve again within the configured budget (up to two additional generations by default).
 8. **Answer or Abstain** — returns the grounded answer with reliability score, or refuses to guess.
 
-The default stack runs **100% locally** (MLX on native Apple Silicon macOS, llama.cpp elsewhere, embedded Qdrant, local ONNX embeddings, and MongoDB) with zero API keys required. Cloud extras (`gemini`, `tavily`) are opt-in.
+Local inference, ONNX embeddings, embedded Qdrant and MongoDB run without cloud API keys. First-time setup needs network access for packages and models. Web search and cloud generation are optional.
+
+**What the checks mean.** A matching hash shows the retrieved text matches the stored record. It cannot establish that the source is true. The default verifier can share the generator's model. Treat reliability scores as diagnostic signals and inspect the cited passages before relying on an answer.
 
 ---
 
@@ -65,7 +68,7 @@ The default stack runs **100% locally** (MLX on native Apple Silicon macOS, llam
 | **Verification** | 8-stage pipeline: route → retrieve → rerank → generate → decompose → verify → audit → recover |
 | **Retrieval** | Hybrid dense + BM25 with server-side IDF and RRF fusion; deterministic router; 4 chunking strategies |
 | **Ingestion** | PDF, DOCX, CSV, JSON, HTML, TXT, MD + RapidOCR fallback for scanned pages |
-| **Reliability** | LangGraph self-heal loop with token/latency budgets; safe abstention; conflict detection |
+| **Reliability** | Bounded LangGraph recovery with token/latency budgets; safe abstention; conflict detection |
 | **Auth & Security** | JWT (HS256, `iss`/`aud`), bcrypt, JTI revocation, login lockout, rate limits, SSRF & injection guards |
 | **Integrations** | MCP server (JSON-RPC 2.0) for Claude Desktop / Cursor / Windsurf; SSE live-progress streaming |
 | **Workbench UI** | Obsidian / Chrome Silver / Laser Crimson design system; NLI claim triples & SHA-256 evidence viewers |
@@ -79,7 +82,7 @@ The default stack runs **100% locally** (MLX on native Apple Silicon macOS, llam
 | Layer | Technology |
 |-------|------------|
 | **Frontend** | React 18, Vite 6, Tailwind CSS 3, TanStack Query 5, React Router 7 |
-| **Backend** | FastAPI 0.115, Python 3.11–3.12, Pydantic v2, LangGraph, LangChain |
+| **Backend** | FastAPI, Python 3.11–3.12, Pydantic v2, LangGraph, LangChain |
 | **LLM** | MLX (`mlx-lm`) on Apple Silicon · llama.cpp (`llama-server`) · Ollama · Gemini (`cloud` extra) |
 | **Embeddings & Reranker** | `BAAI/bge-small-en-v1.5` & `ms-marco-MiniLM-L-6-v2` via ONNX Runtime (torch-free) |
 | **Storage** | Qdrant (embedded `local` or server) + MongoDB 7+ (async `motor`) |
@@ -126,154 +129,129 @@ TrustRAG/
 └── .env.example                # documented env template (copy to .env)
 ```
 
-> **Note:** `apps/api/app/llm/onnx_embeddings.py` is the single public shim for ONNX Runtime embeddings. Model weights (`apps/api/.model_cache/*.onnx`, `*.gguf`, HF snapshots) are never committed to Git and are fetched once via `scripts/setup/bootstrap.py`.
+ONNX exports live in `apps/api/.model_cache/`. Your inference server manages its own language models. Keep weights, secrets and private documents out of Git.
 
 ---
 
 ## OS Compatibility
 
-| OS | Architecture | Default Local LLM | Memory Telemetry & Trimming | Status |
-|----|--------------|-------------------|-----------------------------|--------|
-| **macOS 14+** | Apple Silicon (`arm64`) | MLX (`mlx_lm.server`) or llama.cpp | `getrusage` / `vm_stat` | Validated |
-| **macOS 12+** | Intel (`x86_64`) | llama.cpp / Ollama | `getrusage` / `vm_stat` | Validated |
-| **Linux (Ubuntu/Debian)** | `x86_64` / `aarch64` | llama.cpp / Ollama (CUDA/CPU) | `sysconf`, `/proc/meminfo`, `malloc_trim` | Validated |
-| **Windows 10/11** | `x86_64` | llama.cpp / Ollama (CUDA/CPU) | `GlobalMemoryStatusEx`, `EmptyWorkingSet` (`ctypes`) | Supported (`serve.ps1` + CI matrix) |
+| Environment | Shell | Default inference | Setup notes |
+|---|---|---|---|
+| macOS 14+ on Apple Silicon | zsh or Bash | MLX | Llama App also works with the llama.cpp settings below. Use a native ARM terminal. |
+| Windows 10/11 x64 | PowerShell | llama.cpp | Use the native Windows commands below. No virtual environment activation or execution policy change is required. |
+| Linux x64 or ARM64 | Bash | llama.cpp | Choose a distribution with compatible wheels, such as Ubuntu 24.04. |
+| WSL2 | Bash | llama.cpp | Run the Linux commands inside WSL. Keep the checkout and Python environment in the Linux filesystem. |
 
-**Prerequisites (all platforms):** Python **3.11–3.12** (3.13+ breaks ONNX export), **Node.js 22+**, **MongoDB 7.0+** (or Docker), **Git**, ~8 GB free disk, 8 GB RAM min (16 GB recommended).
-
----
+The local setup was checked on Apple Silicon. The [CI workflow](.github/workflows/ci.yml) covers Linux tests and macOS and Windows smoke checks. Live inference and acceleration depend on your hardware. The [locked PyTorch build](apps/api/uv.lock) has no Intel Mac wheel. Use a compatible Linux environment for export on Intel Macs.
 
 ## Installation
 
-Copy `.env.example` to `.env` at the repo root and set `JWT_SECRET` before starting the API:
+Install Git, [uv](https://docs.astral.sh/uv/), [Node.js 22+](https://nodejs.org/) with npm, and [MongoDB Community](https://www.mongodb.com/docs/manual/installation/) 7 or later. The API supports Python 3.11 and 3.12. The commands below let uv provision Python 3.12. On an 8 GB machine, run one inference server at a time.
 
-```bash
-python3 -c "import secrets; print(secrets.token_hex(64))"
-```
+### 1. Prepare the project
 
-### 2a. macOS
+For a new checkout, use the refined branch. If you already have the repository, skip the clone. Run all remaining commands from the repository root.
 
-Use a native terminal on Apple Silicon (`uname -m` → `arm64`).
-
-```bash
-brew tap mongodb/brew
-brew install git python@3.11 node@22 mongodb-community@7.0
-export PATH="$(brew --prefix node@22)/bin:$PATH"
-brew services start mongodb-community@7.0
-
-git clone https://github.com/MaithreshVaddi-27/TrustRAG.git && cd TrustRAG
-[ -f .env ] || cp .env.example .env
-
-# Backend venv + ONNX bootstrap
-cd apps/api
-"$(brew --prefix python@3.11)/bin/python3.11" -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ".[dev,local-models]"
-python -m pip install mlx-lm   # Apple Silicon only
-cd ../..
-apps/api/.venv/bin/python scripts/setup/bootstrap.py
-
-# Frontend
-cd apps/web && npm ci && cd ../..
-```
-
-Start your local LLM server in a separate terminal:
-- **Apple Silicon (MLX on `:8080`):** `./scripts/servers/start_mlx_server.sh`
-- **Intel or `AI_PROVIDER=llama_cpp` (`:9931`):** `brew install llama.cpp && ./scripts/servers/start_local_llm.sh`
-
-### 2b. Linux and WSL2
-
-Targets Ubuntu 24.04 (for WSL2, keep the repo and `.venv` inside the Linux filesystem, e.g. `~`).
-
-```bash
-sudo apt update
-sudo apt install -y python3.12 python3.12-venv python3.12-dev build-essential curl git ca-certificates
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs
-
-# MongoDB 7.0 via Docker (or install mongod natively)
-docker run -d --name trustrag-mongodb -p 127.0.0.1:27017:27017 -v trustrag_mongodb:/data/db mongo:7.0
-
-git clone https://github.com/MaithreshVaddi-27/TrustRAG.git && cd TrustRAG
-[ -f .env ] || cp .env.example .env
-
-cd apps/api
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ".[dev,local-models]"
-cd ../..
-apps/api/.venv/bin/python scripts/setup/bootstrap.py
-
-cd apps/web && npm ci && cd ../..
-```
-
-Install `llama-server` from [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) on `PATH`, download the default GGUF, and start the router:
-
-```bash
-apps/api/.venv/bin/python -c 'from huggingface_hub import hf_hub_download; hf_hub_download("LiquidAI/LFM2.5-1.2B-Instruct-GGUF", "LFM2.5-1.2B-Instruct-Q4_K_M.gguf")'
-./scripts/servers/start_local_llm.sh
-```
-
-### 2c. Windows (PowerShell)
-
-Install Python 3.11, Node 22 LTS, Git, and [MongoDB 7.0 for Windows](https://www.mongodb.com/docs/v7.0/tutorial/install-mongodb-on-windows/) (as a Windows service):
-
-```powershell
-winget install --id Python.Python.3.11 --exact
-winget install --id OpenJS.NodeJS.LTS --exact
-winget install --id Git.Git --exact
-
-git clone https://github.com/MaithreshVaddi-27/TrustRAG.git
+```console
+git clone --branch feature/trustrag-refined https://github.com/MaithreshVaddi-27/TrustRAG.git
 cd TrustRAG
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-
-cd apps\api
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev,local-models]"
-cd ..\..
-.\apps\api\.venv\Scripts\python.exe scripts\setup\bootstrap.py
-
-cd apps\web
-npm.cmd ci
-cd ..\..
 ```
 
-Download `llama-server.exe` from [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) (add it to `PATH`) and start it in a separate PowerShell:
+Install the locked API dependencies, test tools and model export packages. This command works in Bash, zsh and PowerShell.
 
-```powershell
-$gguf = & .\apps\api\.venv\Scripts\python.exe -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('LiquidAI/LFM2.5-1.2B-Instruct-GGUF', 'LFM2.5-1.2B-Instruct-Q4_K_M.gguf'))"
-llama-server.exe --model "$gguf" --alias "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M" --host 127.0.0.1 --port 9931 --ctx-size 4096 --parallel 1
+```console
+uv sync --project apps/api --frozen --python 3.12 --extra dev --extra local-models
 ```
 
-### 2d. Docker Compose
+Install the frontend and prepare the root `.env`. Choose the block for your shell. Each preserves an existing file.
 
-`docker-compose.yml` runs lean `api` + `web` containers connected to host MongoDB (`host.docker.internal:27017`) and embedded Qdrant (`QDRANT_URL=local` persisted in `qdrant_local_data`).
+**macOS, Linux and WSL2**
 
 ```bash
-# After configuring .env and running scripts/setup/bootstrap.py:
+npm --prefix apps/web ci
+[ -f .env ] || (umask 077 && cp .env.example .env)
+apps/api/.venv/bin/python -c "import secrets; print(secrets.token_hex(64))"
+```
+
+**Windows PowerShell**
+
+```powershell
+npm.cmd --prefix apps/web ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+.\apps\api\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(64))"
+```
+
+For a new installation, paste the generated value into `JWT_SECRET` in the **root** `.env`. Keep it private. Leave an existing secret unchanged to preserve active sessions. The template uses MongoDB on port 27017 and embedded Qdrant. The launcher can start a local `mongod` on PATH. Otherwise start MongoDB separately before running the checks.
+
+### 2. Configure local inference
+
+Choose one option. Keep that server running while using TrustRAG.
+
+**Llama App or llama.cpp** works with an OpenAI-compatible local endpoint. On the tested Mac, Llama App served the configured model on port 9931. Enable the app's local server and add these settings to `.env` to select it on Apple Silicon.
+
+```dotenv
+AI_PROVIDER=llama_cpp
+LLAMACPP_BASE_URL=http://127.0.0.1:9931/v1
+```
+
+Check [the model list](http://127.0.0.1:9931/v1/models). If the served ID differs from the [configured default](apps/api/config/models.yaml), set `LLAMACPP_MODEL` to the exact ID. An unloaded model can appear in the list before its first request.
+
+For a standalone server, install [llama-server](https://github.com/ggml-org/llama.cpp/releases) on PATH. In a separate terminal, replace the model path below with the path to your GGUF file. Set `LLAMACPP_MODEL=local-model` in `.env` to match the alias.
+
+```console
+llama-server --model "your-model.gguf" --alias local-model --host 127.0.0.1 --port 9931 --ctx-size 4096 --parallel 1
+```
+
+**MLX on Apple Silicon** uses port 8080. Leave `AI_PROVIDER` unset and install MLX separately from the locked API environment. Run these in a second terminal at the repo root.
+
+```bash
+uv tool install --python 3.12 mlx-lm
+./scripts/servers/start_mlx_server.sh
+```
+
+**Ollama** uses port 11434. Start Ollama, run `ollama pull gemma3:1b`, and set `AI_PROVIDER=ollama`. See [Supported LLM Providers](#supported-llm-providers) for alternatives.
+
+### 3. Verify and launch
+
+Bootstrap downloads and exports the embedding and reranking models on first use. Subsequent runs check the cached models. Stop if a command fails.
+
+**macOS, Linux and WSL2**
+
+```bash
+apps/api/.venv/bin/python scripts/setup/bootstrap.py --skip-discovery
+apps/api/.venv/bin/python scripts/serve.py doctor
+apps/api/.venv/bin/python scripts/serve.py serve --skip-ollama --detach
+apps/api/.venv/bin/python scripts/serve.py status
+```
+
+**Windows PowerShell**
+
+```powershell
+.\apps\api\.venv\Scripts\python.exe scripts\setup\bootstrap.py --skip-discovery
+.\apps\api\.venv\Scripts\python.exe scripts\serve.py doctor
+.\apps\api\.venv\Scripts\python.exe scripts\serve.py serve --skip-ollama --detach
+.\apps\api\.venv\Scripts\python.exe scripts\serve.py status
+```
+
+Open the [workbench](http://localhost:5173) and check [API readiness](http://localhost:8000/api/v1/health/ready). To stop the services started by the launcher, repeat the last command with `stop` in place of `status`. Stop a separately launched inference server in its own terminal.
+
+| Symptom | What to check |
+|---|---|
+| `doctor` shows `DOWN` before launch | A stopped service can be expected. Resolve prerequisite rows marked `FAIL`. Ollama can stay down when using MLX or llama.cpp. |
+| Model list is empty or chat fails | Check the selected provider, port, `/v1` suffix and exact model ID. Shell variables take precedence over `.env`. Restart the API after changes. |
+| An ONNX model is missing or invalid | Run the bootstrap command with `--verify` for an offline check. Use `--force` only when you intend to rebuild cached exports. |
+| UI reports the API is offline | Check API readiness, then leave `VITE_API_URL` empty in `apps/web/.env` so Vite proxies requests. |
+
+### Docker Compose
+
+The optional [Compose deployment](docker-compose.yml) runs the API and web app with host-exported ONNX weights and persistent embedded Qdrant. It expects MongoDB and inference to be reachable from the containers. Check `DOCKER_MONGODB_URI` and the provider URL first. A container's loopback address points to the container itself. Keep private services off public interfaces.
+
+```console
 docker compose up -d --build
 docker compose ps
 ```
 
-### Stack launcher and shutdown
-
-`scripts/serve.py` (and `scripts/serve.ps1` on Windows) manages MongoDB (if installed locally), FastAPI (`:8000`), and Vite (`:5173`). Start MLX or llama.cpp separately first; omit `--skip-ollama` if using Ollama.
-
-```bash
-# macOS / Linux / WSL2
-apps/api/.venv/bin/python scripts/serve.py doctor
-apps/api/.venv/bin/python scripts/serve.py serve --skip-ollama --detach
-apps/api/.venv/bin/python scripts/serve.py status
-apps/api/.venv/bin/python scripts/serve.py stop
-```
-
-```powershell
-# Windows (PowerShell)
-powershell -ExecutionPolicy Bypass -File scripts\serve.ps1 doctor
-powershell -ExecutionPolicy Bypass -File scripts\serve.ps1 serve --skip-ollama -Detach
-powershell -ExecutionPolicy Bypass -File scripts\serve.ps1 status
-powershell -ExecutionPolicy Bypass -File scripts\serve.ps1 stop
-```
+Stop the containers with `docker compose down`.
 
 ---
 
@@ -348,23 +326,18 @@ Interactive Swagger docs: <http://localhost:8000/docs> · ReDoc: <http://localho
 
 ## Testing & Quality Gates
 
+Run from the repository root. In PowerShell, use `.\apps\api\.venv\Scripts\python.exe` for the Python executable and `npm.cmd` for npm.
+
 ```bash
-# Backend (mocked, no live services required)
-cd apps/api && .venv/bin/python -m pytest -q
-# Windows: cd apps\api; .\.venv\Scripts\python.exe -m pytest -q
-
-# Frontend
-cd apps/web && npm test -- --run && npm run lint && npm run check:tokens && npm run build
-
-# Repo-wide lint, ports & typecheck ratchet
-ruff check app apps/api/tests apps/api/scripts scripts
-python scripts/checks/apply_ports.py --check
-bash scripts/checks/typecheck_ratchet.sh
-
-# E2E & Load (requires live stack)
-cd apps/web && npm run test:e2e
-k6 run load-test/smoke.js
+apps/api/.venv/bin/python -m pytest apps/api/tests -q
+apps/api/.venv/bin/python -m ruff check apps/api/app apps/api/tests scripts
+apps/api/.venv/bin/python scripts/checks/apply_ports.py --check
+npm --prefix apps/web test
+npm --prefix apps/web run lint
+npm --prefix apps/web run build
 ```
+
+For type checking, run `bash scripts/checks/typecheck_ratchet.sh` on macOS or Linux. On Windows, run `.\apps\api\.venv\Scripts\python.exe -m mypy --config-file apps/api/pyproject.toml apps/api/app`. The browser and load tests require a running stack. See [scripts](scripts/README.md) for details.
 
 ---
 
@@ -372,7 +345,7 @@ k6 run load-test/smoke.js
 
 - **Auth:** HS256 JWT (`iss`/`aud`, JTI revocation denylist), bcrypt cost 12, MongoDB TTL login lockout (`failed_logins`).
 - **Rate Limiting & Proxies:** Fixed-window per-route rate limiting (`RATE_LIMIT_PER_MINUTE`); `X-Forwarded-For` trusted only from RFC1918/ULA or `TRUSTED_PROXIES`.
-- **RAG Defenses:** XML `<premise>`/`<query>` fences, prompt-injection stripping, SSRF DNS/IP pinning, Pydantic v2 upload validation, and scoped MCP service tokens.
+- **RAG Defenses:** XML `<premise>`/`<query>` fences, prompt-injection stripping, citation URL filtering, Pydantic v2 upload validation, and scoped MCP service tokens.
 
 See [SECURITY.md](SECURITY.md), [docs/security/security-controls.md](docs/security/security-controls.md), and [docs/security/threat-model.md](docs/security/threat-model.md).
 
@@ -383,6 +356,6 @@ See [SECURITY.md](SECURITY.md), [docs/security/security-controls.md](docs/securi
 - **Master Docs Index:** [docs/README.md](docs/README.md)
 - **Living Engineering Log:** [docs/engineering/backend-changelog-and-recommendations.md](docs/engineering/backend-changelog-and-recommendations.md)
 - **System & RAG Architecture:** [docs/architecture/architecture.md](docs/architecture/architecture.md) · [docs/architecture/rag-architecture.md](docs/architecture/rag-architecture.md)
-- **Project Health & Remaining Issues:** [docs/research-readiness/FINAL_PROJECT_HEALTH_REPORT.md](docs/research-readiness/FINAL_PROJECT_HEALTH_REPORT.md) · [docs/research-readiness/PRIORITIZED_FIX_PLAN.md](docs/research-readiness/PRIORITIZED_FIX_PLAN.md)
+- **Project status:** [Execution log](docs/agent-handoff/execution-log.md) · [Decisions and research holds](docs/agent-handoff/decision-log.md)
 - **Research Evaluation:** [docs/research/README.md](docs/research/README.md) · [docs/evaluation/methodology.md](docs/evaluation/methodology.md)
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)

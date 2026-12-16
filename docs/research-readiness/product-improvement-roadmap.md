@@ -1,5 +1,7 @@
 # TrustRAG — Product Improvement Roadmap (prioritized, dependency-aware)
 
+> **Codex · R02 · 2026-12-16.** Historical planning record. The [verified inventory](../agent-handoff/codex-initial-review.md) counts 35 dataset files. WikiContradict has [253 questions](../../experiments/results/wikicontradict/wikicontradict-retrieval.json), superseding the 506-row estimate. Any recruitment or execution instructions below are superseded by the [paired protocol hold](ANNOTATION_KIT.md) and [decision log](../agent-handoff/decision-log.md).
+
 > **Constraints honored:** no rewrites, no new dependencies for a few lines,
 > preserve functionality/experimental history. **Defects (broken/misleading) are
 > separated from enhancements.** Each item: problem+evidence → files → solution →
