@@ -1,0 +1,25 @@
+{
+  "analysis": "R04 D1",
+  "source_commit": "76bca9a9fedde00e8a0275e9d0d47ce23d2cb10c",
+  "environment": "macOS arm64, Python 3.12.16, NumPy 2.5.2, CPU",
+  "model_and_prompt": "No inference. Historical EMB scores only. No new model revision or prompt.",
+  "config": {
+    "positive": "nonempty label_types",
+    "score": "emb ascending, higher predicts positive, half credit for ties",
+    "cluster": "source_id in lexical order",
+    "source_draws_with_replacement": 450,
+    "replicates": 10000,
+    "rng": "PCG64",
+    "seed": 42,
+    "interval": "linear percentile 0.025 and 0.975",
+    "sd_ddof": 1
+  },
+  "counts": {"sentences": 19999, "positive": 1681, "responses": 2700, "sources": 450, "invalid_draws": 0},
+  "repeat": {"elapsed_seconds": 0.80, "max_rss_bytes": 66387968},
+  "sha256_from_repo_root": {
+    "experiments/results/ragtruth/ragtruth-test-predictions.jsonl": "2b4c1bf5625c03b82d1ac2a8742c6b99571987d2aae2c33a2ec4e062468af85d",
+    "experiments/results/ragtruth/ragtruth-detection.json": "5625de77679ffdcff67571d73297e2984386df303e64134d72cb9410f532c4bb",
+    "experiments/results/r05-ragtruth-20261216/bootstrap.py": "e626442723f59e0a999f9507467bad8c4362336fc1c91b500435118f28f394f6",
+    "experiments/results/r05-ragtruth-20261216/summary.json": "0c3a8298ba803f7247a861d7f929799b88bad05411110b9062ea4f1d9c753a4d"
+  }
+}
