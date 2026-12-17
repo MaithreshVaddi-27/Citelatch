@@ -340,3 +340,26 @@ async def test_startup_reaper_skipped_for_multiworker_and_opt_out(monkeypatch):
             await _run_lifespan([])
 
         analyses_coll.update_many.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_llama_app_discovered_before_first_request(monkeypatch, tmp_path):
+    from app.llm import local_llm
+    from app.llm.providers import health
+
+    url = "http://127.0.0.1:9931/v1"
+    monkeypatch.setattr(local_llm, "_DISCOVERY_SNAPSHOT_PATH", tmp_path / "snapshot.json")
+    monkeypatch.setattr(local_llm, "_DISCOVERED_LLMS", {})
+    client = AsyncMock()
+    client.get.return_value = MagicMock(status_code=200)
+    client.get.return_value.json.return_value = {"data": [{"id": "app-model"}]}
+    monkeypatch.setattr(health, "_shared_http_client", lambda *_: client)
+    with ExitStack() as stack:
+        for ctx in _patches(
+            settings=_settings(llamacpp_base_url=url), cfg=_cfg(llm_provider="llama_cpp")
+        ):
+            stack.enter_context(ctx)
+        async with lifespan(_app()):
+            discovered = local_llm.get_discovered_llms("llama_cpp")
+        client.get.assert_awaited_once_with(url + "/models")
+        assert discovered == {"app-model"}

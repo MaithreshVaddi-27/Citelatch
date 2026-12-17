@@ -115,7 +115,7 @@ export default function ClaimRow({ claim, index, isForceExpanded, onCopy, isCopi
 
           {claim.evidence_ids?.length > 0 && (
             <div>
-              <p className="lx-section-label">Supporting citations</p>
+              <p className="lx-section-label">Linked evidence</p>
               <div className="flex flex-wrap gap-2">
                 {claim.evidence_ids.map((id) => {
                   const fullId = String(id)

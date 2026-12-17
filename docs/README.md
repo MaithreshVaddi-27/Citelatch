@@ -13,19 +13,9 @@ Welcome to the technical documentation for the TRUSTRAG AI Reliability Workbench
 
 ## Running locally (all platforms)
 
-Start the [inference server for your API host](../README.md#supported-llm-providers):
-MLX on native Apple Silicon macOS, llama.cpp elsewhere. The stack launcher
-starts MongoDB, the API, and Vite; it does not manage MLX or llama.cpp.
+Follow the [installation guide](../README.md#installation) for macOS, Windows PowerShell or Linux. On an 8 GB machine use one API worker and one inference server. The launcher manages MongoDB, the API and Vite. Start Llama App, llama.cpp or MLX separately.
 
-```bash
-python scripts/serve.py doctor                # prerequisites and service probes
-python scripts/serve.py serve --skip-ollama   # omit the flag if using local Ollama
-python scripts/serve.py status
-python scripts/serve.py stop                  # stops only launcher-managed services
-```
-
-See the [Windows setup](../README.md#2c-windows-powershell) and
-[onboarding guide](deployment/onboarding-troubleshooting.md) for per-OS instructions.
+Use the [launch and shutdown commands](../README.md#3-verify-and-launch) for your shell. See [troubleshooting](deployment/onboarding-troubleshooting.md) for discovery failures and the [R07 release audit](agent-handoff/r07-release-manifest.md) for the limits of the trust verdict.
 
 ---
 

@@ -206,3 +206,7 @@ At 76bca9a, owner-approved [D1](r05-experiment-report.md) reproduced AUROC 0.293
 ## 2026-12-16 — R06 local stack
 
 At 3d7c119, [live smoke](r06-live-stack-report.md) exercised the approved stream and two README analyses. Direct submission initially returned 422. After authenticated discovery, both terminal paths ran. **Release blocked** because TRUSTED included an unsupported 30-day limit matching the compact prompt. The missing postal code triggered two recoveries then abstention. Connection refusal was live, timeout simulated. All temporary services stopped. No product changes or further generation.
+
+## 2026-12-17 — R07 product and repository audit
+
+[Release manifest](r07-release-manifest.md) records fixes based on 685b070. The approved two-query Mac retest succeeded from a fresh discovery snapshot. Port 9931 was returned without the invented duration. A prose refusal was labeled TRUSTED live. After correcting the shared refusal rule, replay returned ABSTAINED. No further generation. Backend 1,108 passed and four optional skips, frontend 114 passed. Type, lint, build and port checks passed. No evidence moved or deleted. Release remains blocked pending live validation of the final refusal path. Q8 remains open.

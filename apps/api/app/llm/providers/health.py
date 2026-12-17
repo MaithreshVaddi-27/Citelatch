@@ -151,9 +151,11 @@ async def check_ollama_status(
 
 async def check_llamacpp_status(
     base_url: str = _DEFAULT_LLAMACPP_BASE_URL,
+    *,
+    include_cache: bool = True,
 ) -> dict[str, Any]:
     """Probe llama.cpp server status and discover cached models."""
-    cache_models = await discover_llamacpp_cache_models() or []
+    cache_models = (await discover_llamacpp_cache_models() or []) if include_cache else []
     try:
         api_models: list[str] = []
         connected = False

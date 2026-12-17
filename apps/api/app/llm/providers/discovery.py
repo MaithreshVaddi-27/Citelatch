@@ -214,7 +214,9 @@ def discover_hf_hub_gguf_models() -> list[str]:
     return gguf_models
 
 
-async def seed_local_model_discovery() -> dict[str, list[str]]:
+async def seed_local_model_discovery(
+    *, served_llamacpp: list[str] | None = None
+) -> dict[str, list[str]]:
     """Discover locally-installed GENERATIVE models and warm the shared cache."""
     load_discovery_snapshot()
 
@@ -225,7 +227,7 @@ async def seed_local_model_discovery() -> dict[str, list[str]]:
     # snapshot cache untouched. A successful listing REPLACES the bucket so
     # uninstalled models are evicted instead of lingering in the allowlist.
     ollama_raw = await _llm_mod.discover_ollama_cli_models()
-    llamacpp_raw = await _llm_mod.discover_llamacpp_cache_models()
+    llamacpp_raw = served_llamacpp or await _llm_mod.discover_llamacpp_cache_models()
     mlx_models = [
         m for m in _llm_mod.discover_mlx_cache_models() if not _is_embedding_model_name(m)
     ]

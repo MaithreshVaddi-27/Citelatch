@@ -39,6 +39,7 @@ from app.config.settings import get_settings
 from app.core.system.hardware import get_cached_hardware_profile
 from app.core.system.memory import get_memory_usage_mb
 from app.llm.local_llm import (
+    check_llamacpp_status,
     close_local_llm_clients,
     load_discovery_snapshot,
     seed_local_model_discovery,
@@ -258,6 +259,18 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # honored before the server answers its first request.
     load_discovery_snapshot()
 
+    # Llama App can serve IDs absent from the llama-server CLI cache. Populate
+    # the validator before the first POST, even when no UI has visited /models.
+    served_llamacpp = None
+    if cfg.llm_provider == "llama_cpp":
+        try:
+            status_info = await asyncio.wait_for(
+                check_llamacpp_status(settings.llamacpp_base_url, include_cache=False), timeout=3
+            )
+            served_llamacpp = status_info["models"]
+        except TimeoutError:
+            logger.warning("Llama model discovery timed out, continuing with cached models")
+
     logger.info("TRUSTRAG API ready")
 
     # Initialize tracing (LangSmith, OpenTelemetry, etc.)
@@ -292,7 +305,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         # next OOM report into a breakdown instead of a guess. Discovery still
         # re-persists the snapshot so already-running processes stay in sync.
         logger.info("Startup warmup: discovery", rss_mb=get_memory_usage_mb())
-        await seed_local_model_discovery()
+        await seed_local_model_discovery(served_llamacpp=served_llamacpp)
         logger.info("Startup warmup: hardware", rss_mb=get_memory_usage_mb())
         await _warmup_hardware()
         logger.info("Startup warmup: embeddings", rss_mb=get_memory_usage_mb())

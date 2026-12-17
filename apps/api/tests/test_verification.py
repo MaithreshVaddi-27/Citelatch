@@ -154,7 +154,7 @@ async def test_execute_claim_verification(
         patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
-        chunks = [{"text": "segment 1"}]
+        chunks = [{"text": "Bearer tokens remain valid for 30 days after they are issued."}]
         evidence_ids = [ObjectId("64ee39d09c6292376e191985")]
 
         claims = await execute_claim_verification(
@@ -639,6 +639,7 @@ def test_is_refusal_answer_matrix():
     assert is_refusal_answer("No verifiable claims in the answer.") is True
     assert is_refusal_answer("This cannot be verified from the sources.") is True
     # Grounded answers — including ones that QUOTE the word in passing — pass.
+    assert not is_refusal_answer("No fee is listed in this segment. The next one lists $5.")
     assert is_refusal_answer("Records are available for 45 days.") is False
     assert is_refusal_answer("The policy lists three steps.") is False
     assert is_refusal_answer("ABSTAIN is not in the text.") is False
@@ -1326,6 +1327,7 @@ def _thresholds():
         "did not support a grounded response, so I am abstaining rather than guessing.",
         "There is insufficient evidence to answer this.",
         "I cannot provide a grounded answer.",
+        "The license mentions MIT. No postal code appears anywhere in the provided content.",
     ],
 )
 def test_zero_claim_refusal_is_abstained_not_failed(answer):
@@ -1438,6 +1440,8 @@ def test_small_models_get_compact_generation_prompt():
     small = _grounding_prompt("llama_cpp", "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M")
     large = _grounding_prompt("gemini", "gemini-3.5-flash-lite")
     assert small == GROUNDING_SYSTEM_PROMPT_SMALL
+    assert "30 days" not in small and "Alpha Protocol" not in small
+    assert "[Segment N]" in small and "ABSTAIN" in small
     assert large == GROUNDING_SYSTEM_PROMPT
     # The compact variant must actually be materially shorter — that is the
     # whole point of the split for a model with a short effective context.
