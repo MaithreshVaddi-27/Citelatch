@@ -1,6 +1,6 @@
 # R07 · Product and repository audit · 2026-12-17
 
-**Release remains NO-GO.** The [R06 reproduction](r06-live-stack-report.md) guided changes on top of 685b070. The port and discovery defects did not recur in the approved Mac retest. A second classification defect emerged. Its correction passed offline replay. End-to-end recovery after that correction is unverified.
+**Release remains NO-GO.** The [R06 reproduction](r06-live-stack-report.md) guided changes on top of 685b070. The port and discovery defects did not recur in the approved Mac retest. A follow-up query on ee29861 reached recovery, but the retry still received TRUSTED. The revised rule passed offline replay. Live terminal behavior after the final correction is unverified.
 
 ## Live observations and corrections
 
@@ -9,7 +9,7 @@ On December 16 the owner approved two more local analyses. An isolated MongoDB o
 | Question | Actual live outcome | Check after the last fix |
 |---|---|---|
 | Llama App port | 6.17 s, completed, TRUSTED. Returned 9931 twice and unnecessary setup advice. No spurious duration. | Saved answer and two supported claims still yield TRUSTED. |
-| Headquarters postal code | 7.07 s, completed, TRUSTED. No invented address, but the response said no postal code appeared anywhere in the supplied content. Zero retries. | With the saved text, query, three supported claims and configured thresholds, compute_verdict returns ABSTAINED. The shared refusal check now routes this wording to the recovery path. No third live request. |
+| Headquarters postal code | 7.07 s, completed, TRUSTED. No invented address, but the response said no postal code appeared anywhere in the supplied content. Zero retries. | With the saved text, query, three supported claims and configured thresholds, compute_verdict returns ABSTAINED. The shared refusal check now routes this wording to the recovery path. See the separately authorized follow-up below. |
 
 Local detail SHA-256 values in table order were `49199ea3d213d46d103cee6f074f363c25b1e7d6c0f15f8f24f8e4adcb00bfee` and `3dcdb8d9801d54997bf923a7fec83ea36dc8a4df3c83ac834a7098680e20e97e`. Temporary databases and responses remain private. Reuse R06 for frontend proxy and stream evidence.
 
@@ -18,7 +18,15 @@ Local detail SHA-256 values in table order were `49199ea3d213d46d103cee6f074f363
 - The claim inspector now labels IDs “Linked evidence” because a link can contradict a claim. The regression checks that a contradicted claim retains its full accessible evidence ID.
 - [Startup guide](../deployment/onboarding-troubleshooting.md) and [index](../README.md) point to the locked setup and one-worker limits. The example env has an explicit JWT placeholder and blank cloud keys. Settings enforce secret length and production checks. No credentials were staged.
 
-## Verification on macOS
+## Follow-up · 2026-12-17
+
+The owner authorized one further postal-code query on ee29861. Started the previously closed Llama App, a temporary API and MongoDB with a new discovery path and embedded Qdrant. Same README, 45 chunks, model and question. Direct submission succeeded. Analysis 6b2382644ca0a30596872238 completed in 10.37 s after one recovery. The retry ended with “Not applicable – no relevant fact found about a postal code.” Three incidental claims were marked supported and the result was TRUSTED at 1.0. Local detail SHA-256 was `b57d0bfe9f75ed554e006f6bc2796469d83a44717452518f8e8bbb1cbadbad51`. All services started for this check were stopped. Listener checks found none on 9931, 8000 or 27017.
+
+The shared refusal rule now recognizes missing relevant facts with word boundaries. Both regression cases failed before the change. Replaying the saved answer through verification and routing selected recovery at attempt one, then termination with ABSTAINED and score zero when supplied at the limit of two. This checks both branches using the same saved response. A real second retry might generate different text. The rule is a wording heuristic and cannot establish that all supported claims answer the question. Keep the release hold.
+
+Final offline pytest exited 0 with 1,110 passes, four optional skips and nine warnings. Ruff, formatting and type checks exited 0. No further model requests.
+
+## Initial verification on macOS
 
 | Command or group | Exit and result |
 |---|---|

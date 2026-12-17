@@ -27,7 +27,8 @@ _REFUSAL_REGEXES = (
     re.compile(r"do n[o']t have (enough|sufficient)"),
     re.compile(r"insufficient (evidence|information|context|grounding|support)"),
     re.compile(
-        r"no (verifiable|sufficient|relevant) (claims|evidence|information|context|support)"
+        r"\bno (verifiable|sufficient|relevant) "
+        r"(claims|facts?|evidence|information|context|support)\b"
     ),
     re.compile(r"cannot be (verified|grounded|supported)"),
     # A global absence statement can follow several true statements about the

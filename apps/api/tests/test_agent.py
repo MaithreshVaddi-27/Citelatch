@@ -516,6 +516,35 @@ async def test_verification_error_at_recovery_limit_remains_failed():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("attempts, route", [(1, "recover"), (2, "end")])
+async def test_retry_with_no_relevant_fact_cannot_be_trusted(attempts, route):
+    from app.rag.verification.verdict import ReliabilityStatus, Thresholds, verdict_from_state
+
+    state = {
+        "analysis_id": "64ee39d09c6292376e191983",
+        "query": "What is the postal code of the project headquarters?",
+        "answer": "The license mentions MIT. Not applicable - no relevant fact found "
+        "about a postal code.",
+        "chunks": [{"text": "MIT license."}],
+        "evidence_ids": [],
+        "claims": [{"state": "SUPPORTED"}],
+        "attempts": attempts,
+    }
+    with (
+        patch("app.rag.agent.graph.add_trace_event", AsyncMock()),
+        patch(
+            "app.rag.agent.graph.execute_claim_verification", AsyncMock(return_value=[])
+        ) as execute,
+    ):
+        result = await verification_node(state)
+    execute.assert_not_awaited()
+    assert should_recover(result) == route
+    verdict = verdict_from_state(result, Thresholds(0.8, 0.1, 0.3))
+    assert verdict.reliability_status == ReliabilityStatus.ABSTAINED
+    assert verdict.reliability_score == 0
+
+
+@pytest.mark.asyncio
 async def test_verification_node_abstain_triggers_recovery():
     state = {
         "analysis_id": "64ee39d09c6292376e191983",
