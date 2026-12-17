@@ -178,15 +178,15 @@ describe('PlaygroundPage engine selection', () => {
     })
   })
 
-  it('shows the offline warning when the providers query fails', async () => {
+  it('distinguishes registry errors from a stopped inference server', async () => {
     // Regression: a failed /models/providers query left an empty model list
-    // with no explanation. The offline banner must render instead.
+    // with no explanation. Report the failed registry request.
     const { modelService } = await import('@/services/api')
     vi.mocked(modelService.getProviders).mockRejectedValueOnce(new Error('backend down'))
     renderPage()
 
     await waitFor(() => {
-      expect(screen.getByText('Inference server offline')).toBeTruthy()
+      expect(screen.getByText('Provider registry unavailable')).toBeTruthy()
     })
   })
 

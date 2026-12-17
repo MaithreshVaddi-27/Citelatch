@@ -103,7 +103,7 @@ export function RecoveryTimeline({ recoveryRuns = [] }) {
     <section className="lx-panel-block">
       <div className="lx-panel-block__head">
         <h3 className="lx-panel-block__title">Recovery timeline</h3>
-        <span className="lx-micro">{recoveryRuns.length} attempts</span>
+        <span className="lx-micro">{recoveryRuns.length} {recoveryRuns.length === 1 ? 'event' : 'events'}</span>
       </div>
 
       <div className="lx-panel-block__body">

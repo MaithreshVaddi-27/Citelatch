@@ -36,6 +36,7 @@ export function QueryPanel({
   selectedEmbeddingModel,
   embedding,
   activeProviderInfo,
+  engineReady,
   availableModels,
   refetchProviders,
   providersPending,
@@ -142,7 +143,7 @@ export function QueryPanel({
         <RunButton
           loading={loading}
           elapsedSec={elapsedSec}
-          disabled={!query.trim() || !kbId || !selectedProvider || !selectedModel}
+          disabled={!query.trim() || !kbId || !engineReady}
           onClick={handleSubmit}
         />
       </div>

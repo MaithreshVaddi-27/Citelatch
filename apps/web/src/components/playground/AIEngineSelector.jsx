@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { modelService } from '@/services/api'
 import { Cpu, ServerOff, RotateCcw, Cloud } from 'lucide-react'
 
 /**
@@ -8,10 +10,10 @@ import { Cpu, ServerOff, RotateCcw, Cloud } from 'lucide-react'
  * place crimson means "this is the active choice".
  */
 const PROVIDERS = [
-  { key: 'ollama', label: 'Ollama', port: ':11434' },
-  { key: 'llama_cpp', label: 'llama.cpp', port: ':9931' },
-  { key: 'mlx', label: 'MLX', port: ':8080' },
-  { key: 'gemini', label: 'Gemini', port: 'cloud' },
+  { key: 'ollama', label: 'Ollama' },
+  { key: 'llama_cpp', label: 'llama.cpp' },
+  { key: 'mlx', label: 'MLX' },
+  { key: 'gemini', label: 'Gemini' },
 ]
 
 const OFFLINE_MESSAGES = {
@@ -22,7 +24,7 @@ const OFFLINE_MESSAGES = {
   ),
   llama_cpp: (
     <>
-      Run <code>./scripts/servers/start_local_llm.sh</code> in a terminal, then recheck.
+      Enable the local server in Llama App or start llama.cpp, then recheck.
     </>
   ),
   mlx: (
@@ -44,22 +46,12 @@ export function AIEngineSelector({
   providersFailed,
   refetchProviders,
 }) {
-  // Three states, and they are not the same thing. While the registry is
-  // still coming back we know nothing, and the interface says so. An alarm
-  // before a single request has failed is a false alarm.
-  const isOffline =
-    providersFailed ||
-    (['ollama', 'llama_cpp', 'mlx'].includes(selectedProvider) &&
-      Boolean(activeProviderInfo) &&
-      !activeProviderInfo.connected)
-
-  const engineState = providersPending
-    ? 'Detecting'
-    : isOffline
-      ? 'Standby'
-      : activeProviderInfo?.connected
-        ? 'Connected'
-        : 'Standby'
+  const cloud = selectedProvider === 'gemini'
+  const isOffline = providersFailed || (!cloud && activeProviderInfo?.connected === false)
+  const engineState = providersPending ? 'Detecting'
+    : providersFailed || !activeProviderInfo ? 'Unavailable'
+    : cloud ? (activeProviderInfo.configured ? 'Key configured' : 'Key missing')
+    : activeProviderInfo.connected ? 'Connected' : isOffline ? 'Offline' : 'Unknown'
 
   return (
     <div className="space-y-3">
@@ -80,9 +72,9 @@ export function AIEngineSelector({
         <div className="lx-message lx-message--alarm" role="alert">
           <ServerOff size={14} strokeWidth={1.75} className="lx-message__icon" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <span className="lx-message__title">Inference server offline</span>
+            <span className="lx-message__title">{providersFailed ? 'Provider registry unavailable' : 'Inference server offline'}</span>
             <span className="lx-message__body">
-              {selectedProvider
+              {selectedProvider && !providersFailed
                 ? OFFLINE_MESSAGES[selectedProvider] ||
                   'Start the inference server, then recheck.'
                 : 'The provider registry could not be read. Check that the API server is running, then recheck.'}
@@ -100,7 +92,7 @@ export function AIEngineSelector({
         </div>
       )}
 
-      <div className="lx-tabs" role="group" aria-label="Inference provider">
+      <div className="lx-tabs !grid !w-full !grid-cols-2" role="group" aria-label="Inference provider">
         {PROVIDERS.map((provider) => {
           const selected = selectedProvider === provider.key
           const Icon = provider.key === 'gemini' ? Cloud : null
@@ -115,11 +107,18 @@ export function AIEngineSelector({
             >
               {Icon && <Icon size={12} strokeWidth={1.5} aria-hidden="true" />}
               {provider.label}
-              <span className="ml-1 font-mono text-[var(--size-micro)] text-silver-500">{provider.port}</span>
             </button>
           )
         })}
       </div>
+
+      {!providersFailed && !providersPending && activeProviderInfo && (
+        cloud ? (
+          <GeminiAccess key={activeProviderInfo.default_model} info={activeProviderInfo} />
+        ) : (
+          <p className="lx-micro break-all">{activeProviderInfo.base_url}</p>
+        )
+      )}
 
       <div className="flex items-center justify-between gap-2">
         <label className="lx-workbench__label !mb-0" htmlFor="ai-engine-model-select">
@@ -160,6 +159,42 @@ export function AIEngineSelector({
           ))
         )}
       </select>
+    </div>
+  )
+}
+
+function GeminiAccess({ info }) {
+  const [check, setCheck] = useState(null)
+  if (!info.adapter_installed || !info.configured) {
+    return (
+      <p className="lx-message lx-message--alarm" role="alert">
+        {!info.adapter_installed
+          ? 'Install the cloud extra in the API environment, then restart the API.'
+          : 'Set GEMINI_API_KEY in the private root .env and restart the API.'}
+      </p>
+    )
+  }
+
+  async function verify() {
+    setCheck({ pending: true })
+    try {
+      const result = await modelService.checkGemini()
+      setCheck({ message: `Access confirmed for ${result.model}` })
+    } catch (error) {
+      setCheck({ error: true, message: error.message || 'Model access could not be confirmed.' })
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-lg border border-[var(--rule)] p-3">
+      <p className="lx-body-sm">Gemini receives the query and retrieved text when you run an analysis.</p>
+      <button type="button" disabled={check?.pending} onClick={verify} className="lx-btn lx-btn--secondary">
+        <Cloud size={14} aria-hidden="true" />
+        {check?.pending ? 'Checking access…' : 'Check Gemini access'}
+      </button>
+      <p role={check?.error ? 'alert' : 'status'} className={check?.error ? 'lx-body-sm text-crimson-300' : 'lx-micro'}>
+        {check?.message || `Checks ${info.default_model} without sending a query.`}
+      </p>
     </div>
   )
 }

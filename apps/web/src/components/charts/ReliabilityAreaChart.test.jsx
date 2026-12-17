@@ -10,7 +10,7 @@ const DATA = [
 describe('ReliabilityAreaChart', () => {
   it('supports keyboard focus and arrow navigation for point readouts', () => {
     const onHover = vi.fn()
-    render(<ReliabilityAreaChart data={DATA} threshold={75} onHover={onHover} />)
+    render(<ReliabilityAreaChart data={DATA} onHover={onHover} />)
 
     const chart = screen.getByRole('img', { name: /Reliability across 2 analyses/i })
     expect(chart).toHaveAttribute('tabindex', '0')

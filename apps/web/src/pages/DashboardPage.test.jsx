@@ -82,6 +82,30 @@ describe('DashboardPage metrics', () => {
     })
   })
 
+  it('keeps unchecked claims separate from explicit neutral verdicts', async () => {
+    analysisService.list.mockResolvedValue([analysis()])
+    claimService.list.mockResolvedValue([{}, { state: 'NEUTRAL' }, { state: 'PENDING' }])
+    renderPage()
+    expect(await screen.findByRole('img', { name: /Neutral: 1, Unchecked: 2/ })).toBeVisible()
+  })
+
+  it('withholds totals when a feed has never loaded', async () => {
+    analysisService.list.mockResolvedValue([analysis()])
+    claimService.list.mockRejectedValue(new Error('Claims unavailable'))
+    renderPage()
+    expect(await screen.findByText('Claims unavailable')).toBeVisible()
+    expect(screen.queryByLabelText('Recent workspace metrics')).toBeNull()
+  })
+
+  it('excludes malformed scores while preserving a measured zero', async () => {
+    analysisService.list.mockResolvedValue([0, 80, '', false, -1, 101].map((score, i) =>
+      analysis({ id: String(i), reliability: { score } }),
+    ))
+    renderPage()
+    expect(await screen.findByText('40.0%')).toBeVisible()
+    expect(screen.getByText('Based on 2 answers')).toBeVisible()
+  })
+
   it('averages reliability over delivered answers only', async () => {
     analysisService.list.mockResolvedValue([
       analysis({ id: 'a1', reliability: { score: 0.9, status: 'TRUSTED' } }),
@@ -93,7 +117,7 @@ describe('DashboardPage metrics', () => {
     await waitFor(() => {
       expect(screen.getByText('80.0%')).toBeInTheDocument()
     })
-    expect(screen.getByText(/Threshold 50% · 2 answers/)).toBeInTheDocument()
+    expect(screen.getByText(/Based on 2 answers/)).toBeInTheDocument()
   })
 
   it('does not average an abstention into the reliability mean', async () => {

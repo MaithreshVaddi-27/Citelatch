@@ -127,6 +127,9 @@ export const healthService = {
 
 // ─── Models & AI Providers ──────────────────────────────────────────────────────
 export const modelService = {
+  checkGemini: () => withRetryAndResponse(
+    () => api.post('/api/v1/models/gemini/check'), NO_RETRY,
+  ).then(unwrap),
   getProviders: () => withRetryAndResponse(() => api.get('/api/v1/models/providers')).then(unwrap),
   // Trimming twice is the same as trimming once, so this one is safe to retry.
   trimMemory: () => withRetryAndResponse(() => api.post('/api/v1/models/memory/trim')).then(unwrap),

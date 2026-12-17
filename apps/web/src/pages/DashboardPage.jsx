@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Pause, Play, RefreshCw } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import AppLayout from '@/layouts/AppLayout'
 import PageHeader from '@/components/shared/PageHeader'
@@ -31,7 +31,7 @@ import { normalizeClaimState, normalizeScore } from '@/lib/claimState'
  * the playground's own empty state.
  */
 export default function DashboardPage() {
-  const [autoRefresh, setAutoRefresh] = useState(false)
+  const [autoRefresh, setAutoRefresh] = useState(true)
   const [historyWindow, setHistoryWindow] = useState('10') // '10' | '20' | 'all'
 
   const {
@@ -51,6 +51,7 @@ export default function DashboardPage() {
   const {
     data: claims = [],
     refetch: refetchClaims,
+    isFetching: isFetchingClaims,
     isLoading: isLoadingClaims,
     isError: isErrorClaims,
     error: claimsError,
@@ -64,6 +65,8 @@ export default function DashboardPage() {
   const {
     data: conflicts = [],
     refetch: refetchConflicts,
+    isLoading: isLoadingConflicts,
+    isFetching: isFetchingConflicts,
     isError: isErrorConflicts,
     error: conflictsError,
     dataUpdatedAt: conflictsUpdatedAt,
@@ -76,6 +79,7 @@ export default function DashboardPage() {
   const {
     data: kbs = [],
     refetch: refetchKbs,
+    isFetching: isFetchingKbs,
     isLoading: isLoadingKbs,
     isError: isErrorKbs,
     error: kbsError,
@@ -87,7 +91,8 @@ export default function DashboardPage() {
   })
 
   // First paint shows layout-matching skeletons rather than a false "0" state.
-  const isInitialLoad = isLoadingAnalyses || isLoadingClaims || isLoadingKbs
+  const isInitialLoad = isLoadingAnalyses || isLoadingClaims || isLoadingKbs || isLoadingConflicts
+  const syncing = isFetchingAnalyses || isFetchingClaims || isFetchingKbs || isFetchingConflicts
 
   // Surface the first failing feed — silent zeros previously hid outages.
   const loadError = analysesError || kbsError || claimsError || conflictsError
@@ -99,7 +104,7 @@ export default function DashboardPage() {
   const stamps = [analysesUpdatedAt, claimsUpdatedAt, conflictsUpdatedAt, kbsUpdatedAt].filter(
     Boolean,
   )
-  const lastSync = stamps.length ? Math.min(...stamps) : null
+  const lastSync = stamps.length === 4 ? Math.min(...stamps) : null
 
   const handleManualSync = () => {
     refetchAnalyses()
@@ -127,15 +132,17 @@ export default function DashboardPage() {
     let supported = 0
     let contradicted = 0
     let neutral = 0
+    let unchecked = 0
 
     claims.forEach((claim) => {
       const state = normalizeClaimState(claim)
       if (state === 'SUPPORTED' || state === 'VERIFIED') supported += 1
       else if (state === 'CONTRADICTED') contradicted += 1
-      else neutral += 1
+      else if (state === 'NEUTRAL' && (claim.state || claim.status || claim.verification_status)) neutral += 1
+      else unchecked += 1
     })
 
-    const totalClaims = supported + contradicted + neutral
+    const totalClaims = claims.length
     const answered = analyses.filter((a) => a.status === 'completed').length
     const abstained = analyses.filter((a) => a.status === 'abstained').length
     const failed = analyses.filter(
@@ -163,7 +170,7 @@ export default function DashboardPage() {
     const lastRunByKb = {}
     for (const analysis of analyses) {
       const id = analysis.knowledge_base_id
-      if (!id || lastRunByKb[id]) continue
+      if (!id || lastRunByKb[id] || !Number.isFinite(Date.parse(analysis.created_at))) continue
       lastRunByKb[id] = {
         label: formatDistanceToNow(new Date(analysis.created_at)) + ' ago',
         at: analysis.created_at,
@@ -171,10 +178,16 @@ export default function DashboardPage() {
     }
 
     return {
+      outcomes: [
+        { name: 'Answered', count: answered, color: 'var(--color-silver-200)' },
+        { name: 'Abstained', count: abstained, color: 'var(--color-silver-500)' },
+        { name: 'Failed', count: failed, color: 'var(--color-crimson-400)' },
+        { name: 'Running', count: running, color: 'var(--color-silver-400)' },
+      ],
       figures: {
         'knowledge-bases': {
           value: kbs.length,
-          meta: `${totalDocs} ${totalDocs === 1 ? 'document' : 'documents'} indexed`,
+          meta: `${totalDocs} ${totalDocs === 1 ? 'document' : 'documents'} in collections`,
         },
         analyses: {
           value: analyses.length,
@@ -186,8 +199,7 @@ export default function DashboardPage() {
           meta:
             meanScore == null
               ? 'No verified answers yet'
-              : `Threshold 50% · ${answeredScores.length} ${answeredScores.length === 1 ? 'answer' : 'answers'}`,
-          alarm: meanScore != null && meanScore * 100 < 50,
+              : `Based on ${answeredScores.length} ${answeredScores.length === 1 ? 'answer' : 'answers'}`,
         },
         claims: {
           value: totalClaims,
@@ -200,6 +212,7 @@ export default function DashboardPage() {
       chart: {
         supportedClaims: supported,
         neutralClaims: neutral,
+        uncheckedClaims: unchecked,
         contradictedClaims: contradicted,
         totalClaimsCount: totalClaims,
         supportedRate: totalClaims ? Math.round((supported / totalClaims) * 100) : 0,
@@ -216,7 +229,7 @@ export default function DashboardPage() {
   }, [kbs, analyses, claims, conflicts])
 
   const syncLabel = lastSync
-    ? `Synced ${formatDistanceToNow(new Date(lastSync))} ago`
+    ? `Oldest update ${new Date(lastSync).toLocaleTimeString()}`
     : 'Never synced'
 
   return (
@@ -224,32 +237,27 @@ export default function DashboardPage() {
       <div className="lx-page lx-stack">
         <PageHeader
           title="Overview"
-          description="The state of your corpus, and the reliability of every answer it has produced."
+          description="Recent activity across your collections. Metrics use the latest page of each feed."
           countLabel={
             <span className="inline-flex items-center gap-1.5">
               <span
-                className={`lx-dot${autoRefresh ? ' lx-dot--live' : ''}`}
+                className={`lx-dot${autoRefresh && !hasLoadError && lastSync ? ' lx-dot--live' : ''}`}
                 aria-hidden="true"
               />
-              {autoRefresh ? 'Live' : 'Paused'}
+              {hasLoadError ? 'Incomplete' : !lastSync ? 'Updating' : autoRefresh ? 'Live' : 'Paused'}
             </span>
           }
           actions={
             <>
-              {/* The sync time sits with the control that performs the sync.
-                  In the chip it made the chip's width depend on how long ago
-                  the last sync was — so the chip sometimes fit beside the
-                  heading and sometimes did not, and the heading moved. */}
-              <span className="lx-micro">{syncLabel}</span>
-
+              <span className="lx-micro tabular-nums">{syncLabel}</span>
               <button
                 type="button"
                 onClick={handleManualSync}
-                disabled={isFetchingAnalyses}
+                disabled={syncing}
                 className="lx-btn lx-btn--secondary"
                 title="Refresh every feed"
               >
-                {isFetchingAnalyses ? (
+                {syncing ? (
                   <ThinkingOrbs size="sm" />
                 ) : (
                   <RefreshCw size={13} strokeWidth={1.75} aria-hidden="true" />
@@ -263,7 +271,8 @@ export default function DashboardPage() {
                 className="lx-btn lx-btn--quiet"
                 aria-pressed={autoRefresh}
               >
-                {autoRefresh ? 'Pause stream' : 'Go live'}
+                {autoRefresh ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                {autoRefresh ? 'Pause' : 'Go live'}
               </button>
             </>
           }
@@ -291,11 +300,10 @@ export default function DashboardPage() {
 
         {isInitialLoad ? (
           <DashboardSkeleton />
-        ) : (
+        ) : hasLoadError && !lastSync ? null : (
           <>
-            <AttentionPanel {...stats.attention} />
-
             <StatStrip stats={stats} />
+            {!hasLoadError && <AttentionPanel {...stats.attention} />}
 
             {/* One wide chart beside a narrower one — a rhythm, not two
                 equal boxes. */}
@@ -313,7 +321,7 @@ export default function DashboardPage() {
             <ActivityFeed analyses={analyses} kbNames={stats.kbNames} />
 
             {/* The primer is for a workspace that has not run anything yet. */}
-            {!stats.hasActivity && <PipelineArchitecture />}
+            {!hasLoadError && !stats.hasActivity && <PipelineArchitecture />}
           </>
         )}
       </div>

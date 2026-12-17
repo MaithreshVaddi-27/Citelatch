@@ -13,6 +13,7 @@ export function ClaimDistributionChart({ stats }) {
   const series = [
     { name: 'Supported', count: stats.supportedClaims, color: VERDICT_COLORS.supported },
     { name: 'Neutral', count: stats.neutralClaims, color: VERDICT_COLORS.neutral },
+    { name: 'Unchecked', count: stats.uncheckedClaims, color: VERDICT_COLORS.unchecked },
     { name: 'Contradicted', count: stats.contradictedClaims, color: VERDICT_COLORS.contradicted },
   ]
 
@@ -24,7 +25,7 @@ export function ClaimDistributionChart({ stats }) {
         <h2 id="claim-audit-heading" className="lx-panel-block__title">
           Claim verification audit
         </h2>
-        <span className="lx-micro">{stats.totalClaimsCount} claims evaluated</span>
+        <span className="lx-micro">{stats.totalClaimsCount} claims recorded</span>
       </div>
 
       <div className="lx-panel-block__body">
@@ -43,27 +44,10 @@ export function ClaimDistributionChart({ stats }) {
 
       {hasClaims && (
         <div className="lx-panel-block__foot">
-          <dl className="lx-deflist">
-            <div className="lx-deflist__row">
-              <dt className="lx-deflist__key">Supported</dt>
-              <dd className="lx-deflist__value">
-                {stats.supportedClaims} · {stats.supportedRate}%
-              </dd>
-            </div>
-            <div className="lx-deflist__row">
-              <dt className="lx-deflist__key">Neutral</dt>
-              <dd className="lx-deflist__value">{stats.neutralClaims}</dd>
-            </div>
-            <div className="lx-deflist__row">
-              <dt className="lx-deflist__key">Contradicted</dt>
-              <dd
-                className="lx-deflist__value"
-                style={{ color: 'var(--color-crimson-300)' }}
-              >
-                {stats.contradictedClaims}
-              </dd>
-            </div>
-          </dl>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="lx-body-sm">{stats.supportedRate}% supported</span>
+            <span className="lx-chip">{stats.uncheckedClaims} unchecked</span>
+          </div>
         </div>
       )}
     </section>
