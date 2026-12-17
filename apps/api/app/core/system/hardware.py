@@ -226,6 +226,7 @@ def get_system_memory_info() -> dict[str, Any]:
     """
     total_bytes = 0
     free_bytes = 0
+    estimated = False
 
     if sys.platform == "win32":
         try:
@@ -258,6 +259,7 @@ def get_system_memory_info() -> dict[str, Any]:
             phys_pages = os.sysconf("SC_PHYS_PAGES")
             total_bytes = page_size * phys_pages
         except Exception:
+            estimated = True
             total_bytes = 8 * (1024**3)  # Safe default 8GB
 
         # macOS free memory calculation via vm_stat
@@ -280,6 +282,7 @@ def get_system_memory_info() -> dict[str, Any]:
                 free_bytes = (free_pages + inactive_pages) * v_page_size
             except Exception:
                 logger.debug("vm_stat failed, estimating free memory as 25% of total")
+                estimated = True
                 free_bytes = int(total_bytes * 0.25)
         # Linux free memory via /proc/meminfo
         elif sys.platform.startswith("linux") and os.path.exists("/proc/meminfo"):
@@ -289,14 +292,19 @@ def get_system_memory_info() -> dict[str, Any]:
                         if line.startswith("MemAvailable:"):
                             free_bytes = int(line.split()[1]) * 1024
                             break
+                    else:
+                        raise ValueError("Missing MemAvailable")
             except Exception:
                 logger.debug("/proc/meminfo read failed, estimating free memory as 25% of total")
+                estimated = True
                 free_bytes = int(total_bytes * 0.25)
             total_bytes, free_bytes = _container_memory(total_bytes, free_bytes)
         else:
+            estimated = True
             free_bytes = int(total_bytes * 0.3)
 
     if total_bytes <= 0:
+        estimated = True
         total_bytes = 8 * (1024**3)
         free_bytes = int(total_bytes * 0.3)
 
@@ -310,6 +318,7 @@ def get_system_memory_info() -> dict[str, Any]:
         "free_gb": free_gb,
         "used_gb": used_gb,
         "usage_pct": usage_pct,
+        "estimated": estimated,
     }
 
 
@@ -394,13 +403,39 @@ def detect_hardware_profile() -> dict[str, Any]:
         recommended_llm = cfg.llm_model_for("mlx") if device == "mps" else cfg.standard_local_model
         recommended_llm_alt = cfg.llm_model_for("ollama")
 
-    # System Health Evaluation
+    return {
+        "os": os_name,
+        "machine": machine,
+        "accelerator": device,  # 'mps' | 'cuda' | 'cpu'
+        "accelerator_name": device_label,
+        "vram_gb": vram_gb,
+        **_memory_readings(mem),
+        "tier": tier,
+        "recommendations": {
+            "primary_llm": recommended_llm,
+            "secondary_llm": recommended_llm_alt,
+            "primary_embedding": recommended_embedding,
+            "max_batch_size": _INGEST_EMBED_BATCH_BY_TIER[tier.partition("_")[0]],
+            "max_concurrency": local_model_slots(total_ram),
+        },
+    }
+
+
+def get_live_hardware_profile() -> dict[str, Any]:
+    """Refresh volatile readings without re-running accelerator discovery."""
+    return {**get_cached_hardware_profile(), **_memory_readings(get_system_memory_info())}
+
+
+def _memory_readings(mem: dict[str, Any]) -> dict[str, Any]:
     process_rss_mb = get_memory_usage_mb()
 
     health_status = "optimal"
     health_notes: list[str] = []
 
-    if mem["usage_pct"] > 92.0:
+    if mem.get("estimated"):
+        health_status = "unknown"
+        health_notes.append("Host memory measurement unavailable.")
+    elif mem["usage_pct"] > 92.0:
         health_status = "critical"
         health_notes.append(
             "System memory is under heavy pressure (>92% used). "
@@ -415,21 +450,9 @@ def detect_hardware_profile() -> dict[str, Any]:
         health_notes.append("Hardware resources and memory operating within optimal parameters.")
 
     return {
-        "os": os_name,
-        "machine": machine,
-        "accelerator": device,  # 'mps' | 'cuda' | 'cpu'
-        "accelerator_name": device_label,
-        "vram_gb": vram_gb,
         "memory": mem,
         "process_rss_mb": process_rss_mb,
-        "tier": tier,
-        "recommendations": {
-            "primary_llm": recommended_llm,
-            "secondary_llm": recommended_llm_alt,
-            "primary_embedding": recommended_embedding,
-            "max_batch_size": _INGEST_EMBED_BATCH_BY_TIER[tier.partition("_")[0]],
-            "max_concurrency": local_model_slots(total_ram),
-        },
+        "sampled_at": time.time(),
         "health": {
             "status": health_status,
             "notes": health_notes,

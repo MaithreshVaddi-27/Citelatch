@@ -337,3 +337,40 @@ def test_cloud_probe_blank_timeout_reports_exception_type():
     msg = _classify_cloud_probe_error(httpx.ReadTimeout(""), "gemini", "gemini-3.5-flash", "hint")
     assert "ReadTimeout" in msg
     assert "probe failed: ." not in msg
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [200, 401, 404])
+async def test_gemini_access_uses_metadata_and_never_echoes_provider_details(status):
+    from app.llm.providers import cloud_probe
+
+    model = "gemini-test"
+    url = f"{cloud_probe.GEMINI_BASE_URL}/v1beta/models/{model}"
+    body = (
+        {"supportedGenerationMethods": ["generateContent"]}
+        if status == 200
+        else {
+            "error": {"message": "private-string", "details": [{"reason": "ACCOUNT_STATE_INVALID"}]}
+        }
+    )
+    request = httpx.Request("GET", url)
+    get = AsyncMock(return_value=httpx.Response(status, json=body, request=request))
+    with (
+        patch.object(cloud_probe, "_gemini_api_key", return_value="private-string"),
+        patch.object(httpx.AsyncClient, "get", get),
+    ):
+        if status == 200:
+            await cloud_probe.check_gemini_access(model)
+        else:
+            with pytest.raises(LLMUnavailableError) as caught:
+                await cloud_probe.check_gemini_access(model)
+            assert "private-string" not in caught.value.message
+            assert ("ACCOUNT_STATE_INVALID" if status == 401 else "404") in caught.value.message
+    get.assert_awaited_once_with(url, headers={"x-goog-api-key": "private-string"})
+
+
+def test_cloud_probe_never_returns_transport_secrets():
+    from app.llm.providers.cloud_probe import _classify_cloud_probe_error
+
+    error = httpx.ConnectError("https://example.invalid/?key=private-string")
+    assert "private-string" not in _classify_cloud_probe_error(error, "gemini", "model", "")

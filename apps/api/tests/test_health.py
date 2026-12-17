@@ -111,6 +111,10 @@ def test_providers_endpoint_degrades_on_status_check_failure():
             response = client.get("/api/v1/models/providers")
             assert response.status_code == 200
             data = response.json()
+            assert data["providers"]["gemini"]["connected"] is None
+            assert isinstance(data["providers"]["gemini"]["configured"], bool)
+            assert isinstance(data["providers"]["gemini"]["adapter_installed"], bool)
+            assert data["embedding"]["connected"] == data["embedding"]["weights_present"]
             llama = data["providers"]["llama_cpp"]
             assert llama["connected"] is False
             assert llama["models"] == []
@@ -139,3 +143,24 @@ def test_no_fastapi_deprecation_warning_on_requests():
         response = client.get("/api/v1/health")
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("application/json")
+
+
+def test_gemini_check_requires_login_and_uses_server_default():
+    from app.api.deps import get_current_user
+    from app.config import get_model_config
+
+    path = "/api/v1/models/gemini/check"
+    assert client.post(path).status_code == 401
+    app.dependency_overrides[get_current_user] = lambda: {"_id": "u1"}
+    try:
+        with (
+            patch("app.api.v1.models.find_spec", return_value=True),
+            patch("app.api.v1.models.check_gemini_access", AsyncMock()) as probe,
+        ):
+            response = client.post(path, json={"model": "arbitrary"})
+            assert response.status_code == 200
+            model = get_model_config().llm_model_for("gemini")
+            probe.assert_awaited_once_with(model)
+            assert response.json() == {"model": model, "status": "accessible"}
+    finally:
+        app.dependency_overrides.clear()

@@ -5,6 +5,7 @@ TRUSTRAG API — Model discovery & local provider status endpoints.
 from __future__ import annotations
 
 import asyncio
+from importlib.util import find_spec
 from typing import Any, cast
 
 from fastapi import APIRouter, Depends
@@ -13,14 +14,17 @@ from app.api.deps import get_current_user
 from app.config import get_model_config
 from app.config.settings import get_ports, get_settings
 from app.core.system import memory as memory_mod
-from app.core.system.hardware import get_cached_hardware_profile
+from app.core.system.hardware import get_live_hardware_profile
 from app.llm.local_llm import (
     check_llamacpp_status,
     check_mlx_status,
     check_ollama_status,
     is_deep_reasoning_model,
 )
+from app.llm.model_registry import onnx_model_status
+from app.llm.providers.cloud_probe import check_gemini_access
 from app.observability.logging import get_logger
+from app.security.exceptions import ConfigurationError
 
 logger = get_logger(__name__)
 
@@ -50,7 +54,7 @@ async def _safe_provider_status(check_fn, base_url: str, provider: str) -> dict[
 
 def _safe_hardware_profile() -> dict[str, Any]:
     try:
-        return get_cached_hardware_profile()
+        return get_live_hardware_profile()
     except Exception as exc:
         logger.warning("Hardware profile failed; degrading to empty", error=str(exc))
         return {}
@@ -91,11 +95,13 @@ async def get_providers_endpoint(
     # choice. The UI renders this as a fixed badge, not a selector.
     # NOTE: `embedding_providers` (plural choice map) was removed — single
     # default only. `embedding` below is informational (what is active).
+    weights = onnx_model_status()
     embedding_info = {
         "provider": "onnx",
         "name": "ONNX BGE (local, torch-free)",
         "type": "local",
-        "connected": True,
+        "connected": weights["embedding_onnx_present"],
+        "weights_present": weights["embedding_onnx_present"],
         "default_model": cfg.embedding_model,
         "model": cfg.embedding_model,
         "dim": cfg.embedding_dimensionality,
@@ -141,7 +147,10 @@ async def get_providers_endpoint(
             "gemini": {
                 "name": "Google Gemini (Cloud)",
                 "type": "cloud",
-                "connected": bool(settings.gemini_api_key),
+                # Registry refresh must never contact a cloud provider.
+                "connected": None,
+                "configured": bool(settings.gemini_api_key.strip()),
+                "adapter_installed": find_spec("langchain_google_genai") is not None,
                 # Single source of truth: models.yaml llm.supported_models_gemini
                 # + llm.model_gemini. A yaml edit propagates here with no code change.
                 "default_model": cfg.llm_model
@@ -151,8 +160,20 @@ async def get_providers_endpoint(
             },
         },
         "embedding": embedding_info,
-        "hardware": _safe_hardware_profile(),
+        "hardware": await asyncio.to_thread(_safe_hardware_profile),
     }
+
+
+@router.post("/gemini/check", summary="Check the configured Gemini model without generating text")
+async def check_gemini_endpoint(_user=Depends(get_current_user)) -> dict[str, str]:
+    if find_spec("langchain_google_genai") is None:
+        raise ConfigurationError("Install the API cloud extra and restart the API to use Gemini.")
+    cfg = get_model_config()
+    model = cfg.llm_model_for("gemini")
+    if model not in cfg.supported_gemini_models:
+        raise ConfigurationError("The configured Gemini model is absent from the server allowlist.")
+    await check_gemini_access(model)
+    return {"model": model, "status": "accessible"}
 
 
 @router.get("/hardware", summary="Hardware acceleration and resource health profile")
@@ -162,7 +183,7 @@ async def get_hardware_endpoint(
     """
     Return host hardware profile, GPU/MPS acceleration status, and system health recommendations.
     """
-    return get_cached_hardware_profile()
+    return await asyncio.to_thread(get_live_hardware_profile)
 
 
 @router.post("/memory/trim", summary="Trigger proactive heap compaction and GC")
