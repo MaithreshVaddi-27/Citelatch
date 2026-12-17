@@ -5,10 +5,9 @@
 .env
 .env.*
 !.env.example
-!**/.env.example
 # Test env is committed on purpose: synthetic dummies only, so the suite is
 # hermetic and never reads a developer's real .env.
-!**/.env.test
+!/apps/api/.env.test
 *.pem
 *.key
 *.p12
@@ -65,9 +64,7 @@ celerybeat-schedule
 celerybeat.pid
 *.sage.py
 /app
-.venv
 .venv*
-apps/api/.venv/
 env/
 venv/
 ENV/
@@ -90,8 +87,6 @@ cython_debug/
 coverage.xml
 coverage/
 htmlcov/
-apps/web/coverage/
-apps/api/coverage/
 *.cover
 *.py,cover
 nosetests.xml
@@ -100,7 +95,6 @@ junit.xml
 playwright-report/
 blob-report/
 playwright/.cache/
-test-results/.last-run.json
 
 # ─── Ruff cache ───────────────────────────────────────────────────────────────
 .ruff_cache/
@@ -120,13 +114,9 @@ apps/web/*.local
 .stylelintcache
 *.tsbuildinfo
 
-# Frontend-generated output, named explicitly so a change to a generic rule
-# above cannot start tracking build or test artefacts again.
+# Frontend builds
 apps/web/dist/
 apps/web/dist-ssr/
-apps/web/test-results/
-apps/web/playwright-report/
-apps/web/coverage/
 
 .yarn/cache
 .yarn/unplugged
@@ -199,9 +189,7 @@ apps/api/app/data/qdrant/
 # Model weights are NEVER committed — every machine fetches them once via
 # scripts/setup/bootstrap.py into apps/api/.model_cache/ (override: MODEL_CACHE_DIR).
 .cache/
-.cache/huggingface/
 .model_cache/
-apps/api/.model_cache/
 models/
 *.bin
 *.pt
@@ -218,10 +206,6 @@ llama-server.log
 *.mlx.server.log
 mlx-server.log
 mlx_lm.server.log
-# Legacy SQLite cache dir — the embedding/answer cache was removed; kept so a
-# stale dev DB on someone's machine is never committed.
-apps/api/data/cache/
-
 # ─── Security scan output ─────────────────────────────────────────────────────
 bandit-report.json
 safety-report.json
@@ -297,10 +281,13 @@ audit-*.png
 *.db-shm
 *.rdb
 *.ses
-:memory:.ses
 
 # ─── Evaluation run artifacts (runner JSON output; methodology stays tracked) ──
-docs/evaluation/results/
+# Preserve the reviewed manual smoke report.
+/docs/evaluation/results/*
+!/docs/evaluation/results/llama_cpp/
+/docs/evaluation/results/llama_cpp/*
+!/docs/evaluation/results/llama_cpp/manual-smoke-2026-12-08.md
 experiments/results/e1/cache/
 experiments/results/_cache/
 # NOTE: docs/backend/*_results.json ARE tracked on purpose. The living backend

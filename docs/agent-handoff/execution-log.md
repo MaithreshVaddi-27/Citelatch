@@ -214,3 +214,10 @@ At 3d7c119, [live smoke](r06-live-stack-report.md) exercised the approved stream
 ### R07 follow-up · 2026-12-17
 
 One separately authorized query on ee29861 recovered once, then incorrectly trusted a “no relevant fact” response. [Follow-up evidence](r07-release-manifest.md#follow-up--2026-12-17) records the failed live result and subsequent offline correction. Both replay routes passed and the backend suite exited 0 with 1,110 passes and four optional skips. No further inference. All temporary services stopped. Release hold retained.
+
+### Provider diagnostics and dashboard verification · 2026-12-17
+
+- Backend `2243864` adds authenticated, on-demand Gemini metadata checks and separates key presence from connection status. The full macOS suite passed 1,120 tests with local hardware access. Ruff and the type-check ratchet passed.
+- The locked cloud adapter loaded. Google rejected synthetic generation with HTTP 401 after a credential refresh. The models request returned `ACCOUNT_STATE_INVALID`. Successful Gemini generation remains unverified. No research documents were submitted.
+- Frontend `342725a` reports recent measurements, missing feeds and unchecked claims. All 118 unit tests, lint, token checks and the production build passed. Four Playwright auth and design checks passed on the isolated local stack using cached Chromium revision 1248 with video disabled, before the final sidebar and offline submission changes.
+- Brave DevTools MCP confirmed the signed-in dashboard and Playground states with cloud credentials disabled. The sidebar’s static Live label was removed after observing it beside an unreachable local engine. No new inference or formal evaluation was performed in the browser. The R07 release hold remains open.
