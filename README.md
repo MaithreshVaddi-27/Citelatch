@@ -261,9 +261,23 @@ Resolution order: `apps/api/config/models.yaml` (defaults) → `config/ports.yam
 
 - **Required in `.env`:** `JWT_SECRET` (≥32 chars), `MONGODB_URI`, `MONGODB_DATABASE`, `QDRANT_URL=local`, `CORS_ORIGINS=http://localhost:5173`.
 - **Canonical ports (`config/ports.yaml`):** API `8000` · Vite `5173` · llama-server `9931` · MLX `8080` · Ollama `11434` · MongoDB `27017` · Qdrant `6335→6333`. After editing `ports.yaml`, run `python scripts/checks/apply_ports.py`.
-- **Optional cloud extras:** Install `pip install -e ".[cloud]"` inside `apps/api/.venv` and set `GEMINI_API_KEY` (default `gemini-4-hydrogen`) and/or `TAVILY_API_KEY`. Distributed tracing is off unless `TRUSTRAG_TRACING=1`.
+- **Tracing** stays off unless you set `TRUSTRAG_TRACING=1`.
 
-See [.env.example](.env.example) and [apps/web/.env.example](apps/web/.env.example) for all overrides.
+See the [API environment template](.env.example) and [browser configuration](apps/web/.env.example). Keep provider credentials in the private root `.env`.
+
+### Optional Gemini and web search
+
+After the base installation, add the locked cloud dependencies from the repository root. This preserves installed extras on macOS, Linux and Windows.
+
+```console
+uv sync --project apps/api --frozen --inexact --extra cloud
+```
+
+1. Set `GEMINI_API_KEY` for Gemini or `TAVILY_API_KEY` for optional search. Restart the API.
+2. In **Playground**, select **Gemini** and click **Check Gemini access**. The check requests metadata for the server’s default Gemini model. It sends no document or prompt. **Key configured** only means the server has a key.
+3. Confirm the model selection before running an analysis. Gemini receives your query and retrieved passages. Web search can send search terms to Tavily. Provider quotas and charges may apply.
+
+A successful access check cannot confirm generation quota or access to a different model. See [Gemini troubleshooting](docs/deployment/onboarding-troubleshooting.md#gemini-access).
 
 ---
 
@@ -284,12 +298,18 @@ Small models (≤3B) automatically receive compact CRAFT prompts, two-step decom
 
 ## Usage
 
+### Read the dashboard
+
+The dashboard shows recent API results. While the page is active, runs refresh every 5 seconds, claims and conflicts every 15 seconds, and knowledge bases every 30 seconds. **Pause** stops polling. The sync time reflects the oldest feed. **Incomplete** flags failed requests.
+
+Mean reliability includes completed answers with valid scores. Abstentions are counted separately. **Unchecked** includes claims without a recognized verdict. Review the cited passages before relying on a score.
+
 ### Via the Playground UI
 
 1. Open <http://localhost:5173>, register/sign in, and create a Knowledge Base under **Knowledge Bases**.
 2. Upload a document (e.g. a `.txt` or `.pdf` file) and wait for **Indexed**.
 3. Open **Playground**, select the KB, and ask a question supported by the document to inspect grounded claims, NLI verdicts, and SHA-256 evidence hashes.
-4. Ask an out-of-scope question (with web search off) to verify safe abstention (`ABSTAINED`).
+4. Ask an out-of-scope question (with web search off) and inspect whether the run ends in `ABSTAINED`. A trusted verdict can still be wrong. See the [local release audit](docs/agent-handoff/r07-release-manifest.md).
 
 ### End-to-end via API
 
@@ -319,7 +339,7 @@ Interactive Swagger docs: <http://localhost:8000/docs> · ReDoc: <http://localho
 - **Knowledge Bases:** `POST/GET /api/v1/knowledge-bases` · `GET/DELETE /api/v1/knowledge-bases/{id}` · `GET/POST …/{id}/documents` · `POST …/{id}/snapshots` · `POST …/{id}/rollback/{snapshot_id}`
 - **Analyses:** `POST/GET /api/v1/analyses` · `GET …/{id}` · `GET …/{id}/{claims,evidence,trace,detail,export}` · `POST …/{id}/stream-ticket` · `GET …/{id}/stream` (SSE)
 - **Documents & Evidence:** `GET/DELETE /api/v1/documents/{id}` · `GET …/{id}/chunks` · `GET /api/v1/{evidence,claims,conflicts}`
-- **Ops:** `GET /api/v1/health{,/ready,/detailed}` · `GET /api/v1/metrics` · `GET /api/v1/models/{providers,hardware}` · `POST /api/v1/models/memory/trim`
+- **Ops:** `GET /api/v1/health{,/ready,/detailed}` · `GET /api/v1/metrics` · `GET /api/v1/models/{providers,hardware}` · `POST /api/v1/models/gemini/check` · `POST /api/v1/models/memory/trim`
 - **Internal (service-token gated):** `POST /api/v1/internal/{tokens,ingest/document,search,verify/claims}` · `GET /api/v1/internal/status`
 
 ---

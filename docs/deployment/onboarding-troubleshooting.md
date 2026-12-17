@@ -6,6 +6,19 @@
 
 ---
 
+## Gemini access
+
+Follow the [cloud setup](../../README.md#optional-gemini-and-web-search), restart the API and use **Playground → Gemini → Check Gemini access**. The authenticated `POST /api/v1/models/gemini/check` checks the configured default model. Refreshing the provider list does not contact Google.
+
+| Symptom | Next step |
+| --- | --- |
+| Missing adapter | Add the cloud extra to the same API environment used by the launcher. Include it again after an exact dependency sync. |
+| Key missing | Check that the private root `.env` contains a nonblank `GEMINI_API_KEY`. A process environment variable can override it. Never paste a key into diagnostics. |
+| HTTP 401 with `ACCOUNT_STATE_INVALID` | Check the owning Google account and project. Use a credential from an enabled project, restart the API and repeat the access check. |
+| Unknown or unavailable model | Compare the default and allowed IDs in `apps/api/config/models.yaml` with the models accessible to your project. |
+| Metadata succeeds but generation fails | Check the selected model, quota and provider error. Use a synthetic prompt before sending private text. |
+
+
 ## 1. What runs, in order
 
 1. Follow the [root installation guide](../../README.md#installation) for locked dependencies and a private root `.env`. Keep an existing JWT secret. Replace the template value on a new installation.

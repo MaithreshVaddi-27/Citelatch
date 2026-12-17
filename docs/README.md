@@ -1,7 +1,8 @@
 # TRUSTRAG Documentation Index
 
-Welcome to the technical documentation for the TRUSTRAG AI Reliability Workbench.
-**Codex · R02 · 2026-12-16.** For the [agent handoff](agent-handoff/README.md), start with the [decision log](agent-handoff/decision-log.md) and [execution log](agent-handoff/execution-log.md). They supersede dated plans. See the [independent review](agent-handoff/codex-initial-review.md), [paired E4 pilot](agent-handoff/p04-e4-paired-pilot.md) and [E2 input freeze](agent-handoff/p04-e2-input-freeze.md) for the Dec 13–16 evidence. Historical audits remain available for provenance.
+Start with [installation](../README.md#installation), [dashboard metrics](../README.md#read-the-dashboard) or [Gemini access](deployment/onboarding-troubleshooting.md#gemini-access).
+
+For the [agent handoff](agent-handoff/README.md), start with the [decision log](agent-handoff/decision-log.md) and [execution log](agent-handoff/execution-log.md). They supersede dated plans. See the [independent review](agent-handoff/codex-initial-review.md), [paired E4 pilot](agent-handoff/p04-e4-paired-pilot.md) and [E2 input freeze](agent-handoff/p04-e2-input-freeze.md) for the Dec 13–16 evidence. Historical audits remain available for provenance.
 
 > The backend audit and every change made against it live in one **living log**:
 > [`engineering/backend-changelog-and-recommendations.md`](engineering/backend-changelog-and-recommendations.md).
