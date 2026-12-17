@@ -60,6 +60,14 @@ describe('ClaimInspector', () => {
     expect(screen.getByText('Beta claim about agents.')).toBeInTheDocument()
   })
 
+  it('does not label contradicting evidence as support', () => {
+    render(<ClaimInspector claims={claims} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Claim 2: Expand detail/i }))
+    expect(screen.getByText('Linked evidence')).toBeInTheDocument()
+    expect(screen.getByLabelText('Evidence ID def456')).toBeInTheDocument()
+  })
+
   it('filters to UNCHECKED claims via the Unverified tab', () => {
     const withUnchecked = [
       ...claims,

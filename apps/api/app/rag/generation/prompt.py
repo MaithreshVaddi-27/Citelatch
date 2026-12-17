@@ -173,10 +173,7 @@ def sanitize_untrusted_context(context: str | None) -> str:
     return "\n".join(sanitized_lines).strip()
 
 
-# Compact variant for ≤3B models. Same CRAFT skeleton and the same safety
-# rules, but fewer of them and one concrete worked example: at that scale a
-# 6-rule prompt is partially obeyed (the model keeps <format>, drops <tone>),
-# which shows up downstream as prose refusals and unparseable verdicts.
+# Compact models can repeat example facts as if they came from the premise.
 # Loaded once at import; selected per-call by _grounding_prompt() below.
 GROUNDING_SYSTEM_PROMPT_SMALL = """<craft method="CRAFT" encoding="XML">
 <premise>
@@ -191,23 +188,12 @@ Answer only from the premise. Do not use outside knowledge.
    Do not state an unrelated fact from the premise; if the specific fact asked
    about is absent, reply with exactly:
 ABSTAIN
-2. End every sentence with its segment number, like: The limit is 30 days.
-   [Segment 2]
+2. End each factual sentence with [Segment N]. Replace N with the number of
+   the segment that directly supports that sentence.
 3. Use the Context's own words and labels.
 </action>
 <format>
-Short markdown bullets. Cite every sentence. No preamble.
-Example 1:
-Premise: Alpha Protocol requires 4 handshakes per cycle. [Segment 1]
-Question: How many handshakes does Alpha Protocol require per cycle?
-Answer:
-- Alpha Protocol requires 4 handshakes per cycle. [Segment 1]
-
-Example 2:
-Premise: Orbit Station maintains 6 auxiliary thrusters. [Segment 1]
-Question: What is the primary communication frequency of Orbit Station?
-Answer:
-ABSTAIN
+Short markdown bullets. No preamble. If unsupported, output only ABSTAIN.
 </format>
 <tone>
 Plain and direct.

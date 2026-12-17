@@ -8,32 +8,11 @@
 
 ## 1. What runs, in order
 
-```
-1. cp .env.example .env  (+ set JWT_SECRET to 64 hex chars)
-2. backend venv:  cd apps/api && python3 -m venv .venv && pip install -e ".[dev,local-models]"
-3. python scripts/setup/bootstrap.py        # ONNX weights + LLM discovery snapshot
-4. Start the configured inference server (see below)
-5. ./scripts/setup/setup.sh                 # verifier: prints copy-paste fixes (bash/WSL only)
-6. backend:  cd apps/api && .venv/bin/uvicorn app.main:app --port 8000
-7. frontend: cd apps/web && npm install && npm run dev   # :5173
-```
+1. Follow the [root installation guide](../../README.md#installation) for locked dependencies and a private root `.env`. Keep an existing JWT secret. Replace the template value on a new installation.
+2. [Choose one inference server](../../README.md#2-configure-local-inference). On an 8 GB laptop run one API worker and one server. Llama App users should select `AI_PROVIDER=llama_cpp` and start the app before the API.
+3. [Bootstrap and launch](../../README.md#3-verify-and-launch) with the project interpreter. Run `doctor`, start the stack with `serve --skip-ollama --detach` for an independently managed inference server, then check `status`. Use `stop` only for launcher-managed services.
+4. If the first analysis returns HTTP 422 about an unavailable model, check the exact model ID at the configured server's `/v1/models`. The API waits up to three seconds for llama.cpp discovery at startup. If the server started later, refresh the provider list in the workbench or call authenticated `GET /api/v1/models/providers` and retry. A cached ID alone cannot confirm availability.
 
-With the shipped `auto` settings, start `./scripts/servers/start_mlx_server.sh`
-on native Apple Silicon macOS (`:8080`) or `./scripts/servers/start_local_llm.sh`
-for llama.cpp elsewhere (`:9931`, bash/WSL). For native Windows and provider
-pins, see the [root setup guide](../README.md#installation).
-
-You can replace steps 6 and 7 with the stack launcher after installing frontend
-and backend dependencies. It can start MongoDB and Ollama, but it neither
-starts nor checks MLX or llama.cpp. The commands work in bash, PowerShell, and
-cmd.exe:
-
-```bash
-python scripts/serve.py doctor
-python scripts/serve.py serve --skip-ollama  # omit the flag if using local Ollama
-python scripts/serve.py status
-python scripts/serve.py stop                 # stops only launcher-managed services
-```
 All ports come from `config/ports.yaml`; the launcher discovers a Python
 3.11–3.12 interpreter itself (`$PYTHON`, then the project virtualenv in both
 POSIX and Windows layouts, then `python3`/`python` on `PATH`). Children run
@@ -95,7 +74,7 @@ brew services start mongodb-community
   `$(brew --prefix python@3.11)/bin/python3.11 -m venv`.
 - MLX requires a native Apple Silicon macOS installation. On Intel, use llama.cpp by default.
 - If you customize MLX, keep the served model ID and port in sync with `MLX_MODEL` and `MLX_BASE_URL`.
-- If you opt in to Ollama on an 8 GB Mac, see the server tuning comments in [`.env.example`]](../../.env.example).
+- If you opt in to Ollama on an 8 GB Mac, see the server tuning comments in [`.env.example`](../../.env.example).
 
 ### Linux (Ubuntu/Debian)
 
@@ -127,7 +106,7 @@ net start MongoDB
 - `scripts/*.sh` are **bash-only** — run them under **Git Bash**
   (`bash scripts/setup/setup.sh`) or **WSL** (`wsl ./scripts/servers/start_local_llm.sh`).
   Native `setup.sh` probes use `/dev/tcp`, which PowerShell/`cmd` lack.
-- For native Windows, use the [PowerShell llama-server example](../README.md#2c-windows-powershell).
+- For native Windows, use the [Windows inference setup](../../README.md#2-configure-local-inference).
   For the Bash launcher, follow the Linux setup inside WSL.
 - Avoid cloning into deep/OneDrive-synced paths (260-char limit bites the
   `.model_cache` + HF hub paths); SQLite WAL + OneDrive file locking can

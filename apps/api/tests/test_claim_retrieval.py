@@ -113,8 +113,8 @@ async def test_claim_retrieval_returns_empty_on_outage():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("segment, expected_state", [(1, "SUPPORTED"), (2, "NEUTRAL")])
 async def test_targeted_verdict_requires_linkage_to_new_evidence(segment, expected_state):
-    p1, p2, p3 = _no_fused_two_step(["Revocations are fast."])
-    fresh = _fused_chunk("B", 3, "Revocations are completed within one business day.")
+    p1, p2, p3 = _no_fused_two_step(["Revocations take 30 days."])
+    fresh = _fused_chunk("B", 3, "Revocations take 30 days.")
     reverify = {
         "verdict": "SUPPORTED",
         "supporting_segments": [segment],
@@ -149,7 +149,7 @@ async def test_targeted_verdict_requires_linkage_to_new_evidence(segment, expect
     ):
         claims = await execute_claim_verification(
             analysis_id_str=ANALYSIS_ID,
-            answer="Revocations are fast.",
+            answer="Revocations take 30 days.",
             chunks=[_fused_chunk("A", 0, "Unrelated background prose here.")],
             evidence_ids=[ObjectId("64ee39d09c6292376e191985")],
             kb_id_str="kb1",
@@ -165,6 +165,11 @@ async def test_targeted_verdict_requires_linkage_to_new_evidence(segment, expect
     "verdict, claim, segments, expected_state",
     [
         ("SUPPORTED", "Adult admission costs 12 credits.", [1, 2], "SUPPORTED"),
+        ("SUPPORTED", "The limit is set to 30 days.", [1], "UNCHECKED"),
+        ("SUPPORTED", "The limit is 30 hours.", [1], "UNCHECKED"),
+        ("SUPPORTED", "The limit is 30 hours and 4 days.", [1], "UNCHECKED"),
+        ("SUPPORTED", "The limit is 4 days.", [1], "SUPPORTED"),
+        ("SUPPORTED", "The limit is 4 hours.", [1], "UNCHECKED"),
         ("CONTRADICTED", "Adult admission costs 100 credits.", [1], "CONTRADICTED"),
         ("SUPPORTED", "Parking costs 99 credits.", [2], "UNCHECKED"),
         ("SUPPORTED", "Parking costs 99 credits [Segment 1].", [], "UNCHECKED"),
@@ -178,7 +183,7 @@ async def test_decisive_verdict_requires_displayed_verifier_citation(
     p1, p2, _ = _no_fused_two_step([claim])
     evidence_ids = [ObjectId(), ObjectId()]
     # Duplicate chunks have stored IDs but the verifier sees only segment 1.
-    chunk = _fused_chunk("A", 0, "Adult admission costs 12 credits.")
+    chunk = _fused_chunk("A", 0, "Adult admission costs 12 credits. A 4-day limit applies.")
     with (
         p1,
         p2,

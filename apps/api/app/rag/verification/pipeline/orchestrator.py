@@ -211,6 +211,17 @@ def _dedupe_claims_and_map(
     return deduped, remapped
 
 
+# Check explicit numeric durations against verifier citations before adding
+# generator references. A matching duration alone never establishes support.
+_DURATION = re.compile(
+    r"(?<![\w.])(\d+(?:\.\d+)?)[\s-]+(second|minute|hour|day|week|month|year)s?\b",
+)
+
+
+def _durations(text: str) -> set[tuple[str, str]]:
+    return set(_DURATION.findall(text.lower()))
+
+
 # ─── Main orchestrator ──────────────────────────────────────────────────────
 
 
@@ -403,6 +414,11 @@ async def execute_claim_verification(
 
     # 2b. Targeted retrieval for NEUTRAL claims
     claim_evidence_ids: dict[int, list[ObjectId]] = {}
+    evidence_text = {
+        eid: chunk["text"]
+        for eid, chunk in zip(evidence_ids, chunks, strict=False)
+        if chunk.get("text")
+    }
     if kb_id_str:
         neutral_positions = [
             i
@@ -485,7 +501,9 @@ async def execute_claim_verification(
                         if isinstance(idx, int) and 0 < idx <= len(mini_indices):
                             mini_pos = mini_indices[idx - 1]
                             if 0 <= mini_pos < len(pairs):
-                                mapped.append(pairs[mini_pos][1])
+                                chunk, eid = pairs[mini_pos]
+                                mapped.append(eid)
+                                evidence_text[eid] = chunk["text"]
                     if not mapped:
                         continue
                     results_map[position] = {
@@ -584,6 +602,14 @@ async def execute_claim_verification(
             # A generator citation is not a substitute for the verifier's evidence.
             state = UNCHECKED_CLAIM_STATE
             explanation = "No verifier citation matched the displayed evidence."
+
+        if state == "SUPPORTED" and (missing := _durations(text)):
+            for eid in supporting_evidence_ids:
+                missing.difference_update(_durations(evidence_text.get(eid, "")))
+            if missing:
+                state = UNCHECKED_CLAIM_STATE
+                explanation = "The cited evidence does not explicitly verify the claimed duration."
+                supporting_evidence_ids = []
 
         if state in ("SUPPORTED", "CONTRADICTED", "NEUTRAL"):
             for cited_num in extract_citations(text):

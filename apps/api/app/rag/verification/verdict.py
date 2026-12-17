@@ -30,6 +30,13 @@ _REFUSAL_REGEXES = (
         r"no (verifiable|sufficient|relevant) (claims|evidence|information|context|support)"
     ),
     re.compile(r"cannot be (verified|grounded|supported)"),
+    # A global absence statement can follow several true statements about the
+    # sources. A caveat limited to one segment need not be a refusal.
+    re.compile(
+        r"\bno (?:[\w-]+ ){1,8}(?:appears?|is (?:given|provided|stated|found)) "
+        r"(?:anywhere )?in the (?:provided|retrieved|supplied) "
+        r"(?:content|context|sources?|documents?)\b"
+    ),
 )
 
 
