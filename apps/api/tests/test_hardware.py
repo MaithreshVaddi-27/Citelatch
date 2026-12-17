@@ -362,3 +362,18 @@ def test_windows_memory_telemetry(monkeypatch):
     info = hw.get_system_memory_info()
     assert "total_gb" in info
     assert info["total_gb"] > 0
+
+
+def test_live_profile_refreshes_without_overwriting_cached_topology(monkeypatch):
+    from app.core.system import hardware
+
+    cached = {"tier": "lean_cpu", "process_rss_mb": 10}
+    monkeypatch.setattr(hardware, "get_cached_hardware_profile", lambda: cached)
+    monkeypatch.setattr(hardware, "get_memory_usage_mb", lambda: 42)
+    monkeypatch.setattr(hardware, "get_system_memory_info", lambda: {"usage_pct": 95})
+    live = hardware.get_live_hardware_profile()
+    assert live["tier"] == "lean_cpu" and live["process_rss_mb"] == 42
+    assert live["health"]["status"] == "critical"
+    assert cached["process_rss_mb"] == 10
+    monkeypatch.setattr(hardware, "get_system_memory_info", lambda: {"estimated": True})
+    assert hardware.get_live_hardware_profile()["health"]["status"] == "unknown"

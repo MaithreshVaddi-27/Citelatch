@@ -390,7 +390,7 @@ def _register_exception_handlers(app: FastAPI) -> None:
         # Actionable by design: the message names only the configured base URL
         # plus the start command (no secrets) so the UI can alert the user to
         # start their local inference server instead of timing out silently.
-        logger.warning("Local LLM server unavailable", error=exc.message)
+        logger.warning("LLM provider unavailable", error=exc.message)
         return _error_response(status.HTTP_503_SERVICE_UNAVAILABLE, "LLM_UNAVAILABLE", exc.message)
 
     @app.exception_handler(ConfigurationError)

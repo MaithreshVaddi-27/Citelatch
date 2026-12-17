@@ -130,7 +130,7 @@ class ModelConfig:
         env_model = os.environ.get("LLM_MODEL") or os.environ.get("GEMINI_MODEL")
         if env_model:
             return env_model
-        if p in ("gemini"):
+        if p == "gemini":
             # Never fall back to llm.model here: it is a local GGUF id, not a
             # Gemini model id. Override via LLM_MODEL env or model_gemini yaml.
             return str(self._get("llm", "model_gemini"))
@@ -298,7 +298,7 @@ class ModelConfig:
         )
         if env_model:
             return env_model
-        if p in ("gemini"):
+        if p == "gemini":
             # Never fall back to verification.model / llm.model (local GGUF ids).
             return str(
                 self._get("verification", "model_gemini", required=False)

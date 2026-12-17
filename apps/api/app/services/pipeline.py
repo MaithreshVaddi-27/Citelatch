@@ -467,7 +467,7 @@ async def create_analysis(
             llm_base_url = settings.llamacpp_base_url
             probe_provider = "llama_cpp"
         await local_llm_mod.probe_local_llm_server(probe_provider, llm_base_url)
-    elif effective_llm_provider in ("gemini"):
+    elif effective_llm_provider == "gemini":
         # Cloud preflight: confirm the provider can serve the requested model
         # before the analysis document is written, so a bad key or an unknown
         # model fails fast with a 503 instead of a mid-run crash. The probe

@@ -78,7 +78,8 @@ def _classify_cloud_probe_error(exc: Exception, norm: str, model: str, hint: str
         return f"Cloud LLM '{norm}' model '{model}' rate limited (HTTP 429). {hint}"
     if status and status >= 500:
         return f"Cloud LLM '{norm}' provider error (HTTP {status}). {hint}"
-    detail = str(exc).strip() or type(exc).__name__
+    # Transport exception messages may contain credential-bearing URLs.
+    detail = type(exc).__name__
     return f"Cloud LLM '{norm}' model '{model}' probe failed: {detail}. {hint}"
 
 
@@ -100,10 +101,44 @@ def _gemini_api_key() -> str:
 
 def _raise_for_status(res: httpx.Response, norm: str, model: str, hint: str) -> None:
     """Translate a non-2xx probe response into a typed, user-facing error."""
+    if norm == "gemini" and res.status_code in (400, 401, 403):
+        try:
+            details = res.json()["error"]["details"]
+        except (KeyError, TypeError, ValueError):
+            details = []
+        if isinstance(details, list) and any(
+            isinstance(item, dict) and item.get("reason") == "ACCOUNT_STATE_INVALID"
+            for item in details
+        ):
+            raise LLMUnavailableError(
+                "Google rejected the Gemini account (ACCOUNT_STATE_INVALID). "
+                "Check account and project access in Google AI Studio before retrying."
+            )
     try:
         res.raise_for_status()
     except httpx.HTTPStatusError as exc:
         raise LLMUnavailableError(_classify_cloud_probe_error(exc, norm, model, hint)) from exc
+
+
+async def check_gemini_access(model: str) -> None:
+    """Check model access on explicit request without sending a prompt."""
+    key = _gemini_api_key()
+    if not key:
+        raise LLMUnavailableError("Set GEMINI_API_KEY in the root .env and restart the API.")
+    url = f"{GEMINI_BASE_URL}/{GEMINI_API_VERSION}/models/{model}"
+    hint = "Check GEMINI_API_KEY and the configured Gemini model."
+    try:
+        async with httpx.AsyncClient(timeout=CLOUD_PROBE_TIMEOUT_SECONDS) as client:
+            response = await client.get(url, headers={"x-goog-api-key": key})
+    except httpx.HTTPError as exc:
+        raise LLMUnavailableError(_classify_cloud_probe_error(exc, "gemini", model, hint)) from exc
+    _raise_for_status(response, "gemini", model, hint)
+    try:
+        methods = response.json()["supportedGenerationMethods"]
+    except (TypeError, ValueError, KeyError):
+        methods = []
+    if not isinstance(methods, list) or "generateContent" not in methods:
+        raise LLMUnavailableError("Gemini did not confirm generation support for this model.")
 
 
 async def _probe_gemini(*, norm: str, model: str, base_url: str, timeout: float, hint: str) -> None:
