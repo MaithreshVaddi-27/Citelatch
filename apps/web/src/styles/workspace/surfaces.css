@@ -1166,3 +1166,36 @@ select.lx-control {
     gap: var(--step-6);
   }
 }
+
+.lx-overview {
+  overflow: hidden;
+  background: var(--surface-card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+}
+
+.lx-overview .lx-statstrip {
+  border: 0;
+  border-radius: 0;
+}
+
+.lx-outcomes {
+  display: grid;
+  gap: var(--step-3);
+  padding: var(--step-4) var(--step-5);
+  border-top: 1px solid var(--rule-faint);
+}
+
+.lx-outcomes__bar {
+  display: flex;
+  height: 6px;
+  gap: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+@media (hover: hover) {
+  .lx-overview a.lx-stat:hover {
+    background: var(--rule-faint);
+  }
+}

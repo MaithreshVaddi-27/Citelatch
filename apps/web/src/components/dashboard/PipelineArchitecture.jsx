@@ -48,7 +48,7 @@ const PHASES = [
     desc: 'A zero-temperature entailment model verifies every claim against the chunks it cites.',
     tags: ['NLI', 'Zero temperature'],
     spec: [
-      { key: 'Abstain below', value: '0.50' },
+      { key: 'Decision', value: 'Configured policy' },
       { key: 'Matrix', value: 'Claim by chunk' },
     ],
   },
@@ -59,7 +59,7 @@ const PHASES = [
     desc: 'Below the threshold, the LangGraph loop rewrites the query or widens retrieval, then re-audits.',
     tags: ['LangGraph', 'Bounded'],
     spec: [
-      { key: 'Bound', value: '2 iterations' },
+      { key: 'Bound', value: 'Configured retry limit' },
       { key: 'Fallback', value: 'Abstention' },
     ],
   },

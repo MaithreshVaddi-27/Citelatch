@@ -2,23 +2,11 @@ import { useMemo, useState } from 'react'
 import { CHART } from '@/lib/chartTheme'
 import { useChartWidth } from './useChartWidth'
 
-/**
- * ReliabilityAreaChart — the reliability trajectory.
- *
- * One series, one accent. The threshold is a dashed hairline, not a
- * coloured band, and a point that fell below the threshold is the only
- * thing on the chart that carries crimson.
- *
- * Hand-drawn SVG rather than a charting library: the chart needs exactly
- * one area, one reference line and a hover readout, and a general-purpose
- * library costs three hundred kilobytes for it.
- */
 const PAD = { top: 12, right: 12, bottom: 24, left: 40 }
 const HEIGHT = 236
 
 export default function ReliabilityAreaChart({
   data = [],
-  threshold = 75,
   onHover = null,
 }) {
   const [ref, width] = useChartWidth()
@@ -50,7 +38,8 @@ export default function ReliabilityAreaChart({
     PAD.top + innerH
   ).toFixed(2)} L${points[0].x.toFixed(2)},${(PAD.top + innerH).toFixed(2)} Z`
 
-  const thresholdY = PAD.top + innerH - (threshold / 100) * innerH
+  const mean = points.reduce((sum, point) => sum + point.score, 0) / points.length
+  const meanY = PAD.top + innerH * (1 - mean / 100)
 
   const gridValues = [0, 25, 50, 75, 100]
   const activePoint = hovered != null ? points[hovered] : null
@@ -106,7 +95,7 @@ export default function ReliabilityAreaChart({
         viewBox={`0 0 ${width} ${HEIGHT}`}
         role="img"
         tabIndex={0}
-        aria-label={`Reliability across ${data.length} analyses, threshold ${threshold} percent. Use Left or Right Arrow keys to inspect individual runs.`}
+        aria-label={`Reliability across ${data.length} analyses, mean ${mean.toFixed(1)} percent. Use Left or Right Arrow keys to inspect individual runs.`}
         onMouseMove={handleMove}
         onMouseLeave={() => {
           setHovered(null)
@@ -159,25 +148,25 @@ export default function ReliabilityAreaChart({
           )
         })}
 
-        {/* The threshold. */}
+        {/* Mean for the selected window. */}
         <line
           x1={PAD.left}
           x2={PAD.left + innerW}
-          y1={thresholdY}
-          y2={thresholdY}
+          y1={meanY}
+          y2={meanY}
           stroke={CHART.rule}
           strokeWidth="1"
           strokeDasharray="3 3"
         />
         <text
           x={PAD.left + innerW}
-          y={thresholdY - 5}
+          y={meanY - 5}
           textAnchor="end"
           fill={CHART.axis}
           fontSize="9"
           fontFamily="var(--typeface-mono)"
         >
-          threshold {threshold}%
+          mean {mean.toFixed(1)}%
         </text>
 
         <path d={areaPath} fill="url(#lxReliabilityFill)" />
@@ -196,7 +185,7 @@ export default function ReliabilityAreaChart({
             cx={point.x}
             cy={point.y}
             r={hovered === index ? 4 : 2.5}
-            fill={point.score < threshold ? CHART.crimson : CHART.silver}
+            fill={point.status === 'FAILED' ? CHART.crimson : CHART.silver}
             stroke="none"
           />
         ))}
@@ -261,7 +250,7 @@ export default function ReliabilityAreaChart({
             className="mt-1 font-mono text-[0.75rem] tabular-nums"
             style={{
               color:
-                activePoint.score < threshold ? CHART.crimsonLight : CHART.silver,
+                activePoint.status === 'FAILED' ? CHART.crimsonLight : CHART.silver,
             }}
           >
             {activePoint.score}% · {activePoint.status}

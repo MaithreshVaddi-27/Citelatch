@@ -41,7 +41,7 @@ export default function PlaygroundPage() {
   // the registry has not come back yet, the registry could not be read,
   // or the registry was read and names a provider that is answering.
   const providersPending = providersLoading && !providersData
-  const providersFailed = !providersLoading && providersError && !providersData
+  const providersFailed = !providersLoading && providersError
 
   const {
     selectedProvider,
@@ -52,6 +52,11 @@ export default function PlaygroundPage() {
     availableModels,
   } = useModelSelection(providersData)
 
+  const engineReady = Boolean(
+    selectedModel && !providersFailed && (selectedProvider === 'gemini'
+      ? activeProviderInfo?.configured && activeProviderInfo?.adapter_installed
+      : activeProviderInfo?.connected),
+  )
   const selectedEmbeddingModel = providersData?.active_embedding_model
   const embeddingInfo = providersData?.embedding
 
@@ -104,7 +109,7 @@ export default function PlaygroundPage() {
 
   const handleSubmit = useCallback(async (e) => {
     if (e && e.preventDefault) e.preventDefault()
-    if (!query.trim() || !kbId || loading) return
+    if (!query.trim() || !kbId || loading || !engineReady) return
 
     setLoading(true)
     setAnalysis(null)
@@ -155,7 +160,7 @@ export default function PlaygroundPage() {
       const detail = err.response?.data?.error?.message || err.response?.data?.detail || err.message || 'Failed to start analysis'
       setError({ message: typeof detail === 'string' ? detail : JSON.stringify(detail) })
     }
-  }, [query, kbId, loading, enableWebSearch, selectedProvider, selectedModel, startAnalysis])
+  }, [query, kbId, loading, enableWebSearch, selectedProvider, selectedModel, engineReady, startAnalysis])
 
   // KB embedding-space pin check
   const kbEmbeddingPin = selectedKb?.embedding_model || null
@@ -167,9 +172,8 @@ export default function PlaygroundPage() {
     .filter(e => e.event && Object.hasOwn(RECOVERY_STRATEGY_LABELS, e.event))
     .map(e => ({
       strategy: RECOVERY_STRATEGY_LABELS[e.event],
-      reason: e.data?.message || 'Threshold checks failed, attempting adaptive healing',
-      result: 'Context augmented, re-evaluating reliability',
-      success: true,
+      reason: e.data?.message,
+      result: e.data?.result && typeof e.data.result === 'string' ? e.data.result : null,
     }))
 
   return (
@@ -194,7 +198,7 @@ export default function PlaygroundPage() {
           embedding={embeddingInfo}
           enableWebSearch={enableWebSearch}
           setEnableWebSearch={setEnableWebSearch}
-          providersData={providersData}
+          engineReady={engineReady}
           elapsedSec={elapsedSec}
           activeProviderInfo={activeProviderInfo}
           availableModels={availableModels}

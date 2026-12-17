@@ -12,13 +12,11 @@ const ENGINES = [
     key: 'ollama',
     label: 'Ollama engine',
     icon: Cpu,
-    endpoint: 'http://localhost:11434',
     discovery: 'ollama list',
     offlineLabel: 'Not running',
     recovery: (cmd) => (
       <>
-        Start Ollama with <code>{cmd}</code> and pull{' '}
-        <code>granite4.2:3b-q4_K_M</code>.
+        Start Ollama with <code>{cmd}</code> and pull the configured model.
       </>
     ),
   },
@@ -26,7 +24,6 @@ const ENGINES = [
     key: 'llama_cpp',
     label: 'llama.cpp server',
     icon: Terminal,
-    endpoint: 'http://127.0.0.1:9931/v1',
     discovery: 'llama-server --cache-list',
     offlineLabel: 'Standby',
     recovery: (cmd) => (
@@ -39,7 +36,6 @@ const ENGINES = [
     key: 'mlx',
     label: 'Apple MLX',
     icon: Zap,
-    endpoint: 'http://127.0.0.1:8080/v1',
     discovery: 'mlx_lm / HuggingFace',
     offlineLabel: 'Standby',
     recovery: (cmd) => (
@@ -52,8 +48,8 @@ const ENGINES = [
 
 const RECOVERY_COMMANDS = {
   ollama: 'ollama serve',
-  llama_cpp: './scripts/servers/start_local_llm.sh --port 9931',
-  mlx: './scripts/servers/start_mlx_server.sh --port 8080',
+  llama_cpp: './scripts/servers/start_local_llm.sh',
+  mlx: './scripts/servers/start_mlx_server.sh',
 }
 
 export default function LocalLLMPanel({ providers, providersPending = false }) {
@@ -69,18 +65,18 @@ export default function LocalLLMPanel({ providers, providersPending = false }) {
 
       <div className="lx-panel-block__body">
         <dl className="lx-deflist">
-          {ENGINES.map(({ key, label, icon: Icon, endpoint, offlineLabel }) => {
+          {ENGINES.map(({ key, label, icon: Icon, offlineLabel }) => {
             const engine = providers?.[key]
             const online = Boolean(engine?.connected)
             // Before the registry answers, an engine is neither running nor
             // stopped. It is unknown.
-            const state = providersPending ? 'Detecting…' : online ? 'Online' : offlineLabel
+            const state = providersPending ? 'Detecting…' : !engine ? 'Unknown' : online ? 'Online' : offlineLabel
             return (
               <div key={key} className="lx-deflist__row">
                 <dt className="lx-deflist__key flex items-center gap-2">
                   <Icon size={14} strokeWidth={1.5} aria-hidden="true" className="text-silver-500" />
                   <span className="text-silver-300">{label}</span>
-                  <span className="lx-micro">{endpoint}</span>
+                  <span className="lx-micro">{engine?.base_url}</span>
                 </dt>
                 <dd
                   className="lx-deflist__value"
@@ -99,7 +95,7 @@ export default function LocalLLMPanel({ providers, providersPending = false }) {
 
       <div className="lx-panel-block__foot">
         <ul className="space-y-2">
-          {ENGINES.filter(({ key }) => !providersPending && !providers?.[key]?.connected).map(({ key, discovery, recovery }) => (
+          {ENGINES.filter(({ key }) => providers?.[key]?.connected === false).map(({ key, discovery, recovery }) => (
             <li key={key} className="lx-micro flex items-start gap-2">
               <Lightbulb
                 size={13}

@@ -38,5 +38,6 @@ export const CHART = {
 export const VERDICT_COLORS = {
   supported: CHART.silver,
   neutral: CHART.silverDim,
+  unchecked: CHART.silverMuted,
   contradicted: CHART.crimson,
 }

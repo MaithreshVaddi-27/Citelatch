@@ -43,7 +43,7 @@ export function ActivityFeed({ analyses = [], kbNames = {} }) {
             Activity
           </h2>
           <p className="lx-body mt-2">
-            Every analysis run, and what the verifier concluded.
+            Recent runs and their recorded outcomes.
           </p>
         </div>
 

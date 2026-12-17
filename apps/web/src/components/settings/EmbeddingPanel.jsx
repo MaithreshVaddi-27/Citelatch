@@ -39,7 +39,7 @@ export default function EmbeddingPanel({ activeModel, embedding }) {
           <div className="lx-deflist__row">
             <dt className="lx-deflist__key">Provider</dt>
             <dd className="lx-deflist__value">
-              {known ? provider.toUpperCase() : 'Detecting…'}
+              {known ? provider?.toUpperCase() ?? '—' : 'Detecting…'}
             </dd>
           </div>
 
@@ -55,7 +55,7 @@ export default function EmbeddingPanel({ activeModel, embedding }) {
             <dd className="lx-deflist__value">
               {known
                 ? `${type === 'cloud' ? 'cloud' : 'local'} · ${
-                    embedding.connected ? 'reachable' : 'unreachable'
+                    embedding.weights_present == null ? 'unknown' : embedding.weights_present ? 'weights present' : 'weights missing'
                   }`
                 : 'Detecting…'}
             </dd>
@@ -80,7 +80,7 @@ export default function EmbeddingPanel({ activeModel, embedding }) {
             <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" className="text-silver-500" />
             Model Context Protocol interface
           </h3>
-          <span className="lx-chip">stdio and in-process active</span>
+          <span className="lx-chip">Available integrations</span>
         </div>
 
         <p className="lx-body-sm mt-2 max-w-[72ch]">

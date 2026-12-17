@@ -41,7 +41,7 @@ export default function VerdictBarChart({ data = [] }) {
       >
         {data.map((entry, index) => {
           const y = index * ROW_HEIGHT + 12
-          const barWidth = Math.max(2, (entry.count / max) * trackWidth)
+          const barWidth = (entry.count / max) * trackWidth
 
           return (
             <g key={entry.name}>

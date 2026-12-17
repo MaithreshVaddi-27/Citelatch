@@ -18,12 +18,13 @@ export default function HardwarePanel({
   onDismissTrimError,
 }) {
   const memory = hardware?.memory ?? {}
-  const usage = memory.usage_pct ?? 0
+  const usage = memory.usage_pct
   const pressure = usage > 85
   // Nothing is known until the registry answers. A reading of zero is a
   // measurement, and reporting one for a machine we have not measured is a
   // claim the page cannot support.
-  const known = Boolean(hardware)
+  const known = Boolean(hardware?.machine)
+  const measured = known && !memory.estimated && Number.isFinite(usage)
 
   return (
     <section className="lx-panel-block" aria-labelledby="hardware-heading">
@@ -34,8 +35,8 @@ export default function HardwarePanel({
         </h2>
 
         <div className="flex items-center gap-3">
-          <span className={`lx-chip${isOptimal ? '' : ' lx-chip--alarm'}`}>
-            {isOptimal ? 'System healthy' : 'Resource pressure'}
+          <span className={`lx-chip${!measured || isOptimal ? '' : ' lx-chip--alarm'}`}>
+            {!measured ? 'Memory unavailable' : isOptimal ? 'System healthy' : 'Resource pressure'}
           </span>
           <button
             type="button"
@@ -96,14 +97,16 @@ export default function HardwarePanel({
           </div>
 
           <div className="lx-deflist__row">
-            <dt className="lx-deflist__key">Host memory</dt>
+            <dt className="lx-deflist__key">Host memory
+              {hardware?.sampled_at && <span className="lx-micro ml-2">{new Date(hardware.sampled_at * 1000).toLocaleTimeString()}</span>}
+            </dt>
             <dd
               className="lx-deflist__value"
               style={pressure ? { color: 'var(--color-crimson-300)' } : undefined}
             >
-              {known
+              {measured
                 ? `${memory.used_gb ?? '—'} / ${memory.total_gb ?? '—'} GB · ${usage}%`
-                : 'Detecting…'}
+                : '—'}
             </dd>
           </div>
 

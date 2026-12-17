@@ -25,7 +25,7 @@ export const NAV_GROUPS = [
     label: 'Workbench',
     items: [
       { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
-      { label: 'Playground', to: '/playground', icon: Zap, meta: 'Live' },
+      { label: 'Playground', to: '/playground', icon: Zap },
     ],
   },
   {
