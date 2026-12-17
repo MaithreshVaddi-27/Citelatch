@@ -210,3 +210,7 @@ At 3d7c119, [live smoke](r06-live-stack-report.md) exercised the approved stream
 ## 2026-12-17 — R07 product and repository audit
 
 [Release manifest](r07-release-manifest.md) records fixes based on 685b070. The approved two-query Mac retest succeeded from a fresh discovery snapshot. Port 9931 was returned without the invented duration. A prose refusal was labeled TRUSTED live. After correcting the shared refusal rule, replay returned ABSTAINED. No further generation. Backend 1,108 passed and four optional skips, frontend 114 passed. Type, lint, build and port checks passed. No evidence moved or deleted. Release remains blocked pending live validation of the final refusal path. Q8 remains open.
+
+### R07 follow-up · 2026-12-17
+
+One separately authorized query on ee29861 recovered once, then incorrectly trusted a “no relevant fact” response. [Follow-up evidence](r07-release-manifest.md#follow-up--2026-12-17) records the failed live result and subsequent offline correction. Both replay routes passed and the backend suite exited 0 with 1,110 passes and four optional skips. No further inference. All temporary services stopped. Release hold retained.
