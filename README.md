@@ -58,7 +58,7 @@ Local inference, ONNX embeddings, embedded Qdrant and MongoDB run without cloud 
 |-------|------------|
 | **Frontend** | React 18, Vite 6, Tailwind CSS 3, TanStack Query 5, React Router 7 |
 | **Backend** | FastAPI, Python 3.11–3.12, Pydantic v2, LangGraph, LangChain |
-| **LLM** | [Llama App](https://llama.app/) · MLX on Apple Silicon · Ollama · Gemini (`cloud` extra) |
+| **LLM** | [Llama App](https://llama.app/) · [llama.cpp](#run-standalone-llamacpp) · MLX on Apple Silicon · Ollama · Gemini (`cloud` extra) |
 | **Embeddings & Reranker** | `BAAI/bge-small-en-v1.5` & `ms-marco-MiniLM-L-6-v2` via ONNX Runtime (torch-free) |
 | **Storage** | Qdrant (embedded `local` or server) + MongoDB 7+ (async `motor`) |
 | **Quality Gates** | Ruff, mypy ratchet, pytest, ESLint, Vitest, Playwright, k6, token-drift & port-sync checks |
@@ -135,6 +135,8 @@ For a new installation, paste the generated value into `JWT_SECRET` in the **roo
 
 ### 2. Configure local inference
 
+Choose [Llama App](#open-llama-app) for a desktop model manager or [standalone llama.cpp](#run-standalone-llamacpp) for a GGUF file you manage yourself. Both use the same TrustRAG provider. Run only one on port 9931.
+
 #### Open Llama App
 
 1. Install [Llama App](https://llama.app/) if needed. On Windows 11, open **Llama** from the Start menu. On macOS, open it in Applications or use this Terminal command.
@@ -144,21 +146,35 @@ For a new installation, paste the generated value into `JWT_SECRET` in the **roo
    ```
 
 2. Use the menu bar or system tray to choose an installed chat model. If the list is empty, install one that fits your machine. For a 3B model, try SmolLM3 3B in Q4_K_M. Keep Llama open while you use TrustRAG.
-3. Open the [local model list](http://127.0.0.1:9931/v1/models). You should see a model ID. An unloaded model may take longer to answer the first question. If your app shows a different port, use that port in both the link and the setting below.
-4. Edit the existing entries in the private root `.env` or add them once. This selects Llama App even on Apple Silicon, where automatic selection otherwise chooses MLX.
+
+On Linux, follow the [Llama CLI instructions](https://llama.app/). Once Llama is running, skip to [Connect TrustRAG](#connect-trustrag).
+
+#### Run standalone llama.cpp
+
+Install [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) and put the directory containing `llama-server` on your PATH. Quit Llama App if it is using port 9931. Replace the example path with your GGUF chat model and leave this terminal open.
+
+```sh
+llama-server --model "path/to/model.gguf" --alias local-model --host 127.0.0.1 --port 9931 --ctx-size 4096 --parallel 1
+```
+
+In Windows PowerShell, use `llama-server.exe` and a Windows file path. The [server options](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) above serve one request at a time under the model ID `local-model`.
+
+#### Connect TrustRAG
+
+1. Check the [local model list](http://127.0.0.1:9931/v1/models) for a model ID. If you chose another port, change it in the link and the setting below. For Docker or WSL, check that the API can reach the server from its own environment.
+2. Set these entries once in the private root `.env`. This selects the same provider on every platform, including Apple Silicon.
 
    ```dotenv
    AI_PROVIDER=llama_cpp
    LLAMACPP_BASE_URL=http://127.0.0.1:9931/v1
    ```
 
-5. Leave `LLAMACPP_MODEL` unset for discovery or set it to an exact ID from the model list. [Start TrustRAG](#3-verify-and-launch) or restart the API if it was running. In **Playground**, choose **llama.cpp** and the installed model. That label connects to the open Llama App. You don’t need to start a second server.
-
-On Linux, follow the [official command-line instructions](https://llama.app/) and confirm the local API address before using the same settings. If the app runs outside WSL or Docker, check connectivity from the environment running the API.
+3. Leave `LLAMACPP_MODEL` unset for discovery or pin an exact ID from the list. For the standalone command above, use `LLAMACPP_MODEL=local-model`. Clear or update that override when switching servers.
+4. [Start TrustRAG](#3-verify-and-launch) or restart the API. In **Playground**, select **llama.cpp** for either setup and choose the model. The first request may take longer while the model loads.
 
 #### Other providers
 
-Choose one provider at a time on a machine with limited memory. If switching away from Llama App, remove or replace its `AI_PROVIDER` setting and restart the API.
+Choose one provider at a time on a machine with limited memory. If switching away from `llama_cpp`, remove or replace its `AI_PROVIDER` setting and restart the API.
 
 **MLX on Apple Silicon** uses port 8080. Leave `AI_PROVIDER` unset and install MLX separately from the locked API environment. Run these in a second terminal at the repo root.
 
@@ -173,7 +189,7 @@ uv tool install --python 3.12 mlx-lm
 
 Bootstrap downloads and exports the embedding and reranking models on first use. Subsequent runs check the cached models. Stop if a command fails.
 
-If you chose Llama App, confirm it is open before you start the API. The launcher manages TrustRAG separately.
+Start your chosen local model server before the API. The launcher leaves Llama App and standalone llama.cpp under your control.
 
 **macOS, Linux and WSL2**
 
@@ -193,11 +209,11 @@ apps/api/.venv/bin/python scripts/serve.py status
 .\apps\api\.venv\Scripts\python.exe scripts\serve.py status
 ```
 
-Open the [workbench](http://localhost:5173) and check [API readiness](http://localhost:8000/api/v1/health/ready). To stop the services started by the launcher, repeat the last command with `stop` in place of `status`. Llama App stays open. When you are finished with it, choose **Quit** from its menu.
+Open the [workbench](http://localhost:5173) and check [API readiness](http://localhost:8000/api/v1/health/ready). To stop the services started by the launcher, repeat the last command with `stop` in place of `status`. To stop inference separately, choose **Quit** in Llama App or press **Ctrl+C** in the standalone server terminal.
 
 | Symptom | What to check |
 |---|---|
-| `doctor` shows `DOWN` before launch | A stopped service can be expected. Resolve prerequisite rows marked `FAIL`. Ollama can stay down when using MLX or Llama App. |
+| `doctor` shows `DOWN` before launch | A stopped service can be expected. Resolve prerequisite rows marked `FAIL`. Ollama can stay down when using MLX, Llama App or standalone llama.cpp. |
 | Model list is empty or chat fails | Check the selected provider, port, `/v1` suffix and exact model ID. Shell variables take precedence over `.env`. Restart the API after changes. |
 | An ONNX model is missing or invalid | Run the bootstrap command with `--verify` for an offline check. Use `--force` only when you intend to rebuild cached exports. |
 | UI reports the API is offline | Check API readiness, then leave `VITE_API_URL` empty in `apps/web/.env` so Vite proxies requests. |
@@ -224,7 +240,7 @@ Start with the private root `.env`. Shell variables override matching entries. R
 | `JWT_SECRET`, `MONGODB_URI` | Required. Generate a random secret of at least 32 characters and use a reachable MongoDB instance. |
 | `MONGODB_DATABASE`, `QDRANT_URL` | The template uses `trustrag_db` and `local` for persistent embedded vectors. Embedded mode needs no Qdrant port. |
 | `CORS_ORIGINS` | The template allows the Vite origin `http://localhost:5173`. |
-| `AI_PROVIDER` | Set `llama_cpp` for Llama App. Leave unset for platform selection. |
+| `AI_PROVIDER` | Set `llama_cpp` for Llama App or standalone llama.cpp. Leave unset for platform selection. |
 | `RERANKER_ENABLED` | Off by default. Set to `true` to add cross-encoder reranking after retrieval. Embeddings always use ONNX. |
 | `TRUSTRAG_TRACING` | External tracing is off by default. |
 
@@ -248,12 +264,12 @@ A successful access check cannot confirm generation quota or access to a differe
 
 ## Supported LLM Providers
 
-The [Llama App setup](#open-llama-app) explicitly selects `llama_cpp`. With the provider unset, the API selects **MLX** on native Apple Silicon macOS and the **Llama App endpoint** elsewhere. Run only one local inference server at a time on shared-memory hosts.
+With the provider unset, the API selects **MLX** on native Apple Silicon macOS and the **llama_cpp** provider elsewhere. Run only one local inference server at a time on shared-memory hosts.
 
 | Provider | Default / Supported Models | Port | Notes |
 |----------|----------------------------|------|-------|
 | **mlx** | `mlx-community/Llama-3.2-3B-Instruct-4bit` (default), `mlx-community/Qwen3.5-2B-MLX-4bit` | `8080` | Apple Silicon only. The Qwen checks used Llama 3.2 3B as verifier. |
-| **Llama App** (`llama_cpp`) | Discovery prefers LFM2.5 2.6B, then SmolLM3 3B, under the Q4_K_M aliases in `models.yaml`. The configured fallback is LFM2.5 1.2B. | `9931` | Default outside Apple Silicon. Use `LLAMACPP_MODEL` to pin the exact served model ID. |
+| **Llama App / llama.cpp** (`llama_cpp`) | Discovery prefers LFM2.5 2.6B, then SmolLM3 3B, under the Q4_K_M aliases in `models.yaml`. The configured fallback is LFM2.5 1.2B. | `9931` | Default outside Apple Silicon. Use `LLAMACPP_MODEL` to pin the exact served model ID. |
 | **ollama** | `granite4.2:3b` when discovered, `gemma3:1b` fallback | `11434` | Set `AI_PROVIDER=ollama`. The `qwen3:1.7b` model requires `DEEP_REASONING_MODE=true`. |
 | **gemini** | `gemini-3.5-flash-lite` (interactive default), `gemini-4-hydrogen` | — | Opt-in (`[cloud]` extra + `GEMINI_API_KEY`). Set `GEMINI_MODEL` to override the default. |
 
