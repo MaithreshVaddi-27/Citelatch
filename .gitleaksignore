@@ -37,3 +37,7 @@ b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-202
 b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214/plan.json:generic-api-key:255
 b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214/plan.json:generic-api-key:363
 b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e6-fixture-v131-20261214/preflight.json:generic-api-key:338
+
+# Both baseline runs record the SHA-256 of apps/api/tests/eval/fixtures/corpus/service-api.md.
+997d29bb3cd9299d3b6d009aba76701fbf92cf22:docs/engineering/benchmark-results/backend-2026-12-18.json:generic-api-key:1003
+997d29bb3cd9299d3b6d009aba76701fbf92cf22:docs/engineering/benchmark-results/backend-2026-12-18.json:generic-api-key:1342
