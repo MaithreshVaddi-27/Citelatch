@@ -1,9 +1,19 @@
-# TrustRAG — Agent Handoff (2026-12-13 re-audit)
+# TrustRAG handoff
 
-> Branch `feature/trustrag-refined` @ `ec7311a` · Auditor: Muse Ember 1.1 (OpenCode) · Implementer: Codex GPT-6.3 Astra + GPT-Sol
-> **2026-12-15 update.** This audit describes the original baseline. Read the [decision log](decision-log.md) and [execution log](execution-log.md) for subsequent work. Local P04 preparation is complete. Formal collection remains deferred.
+Start with the latest entries in the [execution log](execution-log.md) and [decision log](decision-log.md). The original P00–P11 sequence records the December 13 plan. P01–P05 already ran with changes. Replaying the prompts in order would duplicate work.
 
-The public branch contains the [approved sample plan](p04-e2-input-freeze.md), validation code, manifests and summaries. The original ASQA and WikiContradict records include served source passages and remain local, as do incomplete fragments and the recovery manifests containing workstation paths. Replaying those pilots or reconstructing the exclusion list from scratch requires the original local evidence. Regenerating inputs from the approved indices requires the pinned source datasets.
+| Question | Evidence |
+|---|---|
+| What changed after the initial review? | [Independent review](codex-initial-review.md), [correctness checks](r03-correctness-security-report.md) and [release audit](r07-release-manifest.md) |
+| Which results can I reproduce? | [Experiment matrix](r04-experiment-matrix.md), [offline analysis](r05-experiment-report.md) and [application baseline](../evaluation/methodology.md) |
+| What happened on a live stack? | [Local smoke test](r06-live-stack-report.md) and [later provider checks](../engineering/backend-model-readiness-2026-12-18.md) |
+| What remains open? | [Roadmap](../roadmap.md) and [dated decisions](decision-log.md). Venue choice, human evaluation and formal collection require owner decisions. |
+
+The branch contains the [approved sample plan](p04-e2-input-freeze.md), validation code, manifests and summaries. The original ASQA and WikiContradict records include served source passages and remain local, as do incomplete fragments and the recovery manifests containing workstation paths. Replaying those pilots or reconstructing the exclusion list from scratch requires the original local evidence. Regenerating inputs from the approved indices requires the pinned source datasets.
+
+## Original audit context
+
+The sections below describe the December 13 audit at `ec7311a`. Treat test counts, model choices and proposed journal targets as historical. As-run score direction matters. A low AUROC alone cannot establish that a proxy fails generally.
 
 ## Executive verdict
 
@@ -19,7 +29,7 @@ The public branch contains the [approved sample plan](p04-e2-input-freeze.md), v
 
 | Need | Read |
 |---|---|
-| Start implementing | `codex-context.md` → `implementation-roadmap.md` → `codex-prompts/P00-*.md` in order |
+| Original execution sequence | `codex-context.md` → `implementation-roadmap.md` → `codex-prompts/P00-*.md` in order |
 | What was verified vs stale | `previous-audit-verification.md` |
 | Full system trace | `complete-technical-audit.md` (detail: `../research-readiness/deep-technical-audit.md`) |
 | Novelty / literature | `research-novelty-and-publication-audit.md` (detail: `../research-readiness/research-novelty-assessment.md`) |
@@ -33,7 +43,7 @@ The public branch contains the [approved sample plan](p04-e2-input-freeze.md), v
 
 Research evidence stays in `docs/research-readiness/` (linked, not duplicated). Fresh 2026-12-13 addendum: `../research-readiness/REAUDIT-ADDENDUM-2026-12-13.md`.
 
-## Hard rules for the next agent
+## Original handoff constraints
 
 1. Read `docs/architecture/specifications.md` (source of truth) + `../research-readiness/EVAL_REPORT_PER_DATASET_2026-12-12.md` before coding.
 2. No model IDs in code (only `apps/api/config/models.yaml`); no secrets except repo-root `.env`.

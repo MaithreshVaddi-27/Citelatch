@@ -1,8 +1,8 @@
-# Research Documentation
+# TrustRAG research records
 
-Independent audit, evaluation, and publication-readiness documentation for TrustRAG.
-Experiments (datasets, per-dataset scripts, raw results) live outside `docs/` in repo-root
-[`experiments/`](../../experiments/README.md) by design; this tree holds the reports about them.
+For the current evidence limits, read the [experiment matrix](../agent-handoff/r04-experiment-matrix.md), [offline interval analysis](../agent-handoff/r05-experiment-report.md) and [decision log](../agent-handoff/decision-log.md). The [application checks](../engineering/backend-model-readiness-2026-12-18.md) describe engineering behavior across revisions. They cannot establish a comparative research result.
+
+The [experiments directory](../../experiments/README.md) holds scripts, manifests and selected outputs. Raw datasets and some pilot records require separate access. Preserve rejected legs alongside accepted summaries.
 
 | Directory | Contents |
 |---|---|
@@ -13,9 +13,9 @@ Experiments (datasets, per-dataset scripts, raw results) live outside `docs/` in
 | [`reports/`](reports/) | Phase 1–3 inspection reports (environment, models, manual, quality/security, frontend) |
 | [`archive/`](archive/) | Superseded snapshots kept for history — do not cite as current state |
 
-## Entry points (read in this order)
+## Earlier reviews and plans
 
-1. [`audit/final-research-audit.md`](audit/final-research-audit.md) — latest independent verdicts
+1. [`audit/final-research-audit.md`](audit/final-research-audit.md) — independent verdicts at the time of the audit
    (Engineering PARTIAL · Contribution NOT VERIFIED · Experiments PARTIAL · Reproducibility PARTIAL · Publication FAIL-as-submission).
 2. [`evaluation/experiment-results-summary.md`](evaluation/experiment-results-summary.md) — recalculated results per experiment.
 3. [`evaluation/evaluation-comparison.md`](evaluation/evaluation-comparison.md) — cross-dataset comparison table.

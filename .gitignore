@@ -215,7 +215,7 @@ trivy-report.json
 trivy-results.sarif
 semgrep-report.json
 pip-audit-report.json
-# pip-audit's DEFAULT output format is report.html (security.yml runs it unflagged).
+# Local HTML scan reports.
 report.html
 
 # ─── Package manager lockfiles ────────────────────────────────────────────────
@@ -260,13 +260,7 @@ audit-*.png
 .codegraph/
 .playwright-mcp/
 
-# ─── A nested checkout of an unrelated project ─────────────────────────────────
-# `.kev` was a full clone of a different project (a fine-tuning/eval
-# framework, 2.1 GB) sitting inside this repository, tracked as a submodule
-# gitlink with no `.gitmodules` entry — so a fresh clone got an empty `.kev/`
-# with no way to populate it, and the working tree carried two gigabytes of
-# unrelated code. It was moved out of the repository; the ignore rule keeps a
-# local copy from being re-added by accident.
+# Local tools and unrelated nested checkouts
 .kev/
 # Project-id/credential scratch dirs written by external CLIs into the repo root.
 .freebuff/
@@ -297,17 +291,20 @@ audit-*.png
 !/docs/evaluation/results/llama_cpp/manual-smoke-2026-12-08.md
 experiments/results/e1/cache/
 experiments/results/_cache/
-# Default outputs from apps/api/scripts/{bench,eval} when launched from either
+# Default outputs from apps/api/scripts/{bench,eval,verify} when launched from either
 # working directory. Keep reviewed docs/engineering/benchmark-results/ visible.
 trustrag_bench_creds.json
 /bench_results.json
 /bench_api_results.json
 /quality_results.json
-/eval_accuracy_v2.json
+/eval_accuracy_v2*.json
 /apps/api/bench_results.json
 /apps/api/bench_api_results.json
 /apps/api/quality_results.json
-/apps/api/eval_accuracy_v2.json
+/resilience_results.json
+/apps/api/resilience_results.json
+/docs/backend/integration_results.json
+/apps/api/eval_accuracy_v2*.json
 
 # ─── Cross-platform launcher scratch state ─────────────────────────────────────
 # serve.py keeps PIDs and logs in the OS temp dir, but honour an explicit
@@ -317,4 +314,3 @@ trustrag_bench_creds.json
 # ─── k6 / load-test raw output ────────────────────────────────────────────────
 load-test/*.har
 load-test/results/
-

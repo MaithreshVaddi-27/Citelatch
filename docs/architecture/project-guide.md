@@ -1,12 +1,10 @@
-# TRUSTRAG: Complete Project Explanation
+# A walkthrough of TrustRAG
 
-> **Purpose of this document.** This is a code-first walkthrough for a person who did not build the system. It was prepared from the implementation, configuration, deployment files, scripts, and frontend source—not by treating the root README or automated tests as the explanation. It explains what the running code does, why each major component exists, how to demo it, and what its limits are.
+Follow a document from upload to a verified claim. For installation, use the [platform guide](../../README.md#installation). For a short tour, try the [example questions](../../README.md#via-the-playground-ui).
 
-## 1. One-sentence description
+## 1. What the workbench shows
 
-**TRUSTRAG is a full-stack “reliability workbench” for question answering over a user's own documents.** Instead of only generating an answer, it retrieves source passages, asks an LLM to answer from those passages, breaks the answer into atomic claims, verifies each claim against evidence, calculates a trust verdict, stores the audit trail, and shows it in a React web interface.
-
-The project is therefore more than a chatbot. Its central question is: **“Can this answer be traced back to evidence, and do the individual facts agree with that evidence?”**
+TrustRAG lets you ask a question about your documents, inspect the passages behind the response and see which claims the verifier accepted or questioned.
 
 ## 2. The problem it is trying to solve
 
@@ -87,7 +85,7 @@ They have different responsibilities; one does not replace the other.
 
 | Store | What it holds | Why |
 |---|---|---|
-| MongoDB | users, KBs, document metadata, canonical chunk text, evidence records, claims, analysis results, trace events, recovery runs, revoked tokens, experiments, feature flags | flexible application records, ownership checks, audit history, and relationships |
+| MongoDB | users, KBs, document metadata, canonical chunk text, evidence records, claims, analysis results, trace events, recovery runs, revoked tokens, failed logins, stream tickets | flexible application records, ownership checks, audit history, and relationships |
 | Qdrant | one `kb_<id>` collection per knowledge base containing dense vector, sparse vector, and retrieval payload | fast nearest-neighbour and sparse-vector search |
 | local disk | OCR page images | lets the evidence UI show the image actually used to read a scanned page |
 
@@ -95,7 +93,7 @@ They have different responsibilities; one does not replace the other.
 
 ### A. Create an account and a knowledge base
 
-The UI registers or logs in a user, receives a signed JWT, and stores it in browser `localStorage`. Axios adds it as `Authorization: Bearer <token>` to API calls. The server hashes passwords with bcrypt (12 rounds), validates the JWT signature, issuer, audience, expiry, revocation status, and user activity before allowing protected actions.
+Login returns a JWT and sets an HTTP-only access cookie. The [session store](../../apps/web/src/store/authStore.js) keeps the bearer token in memory and caches the user profile locally. The [HTTP client](../../apps/web/src/lib/httpClient.js) supplies CSRF protection for cookie-authenticated writes.
 
 Creating a KB creates a MongoDB record owned by the current user. The KB is later pinned to the active embedding model and dimensionality. This protects against mixing vectors produced by different embedding models in the same search space.
 
@@ -259,7 +257,7 @@ The generator also:
 - removes model reasoning scaffolding such as `[ANSWER]`, `[FINAL_ANSWER]`, and `<think>...</think>` before verification/UI;
 - removes invalid segment citations not present in the actual prompt.
 
-Supported LLM providers are Ollama, llama.cpp, MLX, and Gemini (the `cloud` extra). The shipped generator and verifier both use `auto`: MLX on native Apple Silicon macOS and llama.cpp elsewhere. See the [provider configuration](../README.md#supported-llm-providers) for exact IDs and environment overrides; cloud models are allowlisted in configuration.
+Supported LLM providers are Ollama, llama.cpp, MLX, and Gemini (the `cloud` extra). The shipped generator and verifier both use `auto`: MLX on native Apple Silicon macOS and llama.cpp elsewhere. See the [provider configuration](../../README.md#supported-llm-providers) for exact IDs and environment overrides; cloud models are allowlisted in configuration.
 
 ## 11. Claim verification and the trust verdict
 
@@ -353,16 +351,15 @@ All normal routes begin with `/api/v1`.
 
 | Area | Main endpoints | Purpose |
 |---|---|---|
-| Health | `GET /health`, `/health/detailed`, `/metrics` | public liveness, authenticated dependency/model details, Prometheus metrics |
+| Health | `GET /health`, `/health/ready`, `/health/detailed`, `/metrics` | public liveness, authenticated dependency/model details, metrics protected outside development |
 | Auth | `POST /auth/register`, `/auth/login`, `/auth/logout`; `GET /auth/me` | user accounts and JWT sessions |
 | Knowledge bases | `POST/GET /knowledge-bases`; `GET/DELETE /knowledge-bases/{id}` | KB management |
 | Documents | `POST /knowledge-bases/{id}/documents`; `GET .../documents`; `GET/DELETE /documents/{id}` | ingest and manage documents |
-| Snapshots | `POST /knowledge-bases/{id}/snapshots`; `POST /{id}/rollback/{snapshot}` | copy KB state/version and restore it |
+| Snapshots | `POST /knowledge-bases/{id}/snapshots`; `POST /knowledge-bases/{id}/rollback/{snapshot}` | copy KB state/version and restore it |
 | Analyses | `POST/GET /analyses`; `GET /analyses/{id}`, `/detail`, `/claims`, `/evidence`, `/trace`, `/export` | run and inspect audit workflow |
 | Live trace | `POST /analyses/{id}/stream-ticket`, `GET /analyses/{id}/stream?ticket=...` | short-lived ticket then SSE events |
 | Evidence/claims/conflicts | `GET /evidence`, `/claims`, `/conflicts` | cross-analysis audit views |
-| Models | `GET /models/providers`, `/models/hardware`; `POST /models/memory/trim` | model/provider and hardware diagnostics |
-| Experiments | `POST/GET /experiments`, `GET /experiments/{id}`, `GET /experimentation/flags` | experiment records and feature flag visibility |
+| Models | `GET /models/providers`, `/models/hardware`; `POST /models/gemini/check`, `POST /models/memory/trim` | model/provider and hardware diagnostics |
 | Internal | `/internal/*` | service-token-only ingestion, search, verification, health/status interfaces |
 
 Pydantic schemas validate body shape, maximum query length (2,000 characters), provider/model selections, and other data contracts before business logic executes.
@@ -371,7 +368,7 @@ Pydantic schemas validate body shape, maximum query length (2,000 characters), p
 
 Security is not the project’s main product feature, but it is implemented throughout the backend.
 
-- bcrypt password hashes; new passwords must meet complexity rules and stay below bcrypt’s 72-byte limit.
+- bcrypt password hashes; new passwords must meet complexity rules and fit within bcrypt’s 72-byte limit.
 - JWT HS256 with issuer, audience, expiration, issue time, and unique `jti`; logout places the `jti` in a MongoDB denylist.
 - user ownership checks on KBs, documents, analyses, evidence, and claims.
 - distinct service JWTs with permissions and optional KB/user tenancy binding for internal endpoints and external MCP calls.
@@ -381,7 +378,7 @@ Security is not the project’s main product feature, but it is implemented thro
 - stale-evidence guards in retrieval and deletion ordering that tries to remove vectors before destroying metadata where possible.
 - user-facing errors are normalised; internal exception details are generally not returned.
 
-One operational note for an explanation: browser JWT storage in `localStorage` is convenient for this prototype but requires strong XSS protections in a production threat model. HTTP-only secure cookies are often preferred for a hardened web deployment.
+See [security controls](../security/security-controls.md) for authentication, authorization and deployment checks.
 
 ## 16. Frontend explanation
 
@@ -399,7 +396,6 @@ The main pages are:
 | Evidence | browse persisted evidence across analyses |
 | Claims | browse claim-level verification outcomes |
 | Conflicts | show contradicted/conflicting material |
-| Experiments | record or inspect experiment runs |
 | Settings | provider, hardware, model and operational diagnostics |
 | Trace | focused view of a run’s execution events |
 
@@ -430,36 +426,9 @@ External MCP tool calls require a service token. Bound service tokens are limite
 
 Environment values win over YAML defaults. This is useful for choosing a different provider in deployment, but it means the startup log is the best source for the **effective** model configuration.
 
-### Docker compose
+### Run the application
 
-`docker-compose.yml` starts:
-
-- Qdrant: host HTTP port 6335 mapped to container 6333;
-- FastAPI: port 8000;
-- Vite frontend: port 5173.
-
-MongoDB and optional local LLM servers are expected on the host and reached from Docker using `host.docker.internal`. Qdrant storage and model-cache data use named volumes. The Docker API runtime is non-root and intentionally does not package PyTorch; ONNX artifacts must be prepared/baked as part of setup.
-
-### Minimal local setup sequence
-
-1. Copy `.env.example` to `.env`; provide a strong `JWT_SECRET` and a MongoDB URI.
-2. Ensure MongoDB is running and start Qdrant (Docker compose can do this).
-3. Install backend dependencies. For a first ONNX export, install the optional local-model export dependencies too.
-4. Run `python scripts/setup/bootstrap.py` to prepare ONNX artifacts and snapshot local model availability.
-5. Start a local LLM server matching the selected provider/model, or configure a permitted cloud provider key.
-6. Start FastAPI and the Vite web app, then open the frontend on port 5173.
-
-The repository also includes two local-LLM launchers and a setup flow:
-
-| Script | Serves | Port | Notes |
-|---|---|---|---|
-| `scripts/servers/start_local_llm.sh` | llama.cpp `llama-server` (router mode) | **:9931** | Hardware-aware flags (Metal/CUDA, KV q8_0, flash-attn, RAM-tiered `--max`) |
-| `scripts/servers/start_mlx_server.sh` | MLX `mlx_lm.server` | **:8080** | Apple Silicon only; one model per process — use `--port 8081` for more. `--check` scans the range |
-| `scripts/setup/setup.sh` | — | — | Verifier: prints copy-paste fixes for a misconfigured host |
-
-Both launchers read their port from `config/ports.yaml` and their model id from
-`apps/api/config/models.yaml`, so they cannot drift from what the backend expects. Run
-`python3 scripts/checks/apply_ports.py` after editing ports.
+Use the [native setup](../../README.md#installation) or [Compose guide](../deployment/README.md#docker-compose). Embedded Qdrant is the template default. The API container mounts exported model weights from the host. MongoDB and inference must be reachable separately. Verify the provider with a real question before a demo.
 
 ## 19. What to say in a faculty demo
 

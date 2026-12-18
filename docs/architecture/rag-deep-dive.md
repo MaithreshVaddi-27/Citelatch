@@ -1,12 +1,6 @@
-# TRUSTRAG RAG Deep Dive
+# How evidence reaches an answer
 
-## A beginner-to-mentor guide to the complete retrieval, generation, and verification pipeline
-
-This guide explains the RAG subsystem by following the code and configuration. It assumes no prior knowledge of RAG, embeddings, ONNX, LangGraph, NLI, or MCP. It is intended to help a presenter understand the design well enough to explain it, answer technical questions, and point mentors to the implementation.
-
-The root project guide covers the whole product. This document concentrates on the AI evidence pipeline: **document preparation, indexing, retrieval, reranking, grounded generation, claim verification, recovery, and traceability**.
-
----
+Follow a document through ingestion, search, generation and claim verification. The [system map](architecture.md) shows where the browser, API and databases fit. The [retrieval reference](rag-architecture.md) gives a shorter overview.
 
 ## 1. What RAG means here
 
@@ -239,7 +233,7 @@ The generative model is separate from the ONNX embedding model. By default it ru
 
 ### 6.4 BGE embedding details
 
-`ONNXBGEEmbeddings` loads the Hugging Face tokenizer at a pinned revision and loads the ONNX graph with `CPUExecutionProvider` by default. It tokenizes inputs up to 512 tokens, chunks larger batches into groups of 32, runs inference, and returns float32 vectors.
+The [embedding engine](../../apps/api/app/rag/embedding/engine.py) uses a pinned tokenizer and an ONNX graph. The runtime selects an available execution provider and sizes batches for the host. See [GPU selection](../deployment/performance-guide.md#gpu-selection).
 
 The query gets the BGE instruction prefix:
 
@@ -330,7 +324,7 @@ The default BM25 parameters are `k1=1.2`, `b=0.75`, and average reference length
 
 ### 7.6 Dense+sparse parallelism and failure handling
 
-`retrieve_hybrid_chunks()` runs the dense and sparse legs concurrently. Each branch has a 45-second timeout, with a 60-second outer budget. A branch timeout can degrade to the other branch; both branches timing out is an outage. `top_k_override` can widen retrieval for recovery.
+`retrieve_hybrid_chunks()` runs the dense and sparse legs concurrently. Each branch has a 45-second timeout, with a 60-second outer budget. A timeout on either path fails that hybrid search. When the router splits a question, other successful subqueries can still return evidence. `top_k_override` can widen retrieval for recovery.
 
 With `sparse_top_k: 0`, `sparse_search()` returns an empty list immediately and the normal path effectively becomes dense search followed by fusion with an empty list. It is still useful to leave the path implemented for experiments and configuration changes, but the active config should be stated accurately.
 
@@ -435,13 +429,13 @@ The project supports local providers (Ollama, llama.cpp, MLX) and the configured
 The system prompt is XML-delimited into `<role>`, `<rules>`, `<scope>`, `<security>`, and `<output>`. Two reasons:
 
 - **Instruction/data separation.** The Context is untrusted document text and is fenced as `<context>…</context>` in the user message, with the query as `<query>…</query>`. Explicit open/close tags give the model a structural boundary that a bare bracket delimiter does not.
-- **Token cost is latency.** The prompt is a constant prefix on every generation call, so it occupies KV cache on every request. Compacting it from 3,602 chars / 781 tokens to 1,916 chars / 435 tokens saves ~346 tokens of KV per call — on a 1.2B model with a 4,096-token `num_ctx` that is a meaningful slice of the window, and it is also a *stable* prefix, which is what allows Ollama prompt caching to hit.
+- **Prompt size affects latency.** Measure the prompt seen by the selected model. Template size and evidence length both consume context and can leave less space for the answer.
 
 Fencing is not sufficient on its own: a document containing a literal `</context>` would close the block early and let the remainder read as instructions. `neutralize_prompt_fences` strips the four fence tokens from untrusted text before wrapping (case-insensitively, leaving ordinary angle brackets and code intact). It is applied on the generation path and to all three NLI prompt templates, since the verifier is the trust-critical path and a document containing `[CLAIM]` could otherwise inject a fake claim. Fencing is the outermost of three layers; NLI verification and the service-layer grounding gate sit behind it.
 
 Echo cleanup was also fixed: `extract_final_answer` previously cut text *before* the first scaffold marker, so a marker at index 0 made the cut a no-op and a **leading** echo survived whole — including copied document text, which is exactly the prompt-injection symptom. `_strip_leading_fenced_echo` now removes leading fenced/bracket blocks. Markers only count at the start of a line, so a legitimate answer that *mentions* the tags (a real query against this very code base) is not truncated.
 
-Generation and verification both default to `auto`: `mlx-community/Llama-3.2-3B-Instruct-4bit` on native Apple Silicon macOS and `LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M` via llama.cpp elsewhere. Check the analysis record for the effective settings when an environment or request override is used.
+Generation and verification use `auto` by default. The API selects MLX on native Apple Silicon macOS and llama.cpp elsewhere. [Discovery preferences](../../README.md#supported-llm-providers) and explicit overrides determine the model. Check the server logs alongside the analysis record.
 
 ### 10.3 Output cleanup and citations
 
@@ -475,7 +469,7 @@ The schemas validate and normalize common small-model output variations. Batch o
 
 ### 11.3 Decomposition and verification paths
 
-By default, `verification.fused_decompose_verify` is enabled. For non-reasoning models, the verifier first tries one structured call that both decomposes and verifies. This can save a call versus separately asking for claims and then verifying them.
+By default, `verification.fused_decompose_verify` is enabled. For eligible models outside the small and reasoning categories, the verifier first tries one structured call that both decomposes and verifies. This can save a call versus separately asking for claims and then verifying them.
 
 If the fused call fails, returns no useful claims, or is disabled, the verifier takes a classic path:
 
@@ -642,7 +636,7 @@ It keeps HTTP concerns (authentication, schema validation, status codes) apart f
 | Tier-aware caps | Overloading smaller local models with too many chunks/claims |
 | LLM call ledger | Unbounded cloud calls in recovery loops |
 | Recovery token/time budgets | Repeating expensive recovery indefinitely |
-| Timeouts and branch degradation | One slow search branch blocking all retrieval |
+| Timeouts and subquery failure handling | One slow search branch blocking all retrieval |
 
 The embedding cache lasts for the lifetime of the process. A cache hit saves an embedding computation. Retrieval still queries the index, and the pipeline does not reuse a previous answer.
 

@@ -1,11 +1,28 @@
-# TRUSTRAG — Project Roadmap & Remaining Steps
+# TrustRAG roadmap
 
-> Last updated: 2026-09-19  
-> Current status: All 12 core phases complete + Post-Launch Quality & Audit Cycle complete (v1 → v4) + ultra-low RAM + ONNX + claims-hardening + fusion passes + RAG quality phases 0–8 (eval harness, BM25+IDF, reranker cap, OCR, chunking, citations, claim retrieval, router, lifecycle) + adaptive recovery + security residuals/red-team + production observability. **383 backend tests collected, 22 frontend Vitest, 2 Playwright E2E, k6 load smoke.** Active and upcoming work below.
+The workbench can index documents, answer questions, show claim checks and abstain. The next release should make it easier to tell why a useful passage did or did not lead to an answer.
 
----
+## Priorities
 
-## ✅ Completed Phases (1–12 + Post-Launch Refinements)
+The [December 18 engineering checks](engineering/backend-model-readiness-2026-12-18.md) guide this order. These are proposed changes. New data collection needs separate approval.
+
+| Priority | What to investigate | How to judge the change |
+|---|---|---|
+| 1 | Trace the seven extra abstentions from retrieval through context selection, generation and verification. Include q018 as an injection case. | Record the first point where a usable passage or valid claim is lost. Check that false premises and unsupported answers still fail. |
+| 2 | Follow segment references from the draft to the saved audit form and reader view. | Report explicit citation coverage and check whether cited passages support each claim. Keep missing judgments visible. |
+| 3 | Examine repeated recovery calls with unchanged evidence. | Compare call counts, median and tail latency, correct refusals and supported answers on the same inputs. |
+| 4 | Repeat provider comparisons on one clean revision with pinned model and input identities. | Separate cold starts, service failures and scored examples. Publish the scoring rules, denominators and known limitations with any results. |
+
+## Release checks
+
+- Follow the [contributor checks](../CONTRIBUTING.md) and [deployment checklist](deployment/deployment-guide.md). Test both questions in the [walkthrough](../README.md#via-the-playground-ui) with the selected provider.
+- Use [baseline methodology](evaluation/methodology.md) for application regressions. A terminal status match cannot establish factual accuracy.
+- Before making research claims, resolve the [owner decisions](agent-handoff/decision-log.md) and follow the [paired evaluation plan](agent-handoff/r04-experiment-matrix.md). Human evaluation and publication remain open.
+
+<details>
+<summary>Historical delivery log through November 2026</summary>
+
+The table preserves the original phase descriptions. Counts, models, design names and defaults refer to their respective snapshots.
 
 | Phase | Description | Key Deliverables & Verification | Status |
 | :--- | :--- | :--- | :--- |
@@ -37,88 +54,4 @@
 | **21** | **Adaptive Recovery + Security + Observability (2026-09-19)** | Diagnose-then-act recovery (≤2 attempts, token/latency budgets, abstain on exhaustion); JWT `iss`/`aud` + service-token KB/user binding + login lockout + upload AV + 24-test red-team suite; dependency-free `/metrics` exposition + pre-request budget enforcement + per-analysis accounting + k6 read-path coverage; full phase-by-phase re-verification audit (removed during cleanup, history in git) — **381 backend tests** | ✅ COMPLETE |
 | **22** | **Frontend Architecture, Component Decomposition & UI/UX (2026-11-04)** | Decomposed god components into focused subcomponents; cyber-dark design system (Obsidian surfaces, Electric Cyber Azure, Cyber Cyan, Semantic Emerald/Crimson/Amber); Model Context Protocol (MCP) live web search grounding toggle; bottom-anchored query input with pill presets; deduplicated workbench views; Brave DevTools visual verification — **33 Vitest tests, 0 ESLint warnings** | ✅ COMPLETE |
 
----
-
-## 🔴 IMMEDIATE (Pre-Deployment Checklist)
-
-- [ ] **Set real values in `.env`** — copy `.env.example` → `.env` and fill in:
-  - `JWT_SECRET` → `python -c "import secrets; print(secrets.token_hex(64))"`
-  - `GEMINI_API_KEY` → Obtain from [Google AI Studio](https://aistudio.google.com/app/apikey)
-  - `MONGODB_URI` → Local MongoDB (`mongodb://localhost:27017`) or MongoDB Atlas URI
-- [ ] **Rotate MongoDB Atlas credentials** if initial credentials were ever exposed or shared.
-
----
-
-## 🟠 HIGH PRIORITY (Next Production Sprint)
-
-### Deployment & Cloud Hosting
-- [ ] **Backend Cloud Deployment** — Deploy FastAPI container to:
-  - [Render.com](https://render.com) or [Railway.app](https://railway.app)
-  - [Fly.io](https://fly.io) (`flyctl deploy`)
-  - Self-hosted Docker instance via Coolify
-- [ ] **Frontend CDN Deployment** — Deploy React Vite bundle to [Vercel](https://vercel.com) or [Netlify](https://netlify.com); configure `VITE_API_URL`.
-- [ ] **Production Environment Flag** — Set `APP_ENV=production` (disables public Swagger UI, enforces API keys).
-- [ ] **Managed Qdrant Cloud** — Provision cluster at https://cloud.qdrant.io; set `QDRANT_URL` and `QDRANT_API_KEY`.
-
-### Testing & Verification Expansion
-- [x] **End-to-End Browser Automation** — Playwright suite in `apps/web/e2e/auth.spec.js`: route guard, register, UI login, dashboard, **JWT revocation after logout**; CI job with live Mongo + API + Chromium
-- [x] **Live Integration Tests** — E2E suite runs against live MongoDB and the real FastAPI app (no mocks); k6 smoke also hits live Mongo/Qdrant reads
-- [x] **Rate Limiter Threshold Tests** — `apps/api/tests/test_rate_limiting.py` asserts 429 when the per-minute auth ceiling is exceeded
-- [x] **Load Testing in CI** — k6 smoke (`load-test/smoke.js`) runs in the `e2e` CI job: health + authenticated reads, ~3.3k requests/35s, p95<300ms gate
-
----
-
-## 🟡 MEDIUM PRIORITY (Enhancements & Scalability)
-
-### Architecture & Worker Queues
-- [ ] **Background Task Worker** — Migrate from FastAPI `BackgroundTasks` to Celery / Redis or ARQ for persistent background job processing.
-- [ ] **Streaming LLM Token Delivery** — Stream Gemini generation tokens via SSE directly to the Playground UI.
-- [ ] **Token Budget Enforcement** — Count tokens client-side / pre-request using `tiktoken` or Gemini token counter before submission.
-- [ ] **Named Qdrant Vectors** — Migrate collection schema to explicit `NamedVectorParams` for multi-vector scenarios.
-
-### Observability & Monitoring
-- [x] **Prometheus Metrics** — public `GET /api/v1/metrics` (dependency-free exposition: request counts/latency, analyses by status, recovery by strategy, claim verdicts, token estimates, budget rejections)
-- [x] **Token Budget Enforcement** — pre-request `max_input_tokens` estimate rejects over-budget queries with 422 (kill-switchable); per-analysis token accounting
-- [ ] **Structured Log Shipping** — Ship structlog JSON logs to Datadog, Grafana Loki, or Papertrail.
-- [ ] **Application APM** — Integrate Sentry for exception tracking and performance tracing.
-- [ ] **Gemini Cost Accounting** — Track and aggregate token expenditures per analysis run and experiment.
-
-### Advanced Security
-- [x] **Refresh Token Rotation** — superseded: JTI-based revocation (`revoked_tokens` + logout endpoint) with short-lived access tokens instead of rotating refresh tokens
-- [x] **Account Lockout Policy** — in-memory per-email lockout (5 attempts / 900s, cleared on success)
-- [x] **File Content Antivirus Scanning** — EICAR-signature block + best-effort `pyclamd` (fail-open, no new dependency)
-
----
-
-## 🟢 LOW PRIORITY (Future Innovation)
-
-### RAG Quality & Advanced AI
-- [ ] **Live baseline + ablations** — run `scripts/eval/run_baseline_eval.py` against a live stack; fill `docs/evaluation/methodology.md` snapshot table (no fabricated rows); calibrate reranker thresholds from Hybrid-vs-Hybrid+Rerank.
-- [ ] **KB re-upload window** — pre-IDF collections recreate on next init; newline change needs re-index; combine into one operator re-upload.
-- [ ] **Query Expansion** — Implement Hypothetical Document Embeddings (HyDE) or multi-query expansion prior to retrieval.
-- [ ] **Dense Embedding Upgrades** — BGE-small-en-v1.5 is the current default (MiniLM legacy/retired); benchmark larger models only with a measured recall gap.
-- [ ] **Multilingual Support** — Incorporate language detection and multilingual embedding models (e.g., `paraphrase-multilingual-MiniLM-L12-v2`).
-- [ ] **Per-KB Configuration Profiles** — `ingestion.chunking_strategy` is currently global (`sliding_window` default); allow per-KB chunk sizes/overlap/strategy.
-
-### Collaboration & Enterprise Features
-- [ ] **Team & Organization Sharing** — Role-based access control (RBAC) enabling collaborative knowledge base access.
-- [ ] **Automated Continuous Verification** — Scheduled background re-verification runs triggered when documents are updated.
-- [ ] **Webhook Notifications** — Dispatch alerts on low-confidence analysis completions or detected contradictions.
-- [ ] **Interactive Annotated PDF Export** — Export PDF reports featuring highlighted evidence spans and verification callouts.
-
----
-
-## 📋 Quality Audit Sign-Off History
-
-| Cycle | Date | Scope & Key Findings | Status |
-| :--- | :--- | :--- | :--- |
-| **Audit v1** | 2026-08-28 | Initial codebase review, linting, and imports | ✅ Resolved |
-| **Audit v2** | 2026-08-29 | Static type checks, defensive headers, MongoDB index performance | ✅ Resolved |
-| **Audit v3** | 2026-08-29 | Global route aggregation, frontend page connections, LLM model upgrade | ✅ Resolved |
-| **Audit v4 (Master)** | 2026-08-29 | Multi-tenant isolation, cascade deletion, 8 document formats, XXE defense, live telemetry, 79 automated tests | ✅ **100% VERIFIED** |
-| **Audit v5 (SOTA)** | 2026-08-31 | Port 8080 default, Model Context Protocol (MCP) live grounding, LangGraph self-healing loop fixes, dual-channel SSE fallback polling, GFM tables via remark-gfm, 86 automated tests | ✅ **100% VERIFIED** |
-| **RAG quality (phases 0–8)** | 2026-09-16 | Eval harness, BM25+IDF, reranker cap, OCR, chunking, citations, claim retrieval, router, lifecycle; 322 backend tests | ✅ **100% VERIFIED** |
-
-> All historical audit passes have been verified and consolidated. The point-in-time
-> audit reports were removed during cleanup; retrieve them from git history
-> (`git log -- docs/audits docs/PHASE_AUDIT_*.md`).
+</details>

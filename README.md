@@ -1,19 +1,10 @@
-# TrustRAG — Local-First RAG Reliability Workbench
+# TrustRAG
 
-Ask a question about your documents, then see which passages support each claim. TrustRAG retrieves evidence, checks the answer against it, and can retry or abstain when support is weak. The workbench shows citations, source integrity checks, and the reason for each decision.
+Ask a question about your documents, then see which passages support each claim. TrustRAG retrieves evidence, checks the answer against it, and can retry or abstain when support is weak. The workbench shows the passages a model used, any citations it returned and the checks behind the verdict.
 
 [Install locally](#installation) · [Choose a model](#supported-llm-providers) · [Try your first question](#usage) · [Review model checks](docs/engineering/backend-model-readiness-2026-12-18.md)
 
-![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
-![Python 3.11–3.12](https://img.shields.io/badge/python-3.11--3.12-blue.svg)
-![Node 22+](https://img.shields.io/badge/node-22%2B-339933.svg)
-![FastAPI](https://img.shields.io/badge/backend-FastAPI-009688.svg)
-![React 18](https://img.shields.io/badge/frontend-React%2018-61dafb.svg)
-![Docker](https://img.shields.io/badge/deploy-Docker-2496ED.svg)
-
-**Repository:** <https://github.com/MaithreshVaddi-27/TrustRAG> · **Version:** 0.1.0 · **License:** MIT ([LICENSE](LICENSE))
-
----
+[MIT license](LICENSE) · Python 3.11 or 3.12 · Node.js 22+ · MongoDB 7+
 
 ## Table of Contents
 
@@ -46,14 +37,7 @@ Query → Route → Retrieve (hybrid) → Generate (grounded) → Decompose
       → Verify (NLI) → Audit (SHA-256) → Recover or Answer / Abstain
 ```
 
-1. **Route** — deterministic query classification (no LLM call).
-2. **Retrieve** — dense ONNX vectors (`BAAI/bge-small-en-v1.5`, 384-d) + BM25 sparse + RRF fusion, with optional ONNX cross-encoder reranking.
-3. **Generate** — LLM answers strictly from retrieved chunks, pinning factual sentences to source segments.
-4. **Decompose** — splits the draft answer into atomic, checkable claims.
-5. **Verify** — judges each claim `SUPPORTED`, `CONTRADICTED`, or `NEUTRAL`.
-6. **Audit** — SHA-256 tamper detection and temporal validity checks on sources.
-7. **Recover** — rewrite and retrieve again within the configured budget (up to two additional generations by default).
-8. **Answer or Abstain** — returns the grounded answer with reliability score, or refuses to guess.
+For example, a leave policy may specify an annual allowance but say nothing about carrying it over. Ask about both. Compare the answer, the retrieved text and the individual claim checks. If support is missing, look for a refusal or an abstention. A confident answer can still be wrong.
 
 Local inference, ONNX embeddings, embedded Qdrant and MongoDB run without cloud API keys. First-time setup needs network access for packages and models. Web search and cloud generation are optional.
 
@@ -63,19 +47,10 @@ Local inference, ONNX embeddings, embedded Qdrant and MongoDB run without cloud 
 
 ## Features
 
-| Area | Highlights |
-|------|------------|
-| **Verification** | 8-stage pipeline: route → retrieve → rerank → generate → decompose → verify → audit → recover |
-| **Retrieval** | Hybrid dense + BM25 with server-side IDF and RRF fusion; deterministic router; 4 chunking strategies |
-| **Ingestion** | PDF, DOCX, CSV, JSON, HTML, TXT, MD + RapidOCR fallback for scanned pages |
-| **Reliability** | Bounded LangGraph recovery with token/latency budgets; safe abstention; conflict detection |
-| **Auth & Security** | JWT (HS256, `iss`/`aud`), bcrypt, JTI revocation, login lockout, rate limits, SSRF & injection guards |
-| **Integrations** | MCP server (JSON-RPC 2.0) for Claude Desktop / Cursor / Windsurf; SSE live-progress streaming |
-| **Workbench UI** | Obsidian / Chrome Silver / Laser Crimson design system; NLI claim triples & SHA-256 evidence viewers |
-| **Efficiency** | Torch-free ONNX embeddings & int8 reranker; KV cache quantization (`q8_0`); Metal/CUDA auto-detection |
-| **Ops** | KB snapshots + rollback; Prometheus `/api/v1/metrics`; cross-platform `scripts/serve.py` & `scripts/serve.ps1` |
-
----
+- **Search your documents.** Upload PDF, DOCX, TXT, Markdown, CSV, JSON or HTML. The pipeline combines local ONNX embeddings and keyword search. You can enable a separate cross-encoder to reorder results.
+- **Inspect a decision.** Follow the live trace, review evidence and see which claims the verifier marked supported, contradicted or neutral. Recovery can retry up to twice by default.
+- **Compare runs.** Inspect provider and model settings, evidence and timing. Use a versioned fixture when comparing changes.
+- **Integrate with other tools.** Use the [HTTP API](#api-reference) or the [MCP server over standard input and output](apps/api/app/mcp/server.py).
 
 ## Tech Stack
 
@@ -92,42 +67,15 @@ Local inference, ONNX embeddings, embedded Qdrant and MongoDB run without cloud 
 
 ## Project Structure
 
-```text
-TrustRAG/
-├── apps/
-│   ├── api/                    # FastAPI backend (Python 3.11–3.12)
-│   │   ├── app/
-│   │   │   ├── api/v1/         # REST routers, Pydantic v2 schemas, auth deps
-│   │   │   ├── rag/            # embedding/, retrieval/, ingestion/, generation/, verification/, agent/
-│   │   │   ├── llm/            # providers/ (mlx, llama_cpp, ollama, gemini), model_registry.py, onnx_embeddings.py
-│   │   │   ├── mcp/            # JSON-RPC 2.0 MCP tool server
-│   │   │   ├── config/         # settings, model_config, YAML loader
-│   │   │   ├── persistence/    # MongoDB & Qdrant clients
-│   │   │   ├── observability/  # structured logging, Prometheus metrics, optional tracing
-│   │   │   ├── security/       # JWT, bcrypt, SSRF, exceptions
-│   │   │   ├── core/system/    # concurrency, hardware & memory telemetry (macOS/Linux/Windows)
-│   │   │   ├── services/       # analysis, KB, auth, search, pipeline, SSE, analytics
-│   │   │   └── main.py         # create_app() factory
-│   │   ├── config/models.yaml  # model IDs, thresholds, tuning (v1.33)
-│   │   ├── scripts/            # bench/, eval/, verify/ harnesses
-│   │   └── tests/              # mocked unit & integration suite
-│   └── web/                    # React 18 + Vite frontend (Node 22+)
-│       ├── src/                # pages, components, services, lib, store, hooks, layouts, styles
-│       └── e2e/                # Playwright specs (cross-platform e2e-preview.mjs)
-├── config/ports.yaml           # canonical port registry (synced via scripts/checks/apply_ports.py)
-├── scripts/
-│   ├── serve.py                # cross-platform stack launcher (macOS, Linux, Windows)
-│   ├── serve.ps1               # native Windows PowerShell wrapper for serve.py
-│   ├── setup/                  # bootstrap.py, ensure_onnx_models.py, export_bge_onnx.py, setup.sh
-│   ├── servers/                # start_local_llm.sh, start_mlx_server.sh
-│   ├── checks/                 # apply_ports.py, typecheck_ratchet.sh, check_token_drift.py, e2e_manual_verify.sh
-│   └── eval/                   # eval_provider.sh, run_baseline_eval.py, run_ragas_eval.py
-├── docs/                       # architecture, deployment, security, design, engineering, research
-├── experiments/                # research datasets & raw experiment outputs
-├── load-test/smoke.js          # k6 load smoke test
-├── docker-compose.yml          # lean api + web containers (host MongoDB + embedded/host Qdrant)
-└── .env.example                # documented env template (copy to .env)
-```
+| Where | What to look for |
+|---|---|
+| [API](apps/api/app/) | Request handlers, authentication, document ingestion, retrieval and verification |
+| [Web](apps/web/src/) | Playground, knowledge bases, evidence views and dashboard |
+| [Model settings](apps/api/config/models.yaml) and [ports](config/ports.yaml) | Provider defaults, recovery limits and service addresses |
+| [Scripts](scripts/README.md) | Launchers, model setup and checks |
+| [Evaluation](docs/evaluation/methodology.md) | Reproducible application fixtures and scoring rules |
+| [Experiments](experiments/README.md) | Research protocols, scripts and retained results |
+| [Documentation](docs/README.md) | Operating guides, design decisions and evidence |
 
 ONNX exports live in `apps/api/.model_cache/`. Your inference server manages its own language models. Keep weights, secrets and private documents out of Git.
 
@@ -315,14 +263,19 @@ Mean reliability includes completed answers with valid scores. Abstentions are c
 
 ### Via the Playground UI
 
-1. Open <http://localhost:5173>, register/sign in, and create a Knowledge Base under **Knowledge Bases**.
-2. Upload a document (e.g. a `.txt` or `.pdf` file) and wait for **Indexed**.
-3. Open **Playground**, select the KB, and ask a question supported by the document to inspect grounded claims, NLI verdicts, and SHA-256 evidence hashes.
-4. Ask an out-of-scope question (with web search off) and inspect whether the run ends in `ABSTAINED`. A trusted verdict can still be wrong. See the [local release audit](docs/agent-handoff/r07-release-manifest.md).
+1. Open the [workbench](http://localhost:5173), create an account and add a knowledge base under **Knowledge Bases**.
+2. Save the following line as `office.txt`, upload it and wait for **Indexed**.
+
+   > The North Street office opens at 09:00 on weekdays and closes at 17:00.
+
+3. In **Playground**, select that knowledge base and a running model. Leave web search off. Ask “When does the North Street office open on weekdays?” Check that the answer says 09:00 and that the evidence contains the sentence above.
+4. Ask “What is the office postal code?” The document gives no postal code. A refusal or `ABSTAINED` is appropriate. If a run invents a code, save its trace for diagnosis. See the [release audit](docs/agent-handoff/r07-release-manifest.md).
 
 ### End-to-end via API
 
-Register once, log in to obtain a JWT token, and inspect available providers:
+In development, open [Swagger UI](http://localhost:8000/docs) for the request and response schemas. Use a disposable local account. `POST /api/v1/auth/login` accepts JSON with `email` and `password` and returns `access_token`. API clients can send that token as a bearer credential. Keep it out of shell history, screenshots and bug reports.
+
+For a disposable local test only, the following Bash example registers an account, signs in and requests the provider list. Registration returns the user profile. Only login returns a token. Skip the registration call if the account already exists. Never reuse this example password.
 
 ```bash
 curl -fsS http://localhost:8000/api/v1/auth/register \
@@ -338,11 +291,13 @@ curl -fsS http://localhost:8000/api/v1/models/providers \
   -H "Authorization: Bearer $TOKEN"
 ```
 
----
+1. Check `GET /api/v1/models/providers` and `GET /api/v1/knowledge-bases`. Copy the model and knowledge base IDs for the indexed example.
+2. Submit `knowledge_base_id` and `query` to `POST /api/v1/analyses`. Include `llm_provider` and `llm_model` to pin your selection. Poll `GET /api/v1/analyses/{id}` until the analysis ends.
+3. Inspect `/claims`, `/evidence` and `/trace` under that analysis ID. A successful HTTP request alone tells you nothing about answer quality.
 
 ## API Reference
 
-Interactive Swagger docs: <http://localhost:8000/docs> · ReDoc: <http://localhost:8000/redoc>.
+Development only · <http://localhost:8000/docs> · ReDoc: <http://localhost:8000/redoc>.
 
 - **Auth:** `POST /api/v1/auth/{register,login,logout}` · `GET /api/v1/auth/me`
 - **Knowledge Bases:** `POST/GET /api/v1/knowledge-bases` · `GET/DELETE /api/v1/knowledge-bases/{id}` · `GET/POST …/{id}/documents` · `POST …/{id}/snapshots` · `POST …/{id}/rollback/{snapshot_id}`
@@ -359,10 +314,11 @@ Run from the repository root. In PowerShell, use `.\apps\api\.venv\Scripts\pytho
 
 ```bash
 apps/api/.venv/bin/python -m pytest apps/api/tests -q
-apps/api/.venv/bin/python -m ruff check apps/api/app apps/api/tests scripts
+apps/api/.venv/bin/python -m ruff check apps/api/app apps/api/tests apps/api/scripts scripts
 apps/api/.venv/bin/python scripts/checks/apply_ports.py --check
 npm --prefix apps/web test
 npm --prefix apps/web run lint
+apps/api/.venv/bin/python scripts/checks/check_token_drift.py
 npm --prefix apps/web run build
 ```
 
@@ -378,19 +334,10 @@ In the [December 18 runs](docs/engineering/backend-model-readiness-2026-12-18.md
 
 ## Security
 
-- **Auth:** HS256 JWT (`iss`/`aud`, JTI revocation denylist), bcrypt cost 12, MongoDB TTL login lockout (`failed_logins`).
-- The API applies `RATE_LIMIT_PER_MINUTE` per client across routes and per route. It reads `X-Forwarded-For` only from explicitly configured `TRUSTED_PROXIES`.
-- **RAG Defenses:** XML `<premise>`/`<query>` fences, prompt-injection stripping, citation URL filtering, Pydantic v2 upload validation, and scoped MCP service tokens.
+Browser sessions use an HTTP-only access cookie and a CSRF check on cookie-authenticated writes. API clients can use bearer tokens. Protect the root `.env`, keep local services on loopback and review data sharing before enabling Gemini, web search or external tracing.
 
-See [SECURITY.md](SECURITY.md), [docs/security/security-controls.md](docs/security/security-controls.md), and [docs/security/threat-model.md](docs/security/threat-model.md).
-
----
+See [private reporting](SECURITY.md), [security controls](docs/security/security-controls.md) and the [threat model](docs/security/threat-model.md).
 
 ## Documentation
 
-- **Master Docs Index:** [docs/README.md](docs/README.md)
-- **Living Engineering Log:** [docs/engineering/backend-changelog-and-recommendations.md](docs/engineering/backend-changelog-and-recommendations.md)
-- **System & RAG Architecture:** [docs/architecture/architecture.md](docs/architecture/architecture.md) · [docs/architecture/rag-architecture.md](docs/architecture/rag-architecture.md)
-- **Project status:** [Execution log](docs/agent-handoff/execution-log.md) · [Decisions and research holds](docs/agent-handoff/decision-log.md)
-- **Research Evaluation:** [docs/research/README.md](docs/research/README.md) · [docs/evaluation/methodology.md](docs/evaluation/methodology.md)
-- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
+Start with the [documentation index](docs/README.md) or [contributor guide](CONTRIBUTING.md). For release planning, read the [roadmap](docs/roadmap.md) and [research decisions](docs/agent-handoff/decision-log.md).

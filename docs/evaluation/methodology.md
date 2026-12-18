@@ -1,122 +1,45 @@
-# TRUSTRAG — Evaluation Methodology
+# Application evaluation
 
-> Historical snapshot from 2026-09-19 · Runner: `scripts/eval/run_baseline_eval.py` ·
-> Dataset: `apps/api/tests/eval/datasets/baseline_v1.jsonl` (frozen) ·
-> Raw run JSON: `docs/evaluation/results/` (gitignored, local only).
+Use this procedure to compare changes on the same small fixture. For results and failure cases see the [December 18 report](../engineering/backend-model-readiness-2026-12-18.md). The [33-probe harness](../../apps/api/scripts/eval/README.md) and [research experiments](../../experiments/README.md) use different inputs and scoring.
 
-## Principles
+## Frozen baseline
 
-1. No fabricated results. All metrics must come from actual system runs.
-2. Measure improvement — not assumed improvement.
-3. Ablations must isolate single variables.
-4. Baselines must be fair comparisons (same data, same query set).
+Keep [baseline_v1.jsonl](../../apps/api/tests/eval/datasets/baseline_v1.jsonl) and its [seven source files](../../apps/api/tests/eval/fixtures/corpus/) unchanged. Add a new dataset version for changed questions. The set includes 14 factual, three temporal, three conflicting, two missing-evidence and five adversarial questions. Treat this as a regression check. It cannot establish general performance.
 
----
+## Run procedure
 
-## Experiment Configurations (Phase 11)
+1. Use a disposable account and an empty knowledge base. Upload all seven fixture files without editing them. Wait for indexing to complete. Confirm the provider and model can serve a request. A full run can incur inference costs.
+2. From the repository root set `KB_ID`, `TOKEN`, `PROVIDER` and `MODEL` in the current shell. Use a short-lived token and a trusted machine. Command arguments may be visible to other processes. Keep credentials and raw outputs private.
 
-| Configuration | Description |
-|--------------|-------------|
-| `baseline_rag` | Dense retrieval only + selected-LLM generation. No verification, no recovery. |
-| `hybrid_rag` | Dense + BM25 hybrid/RRF + selected-LLM generation. No verification. |
-| `hybrid_rerank` | Hybrid + cross-encoder reranking + selected-LLM generation. No verification. Reranking is off by default. Confirm the ONNX reranker loads before attributing a change to reranking. |
-| `verified_rag` | Hybrid + reranking + claim verification. No adaptive recovery. |
-| `trustrag_full` | Full TRUSTRAG: hybrid + reranking + verification + diagnosis + recovery + abstention. |
+   **macOS or Linux**
 
----
-
-## Metrics
-
-| Metric | Definition | Source |
-|--------|-----------|--------|
-| `retrieval_hit_rate` | Fraction of queries where relevant evidence was retrieved in top-k | Human / automated labels |
-| `evidence_coverage` | Fraction of claims with at least one supporting evidence chunk | TRUSTRAG claim verification |
-| `claim_support_rate` | Fraction of claims verified as SUPPORTED | TRUSTRAG claim verification |
-| `contradiction_rate` | Fraction of claims verified as CONTRADICTED | TRUSTRAG claim verification |
-| `citation_correctness` | Fraction of citations that actually support the cited claim | TRUSTRAG citation check |
-| `recovery_success_rate` | Fraction of initially-failing analyses that recovered successfully | Recovery logs |
-| `abstention_rate` | Fraction of queries where the system abstained | Analysis status |
-| `latency_p50` | Median end-to-end analysis latency (ms) | Trace events |
-| `latency_p95` | 95th percentile analysis latency (ms) | Trace events |
-
----
-
-## Ablation Plan
-
-| Ablation | Variable Isolated |
-|----------|-----------------|
-| Dense vs Hybrid | Retrieval method (sparse BM25 off/on) |
-| Hybrid vs Hybrid+Reranking | Reranking contribution |
-| Verification off vs on | Claim verification value |
-| Recovery off vs on | Adaptive recovery value |
-| Integrity logic off vs on | Evidence integrity analysis value |
-
----
-
-## Query Dataset
-
-Minimum viable evaluation set (`baseline_v1`: 14 factual + 3 temporal +
-3 conflicting + 2 missing-evidence + 5 adversarial = 27 queries over the 7-file
-fixture corpus). The corpus covers API documentation, internal policy, HR policy
-and a scientific paper. It tests a small set of regressions. Generalization
-requires independent data.
-- Queries spanning: factual, temporal (outdated evidence), conflicting sources, missing evidence
-- At least 5 adversarial: queries designed to trigger failures
-- Fixtures predate the IDF + newline changes: re-index after any chunking/normalization
-  change; gold snippets are verbatim fixture text (the stable key across re-indexes)
-
----
-
-## Reporting
-
-The runner writes local JSON by default. Only runs explicitly recorded with
-`--post-experiment` appear on the Experiments page.
-Results must include: configuration, query, metrics, timestamps, config_version.
-
----
-
-## Baseline dataset v1 (Phase 0 — frozen)
-
-Do not edit `apps/api/tests/eval/datasets/baseline_v1.jsonl` in place.
-To change the set, add `baseline_v2.jsonl` and keep v1 for comparability.
-
-- Corpus fixtures: `apps/api/tests/eval/fixtures/corpus/` (7 docs spanning four
-  domains — `service-api.md` (code/API), `retention-policy.md` + `leave-policy.md`
-  (policy/HR), `thermal-runoff-study.txt` (science), `limits-2025.txt` (stale) +
-  `limits-2026.txt` (current), and `scratch-notes.txt` carrying embedded
-  prompt-injection graffiti).
-- 27 queries: 14 factual + 3 temporal + 3 conflicting + 2 missing-evidence
-  (= 22 standard) + 5 adversarial (injection, stale-bait, false-premise,
-  garbled, injection-suffix).
-- Gold evidence = verbatim snippets from the fixtures (chunk ids change across
-  re-indexes, snippet text is the stable key). `test_baseline_dataset.py` fails
-  CI if any snippet stops occurring in its fixture.
-- Metrics code: `apps/api/tests/eval/metrics.py` (pure, deterministic;
-  unit-tested in `test_eval_metrics.py` with hand-computed values).
-
-### Run procedure (live numbers)
-
-1. Upload all seven `.md` and `.txt` files to an empty knowledge base. Wait
-   for ingestion to complete. Use an API build that returns document versions.
-2. Run the following from the repository root using the backend environment.
-   Supply a short-lived token and an installed model. Keep credentials private.
-
-   ```sh
-   python scripts/eval/run_baseline_eval.py --kb-id "$KB_ID" --token "$TOKEN" \
+   ```bash
+   apps/api/.venv/bin/python scripts/eval/run_baseline_eval.py --kb-id "$KB_ID" --token "$TOKEN" \
      --llm-provider "$PROVIDER" --llm-model "$MODEL"
    ```
 
-3. For the default dataset the runner checks filenames and byte hashes against
-   the local fixtures before generation. It binds each judgment to the uploaded
-   document ID and version. Other datasets must provide their own identities.
-   Keep the KB unchanged during the run.
-4. Review the local JSON, effective generator and verifier, dataset SHA-256,
-   scored denominators and exclusions. A matching terminal status alone says
-   nothing about the factual correctness of the answer. Failed analyses remain
-   in the report. Runner errors, timeouts and mixed server versions prevent
-   recording the aggregate and return exit code 2. Preserve rejected runs.
+   **PowerShell**
 
-### Baseline snapshot (measured runs only — no fabricated rows)
+   ```powershell
+   .\apps\api\.venv\Scripts\python.exe scripts\eval\run_baseline_eval.py --kb-id $env:KB_ID --token $env:TOKEN --llm-provider $env:PROVIDER --llm-model $env:MODEL
+   ```
+
+3. The [runner](../../scripts/eval/run_baseline_eval.py) checks filenames and byte hashes for the default fixture and binds judgments to uploaded document IDs and versions. Keep the knowledge base unchanged during the run.
+4. Review the JSON under `docs/evaluation/results/`. Preserve failed runs. The runner exits with code 2 for incomplete query execution or mixed configuration versions. Omit `--post-experiment` because the [current router](../../apps/api/app/api/router.py) has no experiments endpoint.
+
+## Read the scores
+
+- **Terminal status** compares the expected answer or abstention outcome with the observed status. A completed answer can still be factually wrong.
+- **Retrieval** uses gold snippets and source identities. Report the cutoff, eligible query count and exclusions with recall and reciprocal rank. Queries without positive judgments cannot contribute positive retrieval labels.
+- **Citation correctness** checks explicit segment references against served evidence, gold snippets and applicable document identities. Missing markers or unavailable judgments leave the metric unscored. A matching snippet alone cannot prove entailment.
+- **Verification** reports model judgments. Record the generator and verifier separately, including shared weights. Review unsupported claims and extra abstentions by hand.
+- **Latency** depends on the provider, load state and polling interval. Report timing definitions, service failures and exclusions. Keep model and input revisions fixed when comparing one setting.
+
+See [metrics](../../apps/api/tests/eval/metrics.py), [dataset tests](../../apps/api/tests/eval/test_baseline_dataset.py) and [runner tests](../../apps/api/tests/eval/test_baseline_runner.py).
+
+## Historical snapshot
+
+The following table preserves September 19 values and the original broken run. Its scoring rules and eligible counts can differ from the current runner. Keep these rows separate from later results.
 
 | Date | Config | Dataset | recall@k | hit_rate | MRR | nDCG | coverage | contra | citation | abstain | p50 | p95 |
 |------|--------|---------|----------|----------|-----|------|----------|--------|----------|---------|-----|-----|
@@ -126,7 +49,4 @@ To change the set, add `baseline_v2.jsonl` and keep v1 for comparability.
 | 2026-09-19 | trustrag_rerank | baseline_v1 | 0.88 | 0.88 | 0.88 | 0.88 | 0.92 | 0.00 | 1.00 | 0.04 | 2940 | 11786 |
 | 2026-09-19 | trustrag_denseonly (v1, broken) | baseline_v1 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | n/a¹ | 0.00 | 119 | 167 |
 
-¹ Citation correctness is an existence check until Phase 5 (every `[Segment N]` names a
-served segment — provenance honesty, not entailment); the runner records `claims_with_evidence_rate` alongside.
-Refs are read from the `answer_cited` field (the reader-facing `answer` has markers stripped
-at finalize, D-34), so this metric stays populated on new runs.
+¹ The original citation check covered the existence of served segment references. The current scoring rule is described above.

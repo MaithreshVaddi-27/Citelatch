@@ -1,12 +1,6 @@
-# TRUSTRAG — Threat Model
+# TrustRAG threat model
 
-**Version:** 1.2 | **Phase:** RAG quality 0–10 (recovery, security residuals, observability)  
-**Reviewer:** Engineering
-
-> This threat model covers MVP scope. It will be updated as features are added.
-> "Complete protection" is not claimed for any threat.
-
----
+These scenarios describe potential failures and the controls intended to reduce their impact. Review [implementation and tests](security-controls.md) when a boundary changes. Ratings are qualitative.
 
 ## Asset Inventory
 
@@ -59,7 +53,7 @@
 | **Attack Vector** | Modify ObjectId in API requests |
 | **Impact** | Data leakage, privacy violation |
 | **Likelihood** | Medium |
-| **Mitigation** | Every resource access verifies `user_id` ownership server-side. MongoDB queries always include `user_id` filter. |
+| **Mitigation** | Every resource access verifies `user_id` ownership server-side. Exercise ownership checks for every new resource path. |
 | **Residual Risk** | Low (if authorization is consistently applied) |
 
 ### T-04: Denial of Wallet / Local Exhaustion via AI Cost Explosion
@@ -70,8 +64,8 @@
 | **Attack Vector** | High-frequency requests, oversized documents, adversarial queries (multi-`?` fans out ≤3 retrievals; crafted NEUTRAL-heavy answers trigger +3 claim retrievals; scanned PDFs burn OCR compute) |
 | **Impact** | Unexpected API costs; local CPU saturation |
 | **Likelihood** | Medium |
-| **Mitigation** | Per-client rate limits (analyses/auth/upload/url-ingest). Max input token limit enforced before LLM calls. Max recovery attempts bounded. Max context chunks limited. File size limit on uploads. Router fan-out ceiling (`max_sub_queries: 3`), claim-retrieval budget (`max_claim_retrievals: 3`), OCR density gate + fail-open. Gemini costs apply only when a Gemini provider is selected (default stack is local, zero marginal cost). |
-| **Residual Risk** | Low-Medium. Free-tier Gemini has built-in rate limits as an additional safety net. |
+| **Mitigation** | Per-client rate limits (analyses/auth/upload/url-ingest). Max input token limit enforced before LLM calls. Max recovery attempts bounded. Max context chunks limited. File size limit on uploads. Router fan-out ceiling (`max_sub_queries: 3`), claim-retrieval budget (`max_claim_retrievals: 3`), OCR density gate + fail-open. Set a separate spending limit for external providers. |
+| **Residual Risk** | Low-Medium. Retries and concurrent workers can still exhaust memory or a provider quota. |
 
 ### T-05: Credential / Secret Leakage
 
@@ -81,7 +75,7 @@
 | **Attack Vector** | Accidental `.env` commit; verbose error responses; log injection |
 | **Impact** | Full credential compromise |
 | **Likelihood** | Low (with proper controls) |
-| **Mitigation** | `.gitignore` covers `.env`. CI secret scan job. Structured logs scrub sensitive keys. Exception handlers never send internal detail to clients. |
+| **Mitigation** | `.gitignore` covers `.env`. CI secret scan job. Structured logs scrub sensitive keys. Review error responses and log exports for sensitive data. |
 | **Residual Risk** | Low |
 
 ### T-06: Malicious Document Upload
@@ -103,7 +97,7 @@
 | **Attack Vector** | Weak JWT_SECRET; token interception |
 | **Impact** | Authentication bypass |
 | **Likelihood** | Low (with strong secret) |
-| **Mitigation** | JWT_SECRET validation enforces minimum 32-char length. Short expiry (configurable default 60 min). HTTPS enforced in production. |
+| **Mitigation** | JWT_SECRET validation enforces minimum 32-char length. Short expiry (configurable default 60 min). Operators must terminate TLS and check secure cookies in production. |
 | **Residual Risk** | Low |
 
 ### T-08: Unsafe LLM Tool Use
@@ -151,6 +145,12 @@
 | **Residual Risk** | Low |
 
 ---
+
+### T-12. Browser sessions and third-party services
+
+A malicious page could try to submit a cookie-authenticated change. The [CSRF middleware](../../apps/api/app/api/csrf.py) checks writes, and the client keeps its bearer token in memory. A compromised script executing in the workbench can still act for a signed-in user. Test the deployed origins and restrict script sources.
+
+Gemini can receive questions and evidence, web search can disclose search terms, and traces may include sensitive content. Review those integrations before using private documents. Keep secrets out of the web build.
 
 ## Out of Scope (MVP)
 

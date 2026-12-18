@@ -1,14 +1,6 @@
 # Deployment runbook
 
-This runbook covers the deployment rollback drill for TrustRAG. It is a
-procedure, not a record of a completed drill: no staging rollback was executed
-during the November 2026 audit.
-
-For the full first-time deploy (Atlas, Qdrant, Render, Cloudflare), see
-[`deployment-guide.md`](deployment-guide.md). For
-environment variables and local/Compose setup, see
-[`deployment/README.md`](README.md). This page is only about what to
-do when a release goes wrong.
+Use this procedure when a deployment fails verification. It describes a drill. Record the actual results separately. See the [deployment checklist](deployment-guide.md) and [configuration reference](README.md).
 
 ## Preconditions
 
@@ -22,10 +14,10 @@ do when a release goes wrong.
 
 | Endpoint | Auth | Use it for |
 |---|---|---|
-| `GET /api/v1/health` | No | Load balancers and Docker healthchecks. **Always returns HTTP 200** — read the `status` field (`ok` / `degraded`) in the body, not the status code. |
+| `GET /api/v1/health` | No | Informational probe. **Always returns HTTP 200** — read the `status` field (`ok` / `degraded`) in the body, not the status code. |
 | `GET /api/v1/health/ready` | No | The real go/no-go gate. Returns 503 when MongoDB or Qdrant is degraded. |
 | `GET /api/v1/health/detailed` | Bearer token | Post-deploy triage: services, active models, hardware profile, NLI counters. |
-| `GET /api/v1/metrics` | No | Prometheus exposition for dashboards and alerting. |
+| `GET /api/v1/metrics` | Public only in development | Elsewhere use `X-Metrics-Token` with the configured token or a valid bearer credential. |
 
 ## Rollback procedure
 
