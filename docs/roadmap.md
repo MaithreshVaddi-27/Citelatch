@@ -13,6 +13,20 @@ The [December 18 engineering checks](engineering/backend-model-readiness-2026-12
 | 3 | Examine repeated recovery calls with unchanged evidence. | Compare call counts, median and tail latency, correct refusals and supported answers on the same inputs. |
 | 4 | Repeat provider comparisons on one clean revision with pinned model and input identities. | Separate cold starts, service failures and scored examples. Publish the scoring rules, denominators and known limitations with any results. |
 
+## Architecture and feature proposals
+
+Keep the API, graph and local ONNX index together for now. The saved runs point to gaps between retrieval and the final decision. Splitting the service would introduce deployment work without identifying where those gaps occur.
+
+| Order | Change | Evidence that would justify keeping it |
+|---|---|---|
+| First | Join the [ranked passages](../apps/api/app/rag/retrieval/retriever.py), [prompt segments](../apps/api/app/rag/generation/context.py) and [stored answer](../apps/api/app/services/pipeline.py) by attempt, document version and segment. Reuse trace events and store identifiers instead of copying private text. | A reviewer can distinguish a retrieval miss, context truncation, missing citation, unsupported claim and withheld answer on each of the seven cases. |
+| Next | Extend the [recovery policy](../apps/api/app/rag/agent/graph/nodes/recovery.py) to compare evidence IDs, settings and failure reason across attempts. First record when it would stop without changing decisions. | A paired replay saves calls with no loss of supported answers or increase in false acceptance. Include cases where a retry recovers from a transient error. |
+| Next | Show a claim beside its source passage and document date. Distinguish a model citation from evidence linked later by the verifier. Show the reason for an abstention. | A reader can locate a supporting or conflicting clause and identify missing evidence without reading the raw trace. |
+| Later | Add a provider check that separates endpoint availability, model discovery, loaded state and a user-triggered generation check. | Users can resolve a closed app, unselected model or quota problem without an automatic billable request. |
+| Conditional | Move long-running analyses to durable workers only if restart tests demonstrate lost jobs or measured queues exceed the agreed target. Preserve request identity, cancellation and ownership. | Recovery after a restart produces one final record per request without duplicate provider calls. |
+
+For research, prioritize blinded review of answerability and conflict handling over expanding the model catalog. See the [submission checklist](research-paper/REMAINING_WORK.md).
+
 ## Release checks
 
 - Follow the [contributor checks](../CONTRIBUTING.md) and [deployment checklist](deployment/deployment-guide.md). Test both questions in the [walkthrough](../README.md#via-the-playground-ui) with the selected provider.

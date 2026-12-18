@@ -17,7 +17,7 @@ Use `--only backend` or `--only frontend` on `serve` to run one side. Use `--ski
 
 - `python scripts/setup/bootstrap.py --verify` checks the local ONNX exports offline. For first use, `python scripts/setup/bootstrap.py --skip-discovery` prepares both weights without saving a provider snapshot. The first export needs the `local-models` dependencies and network access. `--force` rebuilds the exports.
 - [ensure_onnx_models.py](setup/ensure_onnx_models.py) handles the model step. [export_bge_onnx.py](setup/export_bge_onnx.py) exports the embedding model. [setup.sh](setup/setup.sh) reports missing prerequisites.
-- Start [llama.cpp](servers/start_local_llm.sh) or [MLX](servers/start_mlx_server.sh) separately. For Llama App, native Windows and explicit model IDs see [provider setup](../README.md#2-configure-local-inference).
+- [Open Llama App](../README.md#open-llama-app) before starting the API. Llama manages its own endpoint. The [standalone server script](servers/start_local_llm.sh) is only for a separate installation. [MLX](servers/start_mlx_server.sh) is another option on Apple Silicon.
 
 ## Checks
 
