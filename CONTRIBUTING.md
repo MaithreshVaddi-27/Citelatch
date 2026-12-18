@@ -1,127 +1,37 @@
-# Contributing to TRUSTRAG
+# Contributing to TrustRAG
 
-## Development Loop
+Start with the [installation guide](README.md#installation) for macOS, Linux or Windows. You can run the unit tests without starting a database, a model server or the web app. For a live change, [launch the stack](README.md#3-verify-and-launch) and try the [two example questions](README.md#via-the-playground-ui).
 
-```
-READ → PLAN → BUILD → VERIFY → FIX → DOCUMENT → NEXT
-```
+## Where to work
 
-Never continue with known failures. Do not generate the whole project blindly.
+| Change | Implementation | Checks to run |
+|---|---|---|
+| API, retrieval or verification | [API source](apps/api/app/) | Add a regression in [API tests](apps/api/tests/). Run pytest, Ruff and the type check. |
+| UI or dashboard | [Web source](apps/web/src/) | Put Vitest tests near the component. Check loading, missing data, errors and keyboard navigation. |
+| Provider behavior | [Model policy](apps/api/config/models.yaml) and [provider clients](apps/api/app/llm/providers/) | Cover discovery, explicit selection and unavailable providers. Keep credentials out of fixtures. |
+| Ports or startup | [Ports](config/ports.yaml) and [launchers](scripts/README.md) | Check port drift and the relevant platform commands. |
+| Evaluation | [Methodology](docs/evaluation/methodology.md) and [harnesses](apps/api/scripts/README.md) | Check the input identity and scoring denominator. Preserve existing corpora and results. |
 
-## Before Contributing
+## Running tests
 
-1. Read `docs/architecture/specifications.md` — it is the source of truth
-2. Review open ADRs in `docs/architecture/decision-log.md`
-3. Check the threat model before touching security-sensitive code
-
-## Rules
-
-- **No model IDs in code.** All model identifiers go in `apps/api/config/models.yaml`
-- **No secrets in code or YAML.** Secrets go in the single repo-root `.env` only —
-  do not create `apps/api/.env` or another env file: a second file shadows the
-  first (pydantic-settings gives later files precedence) and empty duplicates
-  silently erase real keys
-- **No invented requirements.** Only implement what the spec mandates
-- **No scope creep.** See spec §34 for explicit out-of-scope items
-
-## Repository layout & naming
-
-```
-apps/api/     FastAPI backend, models.yaml, tests, bench/eval/verify scripts
-apps/web/     React frontend, e2e tests, public assets
-assets/brand/        Brand kit and exported logo set (source of truth for icons)
-config/       ports.yaml (single source of truth for ports)
-docs/         Spec, ADRs, living engineering logs, design system
-scripts/      Cross-cutting checks, setup, eval runners, server launchers
-load-test/    k6 load profiles
-```
-
-- Python packages and modules: `snake_case`; React components: `PascalCase`
-  filenames; everything else (scripts, docs, CSS, assets): `kebab-case`.
-- One concern per directory. Frontend tests live beside the module they cover
-  (`*.test.jsx` under `apps/web/src/`). Backend tests live in the single pytest
-  tree at `apps/api/tests/` (`test_*.py`) — that tree is the pytest root, so do
-  not scatter backend tests elsewhere (see "Running Tests" below).
-- Generated output (`dist/`, `test-results/`, `__pycache__/`, caches) stays
-  gitignored and out of the working tree; never commit a generated artefact.
-
-## Setup
-
-Follow the [README setup for your OS](README.md#installation). It creates `apps/api/.venv`, installs the pinned web dependencies, and prepares the ONNX assets. Run `doctor` from the repo root using the command under [Stack launcher and shutdown](README.md#stack-launcher-and-shutdown).
-
-`doctor` verifies the port registry, the single repo-root `.env`, the backend
-interpreter, npm and frontend dependencies, the ONNX weights and the local
-service binaries. It also fails when `apps/web/.env` sets `VITE_API_URL` to a
-remote origin, which bypasses the Vite dev proxy and causes CORS errors.
-
-## Running the stack
-
-Follow the [platform setup](README.md#installation), then start the API and web app with the [stack launcher](README.md#stack-launcher-and-shutdown) or the manual commands. The launcher can start MongoDB and opt-in Ollama. Start MLX or llama.cpp separately.
-
-## Commands you will actually use
-
-<!-- AUTO-GENERATED: contributing-commands -->
-> Short version. The full reference with every flag lives in
-> [`scripts/README.md`](scripts/README.md).
-
-| I want to… | Run |
-|---|---|
-| Check that my machine is ready | `python scripts/serve.py doctor` |
-| Start everything | `python scripts/serve.py serve` |
-| See what is running | `python scripts/serve.py status` |
-| Stop what the launcher started | `python scripts/serve.py stop` |
-| Start the local model server (not Apple Silicon) | `bash scripts/servers/start_local_llm.sh` |
-| Start the local model server (Apple Silicon) | `bash scripts/servers/start_mlx_server.sh` |
-| Fetch the ONNX weights | `python scripts/setup/bootstrap.py` |
-| Run the backend tests | `cd apps/api && .venv/bin/python -m pytest -v` |
-| Run the frontend tests | `cd apps/web && npm test` |
-| Lint the frontend | `cd apps/web && npm run lint` |
-| Check for port drift | `python scripts/checks/apply_ports.py --check` |
-| Check for new type errors | `bash scripts/checks/typecheck_ratchet.sh` |
-| Run the browser smoke test | `bash scripts/checks/e2e_manual_verify.sh` |
-<!-- /AUTO-GENERATED: contributing-commands -->
-
-## Running Tests
-
-Run backend unit tests from the repo root. They do not need a live stack.
+Use the [quality commands](README.md#testing--quality-gates) from the repository root. To run one regression, pass its path to pytest. For example, on macOS or Linux use
 
 ```bash
-cd apps/api
-source .venv/bin/activate
-python -m pytest -v
+apps/api/.venv/bin/python -m pytest apps/api/tests/test_cookie_auth_csrf.py -q
 ```
 
-In PowerShell, start at the repo root:
+On Windows PowerShell use
 
 ```powershell
-cd apps\api
-.\.venv\Scripts\python.exe -m pytest -v
+.\apps\api\.venv\Scripts\python.exe -m pytest apps/api/tests/test_cookie_auth_csrf.py -q
 ```
 
-For frontend checks, open a new terminal at the repo root:
+For browser tests, use a disposable API and database. Run `npm --prefix apps/web run test:e2e` with the Playwright browser installed. Playwright can launch its own web preview. Use `npm.cmd` if PowerShell blocks the npm script.
 
-```bash
-cd apps/web
-npm test
-npm run lint
-npm run check:tokens
-npm run build
-```
+## Before opening a pull request
 
-Use `npm.cmd` in PowerShell if script execution is blocked. Run `npm run test:e2e` from `apps/web` with the API up; Playwright starts its own web preview.
-
-Launcher and resilience harness tests live under `apps/api/tests/` because
-that is this repository's pytest root; they cover repository-root scripts that
-cannot be collected from their own directory.
-
-## Code Style
-
-- Python: `ruff` for linting and formatting (`ruff check app/` and `ruff format app/`)
-- JavaScript: ESLint (`npm run lint`)
-- Commit messages: conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`)
-
-## Security
-
-- All security issues → see [SECURITY.md](SECURITY.md)
-- Never commit `.env`
-- Run `pip-audit` before adding new Python dependencies
+- Explain the behavior you changed and include a small example that fails without the fix. List the checks you ran and any platform or live provider you could not test.
+- Keep model defaults in the model policy and ports in the port registry. Update the relevant guide and templates alongside the change. Check the [CI workflow](.github/workflows/ci.yml) for the current jobs.
+- Keep secrets in a private root `.env` or deployment environment. The checked-in API test environment contains synthetic values. Anything prefixed `VITE_` is visible to users.
+- Inspect `git diff --cached` and run `git diff --cached --check`. Exclude logs, raw runs, local credentials, model files and user documents. Review any new benchmark publication separately.
+- Use the [security policy](SECURITY.md) to report a vulnerability privately.

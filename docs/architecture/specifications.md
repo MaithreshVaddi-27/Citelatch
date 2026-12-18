@@ -1,4 +1,6 @@
-# TRUSTRAG — Production-Oriented Project Specification
+# TrustRAG product specification
+
+This document describes product requirements and design intent. For current behavior consult the [API router](../../apps/api/app/api/router.py), [web routes](../../apps/web/src/App.jsx), [model policy](../../apps/api/config/models.yaml) and [application checks](../engineering/backend-model-readiness-2026-12-18.md). Planned comparisons and acceptance criteria remain subject to verification.
 
 ## 1. Product Definition
 
@@ -106,8 +108,8 @@ The portfolio differentiator is the **reliability → diagnosis → recovery loo
 
 ### Persistence
 
-- MongoDB Atlas for application data
-- Qdrant Cloud for vector data
+- MongoDB for application data, locally or hosted
+- Qdrant for vector data, embedded or hosted
 
 ### Communication
 
@@ -182,11 +184,11 @@ No cloud keys are required. Both stages use `provider: auto`, which selects an e
 - Vector database: dense (384d only — 768d retired) + sparse-text (`Modifier.IDF`)
 - Collection per KB: `kb_{kb_id}` with dense + sparse vectors + payload
 - Hybrid search, INT8 on-disk quantization
-- Pre-IDF collections auto-recreate on init (re-upload those KBs)
+- Detected pre-IDF collections require [safe re-indexing](../deployment/README.md#indexing-and-recovery). The default preserves the existing collection.
 
 **MongoDB**
 
-- Collections: `users`, `knowledge_bases`, `documents`, `document_chunks`, `analyses`, `claims`, `evidence`, `recovery_runs`, `trace_events`, `experiments`, `feedback`, `revoked_tokens`, `stream_tickets`
+- Collections: `users`, `knowledge_bases`, `documents`, `document_chunks`, `analyses`, `claims`, `evidence`, `recovery_runs`, `trace_events`, `failed_logins`, `revoked_tokens`, `stream_tickets`
 - Source of truth: `Collections` in `app/persistence/mongodb/`
 - Tracks ingestion status, analysis results, claim verification, recovery history
 - Evidence integrity audit: SHA-256 hash comparison of served chunks vs `document_chunks`
@@ -197,7 +199,7 @@ No cloud keys are required. Both stages use `provider: auto`, which selects an e
 - Evidence integrity & provenance audit (`app/rag/verification/integrity.py`)
 - Claim decomposition & NLI verification (`app/rag/verification/verifier.py`)
 - Failure diagnosis taxonomy (`DiagnosisType`: RETRIEVAL_FAILURE / OUTAGE / EVIDENCE_CONFLICT / LOW_COVERAGE / NONE)
-- Recovery policy & strategy selection (`recovery_node` in graph.py)
+- Recovery policy & strategy selection ([recovery node](../../apps/api/app/rag/agent/graph/nodes/recovery.py))
 - Abstention policy & thresholds (`minimum_evidence_coverage`, `maximum_contradiction_rate`, `abstain_below`)
 - Evaluation harness & frozen dataset (`apps/api/tests/eval/`)
 
@@ -205,116 +207,9 @@ Do not hide TRUSTRAG's core logic inside LangChain chains.
 
 ---
 
-## 5. Professional Repository Structure
+## 5. Repository structure
 
-```text
-TRUSTRAG/
-├── apps/
-│   ├── web/
-│   │   ├── src/
-│   │   │   ├── pages/          # 12 routes (Landing, Login, Register, Dashboard, Playground, KnowledgeBases, Evidence, Claims, Conflicts, Experiments, Settings, Trace/:id, 404)
-│   │   │   ├── components/
-│   │   │   │   ├── landing/    # Landing page sections (Hero, SimulationSandbox, ComparisonMatrix, Benchmarks, Capabilities, BentoArchitecture, Footer, Navbar)
-│   │   │   │   ├── layout/     # App shell (Navbar, Sidebar, MobileDrawer, EngineTelemetry, BackendBanner)
-│   │   │   │   ├── playground/ # QueryPanel, QueryInput, AIEngineSelector, EmbeddingModelDisplay, KnowledgeBaseSelector, WebSearchToggle, RunButton, ErrorDisplay
-│   │   │   │   ├── results/    # ResultsPanel, AnswerTab, ClaimsTab, EvidenceTab, TraceTab
-│   │   │   │   ├── dashboard/  # MetricsGrid, PipelineArchitecture, ClaimDistributionChart, ReliabilityChart, ObservabilityBar, HeroBanner, RecentAnalysesFeed
-│   │   │   │   ├── workbench/  # ClaimInspector, ExecutionTrace, FormattedAnswer, EvidenceViewer, EvidenceChunk, ReliabilityBadge, PipelineTelemetryHUD, ThinkingOrbs, Skeleton, EmptyState
-│   │   │   │   ├── ErrorBoundary.jsx, ConfirmDialog.jsx
-│   │   │   ├── services/       # Domain services: auth.js, api.js
-│   │   │   ├── lib/            # Central Axios client (api.js), modelLabels, clipboard, claimState, motionConfig, apiResponse
-│   │   │   ├── store/          # Auth session store (authStore.js, Zustand)
-│   │   │   ├── hooks/          # useBackendHealth, useSidebar, useCursorGlow, useKnowledgeBaseSelection, useModelSelection, useAnalysisStream
-│   │   │   ├── layouts/        # AppLayout.jsx, AuthLayout.jsx
-│   │   │   └── styles/         # Per-page CSS (landing.css, app-layout.css, typography.css, animations.css, materials.css, loaders.css)
-│   │   ├── public/
-│   │   ├── e2e/                # Playwright specs
-│   │   ├── package.json
-│   │   └── vite.config.js
-│   │
-│   └── api/
-│       ├── app/
-│       │   ├── main.py                    # FastAPI app factory
-│       │   ├── api/v1/                    # REST route handlers (auth, KBs, analyses, claims, evidence, traces, conflicts, experiments, health)
-│       │   ├── core/
-│       │   │   ├── config/                # settings.py + model_config.py (models.yaml loader)
-│       │   │   ├── observability/         # logging + metrics + tracing
-│       │   │   ├── security/              # Auth primitives + exception hierarchy
-│       │   │   └── system/                # hardware + memory + concurrency
-│       │   ├── persistence/
-│       │   │   ├── mongodb/               # MongoDB client + `Collections` + indexes
-│       │   │   │   └── repositories/
-│       │   │   └── qdrant/                # Qdrant client + collection init
-│       │   │       └── repositories/
-│       │   ├── llm/
-│       │   │   ├── model_registry.py      # Model factory (embedding, reranker, LLM)
-│       │   │   ├── onnx_embeddings.py     # ONNX BGE embedding engine
-│       │   │   ├── onnx_runtime.py        # Shared ORT session options
-│       │   │   ├── reranker/              # re-export → app.rag.retrieval.onnx_reranker
-│       │   │   ├── local_llm.py           # Ollama + llama.cpp LangChain clients
-│       │   │   └── llm_ledger.py          # Per-analysis LLM call budget
-│       │   ├── rag/
-│       │   │   ├── agent/                 # LangGraph StateGraph + recovery loop (graph.py, router.py)
-│       │   │   ├── generation/            # Grounded answer generator (generator.py)
-│       │   │   ├── ingestion/             # Pipeline, parser, chunker, strategies, sparse_vector, OCR
-│       │   │   ├── retrieval/             # Hybrid retriever + reranker + ONNX cross-encoder
-│       │   │   │   └── onnx_reranker.py   # ONNX cross-encoder reranker (moved from llm/)
-│       │   │   └── verification/          # Verifier (decomposition + NLI), verdict, integrity
-│       │   ├── services/
-│       │   │   ├── analysis_service.py    # Analysis lifecycle + SSE tickets
-│       │   │   ├── kb_service.py          # KB CRUD + snapshots + rollback
-│       │   │   ├── auth_service.py        # Auth + JTI revocation
-│       │   │   ├── experiment_service.py  # Experiment records
-│       │   │   └── search_service.py      # Web search orchestration (SSRF-guarded)
-│       │   └── mcp/                       # MCP server (trustrag_* tools) + client dispatcher
-│       ├── config/
-│       │   └── models.yaml                # Model IDs, thresholds, tuning params (v1.33)
-│       ├── tests/                         # Backend suite incl. tests/eval/ harness
-│       ├── pyproject.toml
-│       └── Dockerfile
-│
-├── docs/
-│   ├── roadmap.md
-│   ├── architecture/
-│   │   ├── specifications.md   # This file (source of truth)
-│   │   ├── architecture.md
-│   │   ├── rag-architecture.md
-│   │   └── decision-log.md
-│   ├── security/
-│   │   ├── threat-model.md
-│   │   └── security-controls.md
-│   ├── deployment/
-│   │   ├── deployment-guide.md
-│   │   ├── onboarding-troubleshooting.md
-│   │   └── README.md
-│   ├── engineering/
-│   ├── design/
-│   ├── research/
-│   └── evaluation/
-│       ├── methodology.md
-│       └── results/            # Live run JSON (gitignored, local only)
-│
-├── config/
-│   └── ports.yaml              # Canonical port registry
-├── scripts/
-├── load-test/
-│   └── smoke.js
-├── .github/
-│   └── workflows/
-│       ├── ci.yml
-│       └── security.yml
-├── .env.example
-├── .gitignore
-├── docker-compose.yml
-├── README.md
-├── CONTRIBUTING.md
-├── SECURITY.md
-└── LICENSE
-```
-
-Avoid folders/packages that have no real responsibility.
-
----
+See the [repository map](../../README.md#project-structure) for top-level directories. Put application code under [apps/api/app](../../apps/api/app/) and [apps/web/src](../../apps/web/src/). Keep backend tests under [apps/api/tests](../../apps/api/tests/), frontend component tests beside their implementation and browser tests under [apps/web/e2e](../../apps/web/e2e/). The [tool guide](../../scripts/README.md) describes launchers, checks and evaluation scripts.
 
 ## 6. Centralized Configuration
 
@@ -322,116 +217,11 @@ No model ID, API URL, threshold, retry limit, or AI tuning parameter may be scat
 
 ### Configuration flow
 
-```text
-.env
- ↓
-Typed Settings
- ↓
-models.yaml
- ↓
-ModelRegistry / Config Services
- ↓
-LangChain Integrations
- ↓
-Gemini / Retrieval / Verification
-```
+Use the private root `.env` for local configuration. Shell variables override file values. Keep credentials out of model policy and browser builds. The [environment template](../../.env.example) lists the available settings. The [port registry](../../config/ports.yaml) defines the service defaults.
 
-### `.env`
+### Model settings
 
-Secrets and deployment-specific values only:
-
-```env
-GEMINI_API_KEY=
-MONGODB_URI=
-MONGODB_DATABASE=TRUSTRAG_DB
-QDRANT_URL=
-QDRANT_API_KEY=
-JWT_SECRET=
-CORS_ORIGINS=
-APP_ENV=development
-LOG_LEVEL=INFO
-```
-
-Never commit `.env`.
-
-### `apps/api/config/models.yaml`
-
-Illustrative structure, not a drop-in replacement. See the [shipped configuration](../../apps/api/config/models.yaml) for the complete settings and current tuning values.
-
-```yaml
-llm:
-  provider: auto                   # auto | llama_cpp | ollama | mlx | gemini
-  model_llamacpp: "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"
-  model_ollama: "gemma3:1b"
-  model_mlx: "mlx-community/Llama-3.2-3B-Instruct-4bit"
-
-verification:
-  provider: auto
-  model_llamacpp: "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"
-  model_ollama: "gemma3:1b"
-  model_mlx: "mlx-community/Llama-3.2-3B-Instruct-4bit"
-
-embedding:
-  provider: onnx                   # ONNX-only; sole embedding engine (no provider choice)
-  model: "BAAI/bge-small-en-v1.5"
-  output_dimensionality: 384
-  version: "1"
-  onnx_model_path: ".model_cache/bge-small-en-v1.5.onnx"
-
-reranker:
-  enabled: false
-  provider: cross_encoder
-  model: "cross-encoder/ms-marco-MiniLM-L-6-v2"
-  top_k: 20
-  batch_size: 16
-  max_seq_length: 512
-  early_termination_confidence: 0.85
-  score_gap_threshold: 0.15
-  use_onnx: true
-  onnx_model_path: ""              # resolved automatically
-
-retrieval:
-  query_cache_capacity: 1024       # query-vector LRU, Codex R02 2026-12-16
-  dense_top_k: 20
-  sparse_top_k: 20                 # 0 disables the sparse query leg
-  fusion_method: rrf
-  rrf_k: 60
-  fusion_top_k: 20                 # enforced post-RRF
-  max_context_chunks: 8
-  query_router:
-    enabled: true                  # deterministic regex router; no LLM
-    max_sub_queries: 3
-  timeouts:
-    dense_seconds: 45
-    sparse_seconds: 45
-    hybrid_total_seconds: 60
-
-reliability:
-  minimum_evidence_coverage: 0.80
-  maximum_contradiction_rate: 0.20
-  abstain_below: 0.50
-
-recovery:
-  max_recovery_attempts: 2
-  max_recovery_tokens: 2000
-  max_recovery_latency_seconds: 180
-  strategy_priority:
-    - query_rewrite
-    - re_retrieve
-    - regenerate
-
-cost_controls:
-  max_input_tokens: 100000
-  max_claim_retrievals: 3          # NEUTRAL-only targeted retrieval budget
-  claim_retrieval_top_k: 5
-
-observability:
-  metrics_enabled: true
-  pre_request_budget_enforcement: true
-
-runtime:
-  config_version: "1.33"
-```
+The [model policy](../../apps/api/config/models.yaml) covers provider preferences, embeddings, retrieval, reranking, verification, recovery and cost controls. Use the [configuration guide](production-config-guide.md) when choosing overrides.
 
 Version 1.33 prefers specific discovered local IDs when no model is pinned. The Gemini default is `gemini-3.5-flash-lite`. See the [provider table](../../README.md#supported-llm-providers) for the selection order.
 
@@ -491,9 +281,9 @@ verified before deployment.
 
 ---
 
-## 8. MongoDB Atlas Data Architecture
+## 8. MongoDB data architecture
 
-MongoDB Atlas is the online application database.
+MongoDB stores the application records. Use a local service or a managed deployment.
 
 ### Collections
 
@@ -506,8 +296,10 @@ claims
 evidence
 recovery_runs
 trace_events
-experiments
-feedback
+document_chunks
+revoked_tokens
+stream_tickets
+failed_logins
 ```
 
 ### Data rules
@@ -1013,7 +805,7 @@ Use:
 /api/v1/evidence/*
 /api/v1/traces/*
 /api/v1/conflicts/*
-/api/v1/experiments/*
+/api/v1/models/*
 ```
 
 Representative endpoints:
@@ -1021,6 +813,7 @@ Representative endpoints:
 ```text
 POST /api/v1/auth/register
 POST /api/v1/auth/login
+POST /api/v1/auth/logout
 GET  /api/v1/auth/me
 
 GET  /api/v1/knowledge-bases
@@ -1037,9 +830,14 @@ GET  /api/v1/analyses/{id}/evidence
 GET  /api/v1/analyses/{id}/trace
 GET  /api/v1/analyses/{id}/detail
 GET  /api/v1/analyses/{id}/export
-GET  /api/v1/analyses/{id}/stream
+POST /api/v1/analyses/{id}/stream-ticket
+GET  /api/v1/analyses/{id}/stream?ticket=...
+GET  /api/v1/models/providers
+POST /api/v1/models/gemini/check
 
 GET  /api/v1/health                  # public, minimal (load balancers)
+GET  /api/v1/health/ready            # public, 503 for degraded storage
+GET  /api/v1/metrics                 # authenticated outside development
 GET  /api/v1/health/detailed         # authed: services, models, hardware
 ```
 
@@ -1096,7 +894,7 @@ knowledge-bases
 evidence
 claims
 conflicts
-experiments
+documents/:id
 settings
 traces/:id
 ```
@@ -1148,7 +946,7 @@ Supported/contradicted/neutral states must be visually distinct.
 
 ## 25. Experiments
 
-Compare:
+The following comparisons are proposed protocol arms. The shipped application uses local evaluation reports. It has no experiments page or registered experiments API.
 
 ```text
 Baseline RAG
@@ -1180,10 +978,7 @@ Recovery off/on
 Integrity logic off/on
 ```
 
-No fabricated results. Live baseline runs use the frozen 25-query set
-(`apps/api/tests/eval/datasets/baseline_v1.jsonl`) via `scripts/eval/run_baseline_eval.py`;
-results land in `docs/evaluation/results/` and the methodology snapshot table.
-Runs are PENDING operator execution — no measured rows may be invented.
+Use the [frozen 27-question baseline](../../apps/api/tests/eval/datasets/baseline_v1.jsonl) with all seven fixture documents. Follow the [run procedure](../evaluation/methodology.md). Store raw output locally and document the run revision, denominators and exclusions for any shared summary.
 
 ---
 

@@ -159,7 +159,7 @@ like a document.
 ```
 01  ─────────────────────────────────────────────
     LangGraph self-healing state machine         Recovery bound  2 iterations
-    When a run's aggregation drops below…        Trigger         confidence < 0.70
+    Review the failed claim checks.              Decision        retry or stop
     LangGraph · StateGraph · Conditional edge
 02  ─────────────────────────────────────────────
     Atomic claim decomposition                   Granularity     propositional

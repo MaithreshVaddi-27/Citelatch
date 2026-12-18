@@ -1,15 +1,8 @@
-# TrustRAG — Frontend Design System
+# TrustRAG web design
 
-> **Canonical documentation:** [`docs/design/dark-luxury/`](../../docs/design/dark-luxury/)
-> — the complete system, split by concern: foundations, tokens, components,
-> patterns, accessibility, voice, migration and verification. This file is the
-> short version for working in the app.
+Use the [design system](../../docs/design/dark-luxury/README.md) for component patterns, accessibility and voice. The workbench uses a dark palette with silver text and crimson accents.
 
-**Direction:** Obsidian Black × Chrome Silver × Laser Crimson.
-Luxury editorial × Apple precision × Linear simplicity × enterprise sophistication.
-**Strictly dark.** There is no light theme and the tokens expose no light values.
-
----
+Use real API values on the dashboard. Preserve zero values and distinguish missing data from loading, errors and empty history. See [dashboard definitions](../../README.md#read-the-dashboard).
 
 ## 1. The palette
 

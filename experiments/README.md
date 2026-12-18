@@ -1,11 +1,14 @@
-# TrustRAG Research Experiments (initial offline run and follow-up evidence)
+# TrustRAG research experiments
 
-Location history: datasets were first staged under `docs/research/experiments/data/` (2026-12-09),
-then moved here to repo-root `experiments/` and the old docs directory deleted, per owner decision.
-No application code was changed for these experiments. Raw downloads are git-untracked (see `.gitignore` here);
-scripts, results JSON, and this README are the durable record.
+For a quick application regression, use the [27-question fixture](../docs/evaluation/methodology.md). This directory covers separate research datasets, scripts and retained measurements.
 
-## Local scoped run safeguards in v1.32
+Start with the [experiment matrix](../docs/agent-handoff/r04-experiment-matrix.md) and [decision log](../docs/agent-handoff/decision-log.md). Formal collection remains on hold. Use new output paths for approved analyses and keep original records, failed attempts and dataset manifests unchanged. A fresh checkout excludes the raw dataset directory and some live pilot records.
+
+The [offline RAGTruth analysis](../docs/agent-handoff/r05-experiment-report.md) reports results under the original score direction. The [paired WikiContradict pilot](../docs/agent-handoff/p04-e4-paired-pilot.md) and the earlier unpaired pilot used different protocols. Report them separately.
+
+## Local scoped run safeguards
+
+The following protocol was prepared under configuration 1.32. Check the current [model settings](../apps/api/config/models.yaml) before interpreting or repeating any run.
 
 Export `MLX_MODEL` for generation and a distinct cached `MLX_VERIFICATION_MODEL` for verification in both the runner and API environments. The scoped runner checks the local weight hashes, records the expected verifier revision and rejects a mismatched API snapshot. A snapshot alone cannot prove which weights served a request. Inspect the inference server’s load events as well.
 

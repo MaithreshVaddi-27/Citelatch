@@ -192,8 +192,8 @@ retrieval:
   fusion_top_k: 20
   max_context_chunks: 8     # Maximum evidence chunks sent to LLM
   # Time budgets (seconds). 0 = use built-in fallback (branch 45s / hybrid
-  # 60s). One hung branch degrades to the other branch; both timing out is
-  # a hard outage. Env wins: RETRIEVAL_BRANCH_TIMEOUT_SECONDS,
+  # 60s). Either branch timing out fails that hybrid search. Fan-out can
+  # retain other successful subqueries. Env wins: RETRIEVAL_BRANCH_TIMEOUT_SECONDS,
   # RETRIEVAL_HYBRID_TIMEOUT_SECONDS.
   branch_timeout_seconds: 0
   hybrid_timeout_seconds: 0
