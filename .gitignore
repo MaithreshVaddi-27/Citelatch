@@ -314,3 +314,10 @@ trustrag_bench_creds.json
 # ─── k6 / load-test raw output ────────────────────────────────────────────────
 load-test/*.har
 load-test/results/
+
+# Manuscript build products. Keep the reviewed PDF and source figures tracked.
+/docs/research-paper/main.aux
+/docs/research-paper/main.fdb_latexmk
+/docs/research-paper/main.fls
+/docs/research-paper/main.pdf
+/docs/research-paper/main.synctex.gz

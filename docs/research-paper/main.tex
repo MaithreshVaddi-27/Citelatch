@@ -3,7 +3,9 @@
 \usepackage{mathptmx}
 \usepackage[scaled=0.92]{helvet}
 \usepackage[a4paper,top=2.1cm,bottom=2.2cm,left=2.0cm,right=2.0cm,headheight=15pt,headsep=0.55cm]{geometry}
-\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 \usepackage{booktabs}
 \usepackage[table]{xcolor}
 \definecolor{navy}{HTML}{1F3F63}
@@ -16,14 +18,14 @@
 \usepackage{caption}
 \usepackage{fancyhdr}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={TrustRAG: Claim-Level Verification, Evidence Integrity, and Budgeted Recovery for Local Retrieval-Augmented Generation},pdfauthor={Vaddi Maithresh et al.}}
+\hypersetup{pdftitle={Retry budgets and abstention in local retrieval-augmented generation},pdfauthor={Vaddi Maithresh et al.}}
 \newtcolorbox{abstractbox}{colback=abstractbg,colframe=abstractbg,boxrule=0pt,borderline west={2.5pt}{0pt}{navy},left=9pt,right=9pt,top=6pt,bottom=6pt,breakable=true}
 \setstretch{1.13}
 \setlength{\parskip}{4pt}
 \setlength{\parindent}{0pt}
 \emergencystretch=1.2em
-\widowpenalty=1000
-\clubpenalty=1000
+\widowpenalty=10000
+\clubpenalty=10000
 % Headings in the old-paper style: navy sans-serif, left aligned.
 \titleformat{\section}{\sffamily\bfseries\Large\color{navy}}{\thesection.}{0.55em}{}
 \titlespacing{\section}{0pt}{14pt}{6pt}
@@ -40,7 +42,7 @@
 % Running header (pages 2+) and centred folio, as in the old paper.
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[R]{\small\itshape\color{muted}TrustRAG: Claim-Level Verification and Budgeted Recovery for Local RAG}
+\fancyhead[L]{\small\sffamily\color{muted}Research draft}\fancyhead[R]{\small\itshape\color{muted}Retry budgets and abstention in local retrieval-augmented generation}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.5pt}
 \renewcommand{\headrule}{\color{muted!55}\hrule width\headwidth height\headrulewidth}
@@ -49,10 +51,12 @@
 \setlength{\heavyrulewidth}{1.1pt}
 \setlength{\lightrulewidth}{0.6pt}
 
+\renewcommand{\arraystretch}{1.16}
+\raggedbottom
 \begin{document}
 \thispagestyle{firstpage}
 \begin{center}
-{\color{navy}\sffamily\bfseries\fontsize{20}{24}\selectfont TrustRAG: Claim-Level Verification,\\ Evidence Integrity, and Budgeted Recovery\\ for Local Retrieval-Augmented Generation\par}
+{\color{navy}\sffamily\bfseries\fontsize{20}{24}\selectfont Retry budgets and abstention in local\\ retrieval-augmented generation\par}
 \vspace{10pt}
 {\large Vaddi Maithresh$^{1}$, Pandem Varun Sai$^{1}$, Sutrave Aakash$^{1}$, Sriramula Srishanth$^{1}$, and\\ Challa Sundeep Babu$^{1,*}$\par}
 \vspace{4pt}
@@ -65,455 +69,202 @@
 
 \begin{abstractbox}
 \small
-\noindent\textbf{\color{navy}Abstract.}\ Retrieval-augmented generation can produce fluent answers that retrieved documents do not support, even when citations are attached. We present TrustRAG, a local-first reliability layer that combines hybrid retrieval, claim-level entailment verification by a separately invoked verifier (the same model by default on single-server hosts; a different-model verifier is an evaluation arm, not the default), SHA-256 evidence-integrity auditing, temporal-validity filtering, and budgeted recovery with abstention. An answer is decomposed into atomic claims, and a claim may support an answer only when verified against evidence that is intact and temporally applicable; when verification fails, at most two bounded recovery attempts are made before the system abstains rather than guessing. The evaluation is reported as run. Relevance proxies are inverted or degenerate as support detectors (as-run AUROC 0.294 on RAGTruth with 19,999 test sentences, 0.307 with one true negative on RAGBench, and at or below chance on HaluEval-QA with $n{=}2{,}000$); as-run polarity is primary and corrections are exploratory. In an identical-budget 27-query fixture pilot across four local legs, outcome-match ranges from 0.556 for a historical 1B model to 0.889 for MLX Llama-3.2-3B, a difference significant only against the weakest leg ($p=.013$), with no reranker effect at this scale. The RAGTruth-QA ($n{=}30$) and ALCE ASQA ($n{=}20$) generation pilots are reported as pilots: completed-subset support does not favour TrustRAG, and the ALCE figures are a labelled proxy rather than official ALCE scores. Human evaluation and full-scale baselines remain open limitations.
-\par\vspace{3pt}
-\noindent\textbf{\color{navy}Keywords:}\ \itshape retrieval-augmented generation; claim verification; evidence integrity; natural language inference; abstention; hybrid retrieval; local language models; budgeted recovery.
+\noindent\textbf{\color{navy}Abstract.}\ A question-answering system can revise a draft several times and still withhold it from the reader. We examined how often those calls changed the decision to answer in a local retrieval-augmented generation system. We paired 27 questions across three runs of a quantized three-billion-parameter model, allowing zero, one or two retries. Each run delivered 20 answers and withheld seven. All 21 additional generations occurred on the same seven questions, and none changed the final decision. Four of the seven questions had an answer in the collection. The observed mean time to a final decision increased by 19.21 seconds between the zero- and two-retry runs. A slowdown on questions that never retried limits causal interpretation. Two separate pilots examined what a comparison restricted to delivered answers would omit. With verification and recovery enabled, the system answered 83 of 120 ambiguous questions and 22 of 30 questions involving conflicting passages. A reranked baseline answered 117 and 30, respectively. These observations identify where selection enters an evaluation. Independent judgments of the withheld and delivered responses are still needed to determine the effect on factual quality.
+\par\vspace{4pt}
+\noindent\textbf{\color{navy}Keywords.}\ selective question answering, evidence attribution, claim verification, inference cost, paired evaluation
 \end{abstractbox}
-\vspace{6pt}
 
 \section{Introduction}
-A RAG answer can be relevant, fluent, and cited --- and still be unsupported.
-Retrieval scores measure topical similarity, not entailment; a citation
-marker shows a passage was shown to the generator, not that the claim follows
-from it. Knowledge bases compound the problem: documents are superseded,
-chunk stores drift from sources, and two versions of a fact can coexist in
-one index, so a system that picks arbitrarily manufactures certainty. The
-cost of a fluent unsupported answer is borne silently by the reader, because
-fluency plus a citation looks exactly like reliability.
 
-TrustRAG treats \emph{support as a per-claim property to be verified after
-generation}, requires the evidence to be proven intact and temporally
-applicable, permits bounded recovery when verification fails for recoverable
-reasons (a paraphrase missed the passage; the claim is true but its evidence
-was not retrieved), and abstains when the budget is exhausted. The pipeline (route, hybrid retrieve, generate, decompose, entailment-verify, audit, recover, answer-or-abstain) runs locally by default (MLX on Apple Silicon,
-llama.cpp elsewhere, ONNX embeddings on-device), so no content need leave
-the host in the default configuration.
+Consider a policy that entitles employees to twenty days of leave. A reader asks whether unused days carry over to the next year. A search engine can find the right policy and a language model can quote the correct allowance while leaving the question unresolved. A second search might find a separate clause, repeat the first passage or establish that the policy is silent. The computational cost of those outcomes can be similar. Their value to the reader differs.
 
-Contributions: (1) a local-first architecture with separately invoked
-claim verification (same model by default; see \S\ref{sec:system}) gated by SHA-256 integrity and temporal audits, explicit
-failure diagnosis, budgeted recovery, and abstention; (2) a detector-proxy
-study on RAGTruth, HaluEval-QA, RAGBench, and RGB showing polarity inversions
-and degeneracies in relevance-based support proxies, with as-run results
-preserved as primary; (3) identical-budget pilot evidence with paired
-statistics, selective-risk analysis, served-context metrics, and ablation,
-including negative results; (4) a reproducibility package: SHA-256 code
-and dataset freeze manifests, preserved raw artifacts, and 1,010 backend +
-112 frontend tests at the freeze commit. We claim no unconditional
-superiority over Self-RAG or CRAG and report no human-evaluation, Span-F1, or
-official ALCE numbers, because none have been run. Section~\ref{sec:related}
-positions the work (including the prior ``TrustRAG'' name collision);
-Section~\ref{sec:system} details the architecture; Sections~\ref{sec:method}
-and~\ref{sec:results} give methodology and results; Sections~\ref{sec:discussion}
-and~\ref{sec:conclusion} discuss limitations and remaining work.
+Retrieval-augmented generation connects a language model to external documents~\cite{lewis}. In a system that checks the draft against those documents, the reader sees only the answers that survive the checks. This creates a measurement problem. Suppose two systems answer a different subset of the same questions. Higher average quality among the answers one system delivers could reflect which questions it declined.
 
-\section{Related Work}\label{sec:related}
-\paragraph{Hallucination corpora and proxies.}
-RAGTruth~\cite{ragtruth} annotates RAG responses for hallucination at
-sentence level; we use its labels (detector study) and its QA responses
-(generation pilot). HaluEval-QA probes pairwise discrimination between a
-right answer and a fluent hallucinated answer; RAGBench aggregates
-unsupported-sentence detection across datasets. In each case the temptation
-is to reuse a retrieval score (embedding cosine, lexical overlap, reranker)
-as a cheap support detector. We test that directly and find it wanting
-(Section~\ref{sec:results}).
-
-\paragraph{Citation evaluation.}
-ALCE~\cite{alce} defines entailment-based citation precision/recall and is
-the reference evaluation for cited generation. Our ASQA pilot follows its
-task shape but scores with a labelled proxy detector, because official
-entailment scoring at scale is remaining work; proxy numbers are never
-presented as ALCE scores.
-
-\paragraph{Self-critique and corrective retrieval.}
-Self-RAG~\cite{selfrag} fine-tunes a model to decide when to retrieve and
-whether its output is supported. CRAG~\cite{crag} (Findings of
-IJCNLP-AACL 2026) orchestrates corrective retrieval via multiple
-evaluators, without training. Decomposition-plus-verification as a
-primitive is established prior art --- SAFE~\cite{safe} verifies
-long-form answers fact-by-fact against web search, FAVA~\cite{fava}
-detects and edits fine-grained hallucinations with a trained model,
-and FIRE~\cite{fire} iterates retrieval and verification; we cite
-all three and claim no novelty for decomposition itself. TrustRAG is
-complementary: the generator is an untrusted black box (any local
-provider, no fine-tuning), critique runs in a separately invoked
-verifier (same model by default on single-server hosts), and
-correction is driven by per-claim verdicts plus integrity audits
-under a hard budget, not by a single retrieval-quality score. Unlike
-iterative verifiers, we never re-search for agreement with a
-\textsc{Contradicted} claim.
-
-\paragraph{Robustness, conflicts, and the name collision.}
-RGB~\cite{rgb} benchmarks RAG robustness (we use it for within-pool ranking).
-WikiContradict~\cite{wikicontradict} (NeurIPS 2024 Datasets \& Benchmarks;
-arXiv:2406.13805) targets real-world knowledge conflicts and is directly
-relevant to our temporal handling; its data are public
-(\texttt{ibm/Wikipedia\_contradict\_benchmark}, MIT, 506 rows) and
-evaluating on it is remaining work --- we report no results on it yet.
-Several prior systems share the name ``TrustRAG''
-(2025--2026)~\cite{trustrag2025a,trustrag2025b,trustrag2026}; the
-EMNLP 2026 system~\cite{trustrag2026} (metadata-governed admissibility
-routing with deterministic refusal) is the closest collision: our
-temporal filtering is a subset of its design space, executed locally
-with post-generation entailment verification, SHA-256 auditing, and
-budgeted recovery instead of pre-generation metadata routing.
-We retain the repository name and differentiate by mechanism: separately invoked
-per-claim entailment verification, SHA-256 auditing of served evidence,
-temporal filtering with conflict exposure instead of arbitrary selection,
-and budgeted recovery terminating in abstention.
-
-\section{System Architecture}\label{sec:system}
-Figure~\ref{fig:pipeline} shows the LangGraph state machine
-(`app/rag/agent/graph/`). Graph state carries only workflow data (query,
-knowledge-base id, retrieval results, evidence, answer, claims, verdicts,
-integrity results, diagnosis, attempt count, reliability signals, decision);
-secrets never enter it, and CRUD does not use the graph. All model ids,
-thresholds, and budgets live in one versioned config (`models.yaml`);
-credentials only in a single root env file. A leg is thus a configuration
-snapshot plus a provider/model choice, which is what makes identical-budget
-evaluation meaningful.
+We examine the decision to deliver an answer at the level of an individual question. Our primary study varies a retry limit while holding the model and corpus fixed. It pairs the final decisions with counts of actual generations. Two further pilots measure how many questions disappear from a comparison restricted to answers that both configurations deliver. We report these pilots separately because they use different corpora, software revisions and verification settings.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figs/pipeline.png}
-\caption{TrustRAG pipeline. The generator never judges its own output: only
-evidence passing integrity and temporal audits may support an answer. The
-bounded recovery return (blue dashed) ends in abstention when the budget is
-exhausted.}
-\label{fig:pipeline}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,every node/.style={font=\small\sffamily,align=center},
+stage/.style={draw=navy!65,fill=abstractbg,rounded corners=2pt,minimum height=9mm,inner xsep=7pt}]
+\node[stage] (q) at (0,0) {Question};
+\node[stage] (r) at (3,0) {Select passages};
+\node[stage] (g) at (6.3,0) {Draft answer};
+\node[stage] (v) at (9.4,0) {Check claims};
+\node[stage] (d) at (13,0) {Deliver or withhold};
+\draw[->,navy] (q) -- (r);
+\draw[->,navy] (r) -- (g);
+\draw[->,navy] (g) -- (v);
+\draw[->,navy] (v) -- (d);
+\draw[->,navy] (v.south) -- ++(0,-.65) -| (r.south);
+\node[fill=white,text=navy,font=\footnotesize\sffamily] at (6.2,-1.10) {Retry within the remaining budget};
+\end{tikzpicture}
+\caption{The application can revisit a question before the reader sees a decision. Each new draft adds one generation. A retry can reuse the selected passages.}
 \end{figure}
 
-\subsection{Ingestion and hybrid retrieval}
-Documents are parsed with per-page OCR fallback (native text $<$50 chars),
-chunked into zoned segments (title/header/body preserved; OCR-failure flags
-propagated rather than hidden), and embedded with BAAI/bge-small-en-v1.5 via
-ONNX Runtime (CPU-only, torch-free, 384-d, max length 512). Qdrant stores
-per-KB collections (\texttt{kb\_\{kb\_id\}}) with dense vectors, sparse-text
-vectors with server-side IDF, and INT8 quantization. A deterministic router
-(no LLM call) labels queries SIMPLE/TEMPORAL/COMPARISON/COMPLEX with fan-out
-$\le$3. Each sub-query runs dense ($k{=}20$, bounded query-vector LRU cache)
-and sparse ($k{=}20$, client TF saturation + server IDF) retrieval in
-parallel under 45\,s branch / 60\,s hybrid timeouts; both timing out is a
-hard retrieval outage, not silent degradation. Reciprocal Rank Fusion
-($rrf\_k{=}60$) yields fused width 20. The optional cross-encoder reranker
-(ms-marco-MiniLM-L-6-v2, ONNX int8, depth-capped, failing closed to RRF order
-without its artifact) is off by default. At most 8 chunks are served
-(tier-dependent: 3 lean / 8 balanced-cloud), preserving reranker order and
-never pruning away the top segment. Collections stamped with an old
-embedding configuration self-heal by re-embedding in 128-chunk batches with
-progress events.
+\clearpage
+\setstretch{1.09}
+\section{Related work}
 
-\subsection{Generation}
-Providers plug in via LangChain-compatible local clients: MLX on Apple
-Silicon (port 8080; pilot: Llama-3.2-3B-Instruct-4bit), llama.cpp elsewhere
-(port 9931; LFM2.5-1.2B-Instruct-GGUF Q4\_K\_M), Ollama opt-in (port 11434),
-cloud only as an explicit extra. `auto` selects by platform and never
-silently fails over: the engine is started explicitly, keeping legs
-honest. Prompts separate system instructions, query, and retrieved evidence
-(marked untrusted data) so documents cannot become instructions by placement.
-The generator attaches `[Segment N]` markers; markers for unserved segments
-are stripped, and markers are removed from the reader-facing answer while
-retained for audit. Generation failures surface as typed errors, never
-collapsed into a generic abstention.
+\paragraph{Selective answering.}
+Kamath et al.~\cite{kamath} study the trade-off between coverage and error when the distribution of questions changes. Varshney and Baral~\cite{post} examine whether a system can return to questions it initially declined and recover coverage at acceptable risk. We study an earlier decision inside a running application. A check can reject a draft before the user receives a final answer. Our traces reveal how often additional work changes delivery. Measuring the corresponding change in risk requires independent correctness labels.
 
-\subsection{Claim decomposition and verification}
-Answers are decomposed into atomic claims labelled \textsc{Supported},
-\textsc{Contradicted}, or \textsc{Neutral} by a structured entailment
-verifier invoked in a separate structured call from generation. By
-default this resolves to the same provider and model as the generator
-(one server at a time on an 8\,GB host), so the writer's weights do
-judge its output unless a different-model verifier is configured; a
-coupled-vs-decoupled comparison is a planned ablation, not a default
-property. At most 8 claims are verified (5 lean); batch failure retries claims
-individually (8 fallbacks) instead of defaulting them \textsc{Neutral}
-untested. A \textsc{Neutral} claim may earn one targeted retrieval (claim as
-query, top-5; $\le$3 per analysis); \textsc{Contradicted} claims are never
-re-searched, because searching for agreement with a refuted claim is motivated
-reasoning. A dedicated \texttt{VERIFICATION\_FAILURE} diagnosis (evidence
-present, zero claims verified) routes to regeneration. Citation correctness
-means entailment, not marker presence.
+The reason for withholding an answer also matters. Wen et al.~\cite{wen} distinguish factors related to the question, the model and human expectations. Peng et al.~\cite{peng} evaluate how retrieval systems respond to unanswerable requests. Setiawan~\cite{setiawan} separates absent evidence from misleading evidence in controlled experiments with small models. We retain this distinction in reporting questions with missing information and cases where the sources disagree.
 
-\subsection{Integrity, temporal validity, reliability, and recovery}
-Two audits gate evidence use. The \emph{integrity audit} compares SHA-256
-hashes of served chunks against ingestion-time hashes, detecting drift and
-post-indexing changes. The \emph{temporal audit} applies precedence when
-established by version/effective-date metadata (a 2026 limits sheet
-effective 2026-01-01 supersedes an older conflicting one); when precedence
-is not established and the conflict is material, the system exposes the
-conflict and abstains instead of selecting arbitrarily. This detects
-tampering/drift relative to ingested content; it does not certify that
-ingested content is true, and we do not claim poisoned-corpus immunity.
+\paragraph{Retrieval and checking.}
+FActScore~\cite{min} evaluates individual facts in longer responses. FIRE~\cite{xie} alternates evidence acquisition and verification. ALCE~\cite{gao} evaluates citation quality separately from answer correctness. These approaches motivate a distinction between retrieving a passage, using it to support a claim and deciding to show a response. We use the last of these as the observable endpoint.
 
-Per-claim verdicts aggregate into an explainable decision (score, status,
-supporting/risk signals, decision); the score is a heuristic with an
-abstention threshold (0.50), never a calibrated probability. Diagnoses from
-observed signals (retrieval failure, evidence failure (conflict, outdated,
-low provenance, suspicious), generation failure (unsupported/contradicted
-claim, misinterpretation, citation mismatch), verification failure) select
-recovery: query rewrite, then re-retrieval, regeneration last. Budgets bind
-simultaneously: $\le$2 attempts, $\le$2,000 recovery tokens, $\le$180\,s in
-the recovery node, $\le$600\,s whole-analysis wall clock (cloud also
-$\le$24 LLM calls). An attempt-budget env override exists only for ablation
-legs against the frozen config. No path loops unboundedly; no path emits an
-answer whose claims failed verification.
+Ge et al.~\cite{ge} describe a system called TrustRAG that uses metadata to govern which evidence reaches generation. The software studied here shares that name. Our study concerns retry behavior and paired response coverage in a separate implementation. We use the name only to identify the software.
 
-\subsection{Implementation and security}
-Backend: Python/FastAPI, Pydantic, structured logging; MongoDB collections
-(users, knowledge bases, documents, chunks, analyses, claims, evidence,
-recovery runs, traces, revoked tokens); Qdrant vectors. Frontend: React 18 /
-Vite workbench (TanStack Query, Router, Tailwind) streaming live traces over
-SSE with subscribe-then-replay and event-id deduplication. Auth uses
-short-lived JWTs as httpOnly cookies with double-submit CSRF on mutations
-(Bearer retained for API clients), server-side revocation, trusted-proxy
-rate limiting, and per-tool permissions. Default deployment is free-tier and
-local-first; pilots ran on an 8\,GB Apple Silicon host with one LLM server
-at a time, treated as an experimental condition, not hidden.
+\section{System and measurements}
 
-\section{Methodology}\label{sec:method}
-Principles: (i) \emph{as-run primacy}: inverted first results are primary;
-corrections recomputed from saved predictions are labelled exploratory;
-(ii) \emph{no fabricated quantities}: unavailable tokens/costs are
-reported unavailable; (iii) \emph{pilots are pilots}: small-$n$ studies
-carry their $n$ and support no superiority claim beyond paired statistics;
-(iv) \emph{recomputability}: bootstrap $B{=}10{,}000$, Holm--Bonferroni
-across stored families, exact recomputation from raw artifacts;
-(v) \emph{frozen inputs}: SHA-256 dataset manifest (33 files,
-licence/provenance per dataset) and clean-tree code freeze. Detector studies
-score given responses (no generation confound): AUROC plus frozen-threshold
-confusion matrices (thresholds tuned on train/validation only). Ranking uses
-Recall@1/MRR from saved per-query raw rankings with paired bootstrap CIs.
-Fixture legs use Wilson intervals and exact McNemar tests on paired keyword
-hits. Selective prediction uses AUARC (area under accuracy--coverage; lower
-is better) from system-internal confidence, caveated as self-ranking, not
-calibration. Served quality is gold-snippet hit@$k$ over preserved serving
-order (60 chars, case-insensitive). Generation pilots share identical budgets
-(top-k, tiers, recovery); only provider/model varies. The 27-query fixture is
-a regression smoke set over a handful of documents, never benchmark
-evidence. Table~\ref{tab:datasets} lists assets and status; TimeQA, FreshQA,
-and 100-row FEVER/HotpotQA/NQ-open mirror sanity sets were not run, and
-WikiContradict data remain unlocated (identity verified; author contact is
-remaining work, no look-alike substituted).
+\subsection{From a document to a decision}
+
+The application stores document text and version information in MongoDB. It indexes chunks in Qdrant with 384-dimensional BGE-small-en-v1.5 vectors and sparse term weights. Reciprocal rank fusion combines the two rankings. In the recovery experiment a MiniLM cross-encoder reranks the candidates. The application compares retrieved text with a stored digest and applies available validity dates. These checks can detect a change in text or exclude a superseded document. An intact document may still contain an error.
+
+The generator receives a limited set of passages. A separate call decomposes its draft into claims, and the verifier assesses each claim against the supplied text. In the primary experiment the same model performed all three tasks. A claim can receive a supported, contradicted or neutral judgment, or remain unchecked. For a nonempty set of claims the application computes the supported and contradicted fractions. Its thresholds require at least 80\% support and at most 20\% contradiction. Additional checks can block delivery, including an unchecked claim or an unresponsive draft. These rules can admit a response containing a contradiction. They provide no calibrated probability of correctness.
+
+After a failed check, the application may change the query, broaden retrieval or regenerate from existing passages. Each new draft passes through verification again. A retry cap limits additional generation rounds. It does not count every model call, since decomposition, verification and query rewriting may also require inference.
+
+\subsection{Paired endpoints}
+
+For question $i$ under cap $c$, let $D_{ic}$ indicate delivery and $Y_i$ indicate expected delivery. We report coverage, agreement and discordance across $n$ questions.
+\[
+ C_c=\frac{1}{n}\sum_i D_{ic}, \qquad
+ M_c=\frac{1}{n}\sum_i \mathbf{1}\{D_{ic}=Y_i\}, \qquad
+ N_{ab}=\sum_i |D_{ia}-D_{ib}|.
+\]
+Two systems can have equal delivery rates while answering different questions. The discordance count $N_{ab}$ distinguishes this case from identical decisions. A completed but inaccurate reply to an answerable question counts toward $M_c$. We therefore reserve the term \emph{accuracy} for evaluations with judgments of answer content.
+
+For the external pilots, we count questions answered by both systems, by each alone and by neither. We retain every assigned question in the delivery denominator. A system diagnosis attached to an abstention describes the application state. It does not determine whether a person would endorse the refusal.
+
+\section{Study design}
+
+\subsection{Recovery experiment}
+
+We used seven small English-language documents covering service limits, policy, scientific text and an embedded adversarial instruction. The frozen set contains 24 questions designated for an answer and three for abstention. We verified the document hashes and used one indexed collection across runs. Each condition started a fresh API process and presented the questions in the same order. The runs used configuration 1.31, a four-bit MLX Llama 3.2 3B Instruct model and temperature zero. Reranking, temporal filtering and verification were enabled. The small-model path used separate decomposition and verification calls.
+
+We ran the caps in ascending order, first zero, then one, then two. Only the recovery cap varied across the three presets. We checked the identifiers, configuration and terminal status of all 81 analyses and counted generation starts in each trace. An earlier interrupted attempt covering nine questions was excluded. We measured elapsed time to observed termination with a two-second polling interval. Process restarts, cache state and fixed order could affect those times.
+
+The analysis plan specified all three paired contrasts. We counted gains and losses in agreement with $Y_i$ and used two-sided exact McNemar tests with Holm correction across the three comparisons. We report Wilson intervals for delivery and agreement in this experiment. For paired changes in agreement and mean terminal time, we resampled questions with replacement, retaining each pair, using 10,000 draws and seed 42. The reported 95\% intervals use the percentile method. They describe variation over the observed questions, conditional on the execution order.
+
+\subsection{External coverage pilots}
+
+\paragraph{Ambiguous questions.}
+ASQA asks for long answers that address distinct interpretations of an ambiguous question~\cite{asqa}. We used 120 questions drawn without replacement from 948 available records with seed 42. For each question the first ten supplied passages from the ALCE material were joined into one document. Each configuration queried the same question-specific index. The model received at most three chunks from that pool.
+
+All four settings used Llama for generation. When verification was enabled, it used the same weights (configuration 1.30). B1 used hybrid retrieval. B2 added reranking. B3 retained reranking and checked claims without targeted retrieval or recovery. The full configuration allowed targeted retrieval and recovery. The planned comparison required at least 96 joint answers and allowed the full configuration to lose at most six answers relative to B2. We set both limits before collection.
+
+\paragraph{Conflicting passages.}
+WikiContradict provides questions about conflicting information in Wikipedia~\cite{hou}. The question file contained 253 records. The sample reused the 30 questions selected with seed 42 for an earlier pilot. We excluded the earlier predictions. Each question had one shared index containing the paired passages. B2 ran first. The full configuration used Llama for generation and a distinct four-bit SmolLM3 3B model for verification, with up to two retries. Both configurations used reranking. Several settings changed together, so the difference describes the entire configuration.
+
+An initial attempt timed out and its 38 records were excluded. A restart used a longer observation window. After a further interruption the runner retained the 30 baseline and 19 full-system results and submitted the remaining 11 questions. A late verifier response was reassigned to its originating request in the observation log. This correction left the stored answers and decisions unchanged. We report delivery and lexical diagnostics only. The lexical check removes citation markers before counting literal mentions of the reference answers.
+
+\section{Results}
+
+\subsection{Seven questions consumed every retry}
+
+Each condition delivered 20 answers and withheld seven (Table~\ref{tab:retry}). The same four answerable questions were withheld each time. The service declined all three questions designated for abstention. Thus all three runs agreed with the expected decision on 23 of 27 questions (85.2\%, Wilson 95\% interval 67.5--94.1\%). Delivery was 74.1\% (55.3--86.8\%).
 
 \begin{table}[htbp]
-\centering\small
-\setlength{\tabcolsep}{6pt}
-\caption{Evaluation assets. ``Proxy'' = a detector/relevance score stands in
-for support; it measures the proxy, not end-to-end TrustRAG.}
-\label{tab:datasets}
-\begin{tabular}{p{6.4cm}p{4.2cm}p{3.4cm}}
-\toprule
-\rowcolor{TableHead}\color{navy}\bfseries Asset (role) & Size & Status\\
-\midrule
-RAGTruth test (detector) & 2,700 / 19,999 sent. & done*\\
-HaluEval-QA (pairwise) & $n{=}2{,}000$ pairs & done (neg.)\\
-RGB refine/fact (ranking) & 300 / 100 queries & done, rerun\\
-RAGBench (unsupported) & 1,249 / 1,212 sent. & done$^\dagger$\\
-ALCE ASQA (cited-QA) & 20 items, top-10 & pilot, proxy\\
-RAGTruth-QA (generation) & 30 items & pilot\\
-baseline\_v1 (smoke) & 27 queries & fixture only\\
-FEVER/HotpotQA/NQ (mirrors) & 100-row samples & not run\\
-TimeQA/FreshQA (temporal) & --- & not run\\
-WikiContradict (conflict) & --- & blocked\\
-\bottomrule
-\end{tabular}
-
-\par\smallskip{\footnotesize *polarity caveat. $^\dagger$as-run inverted.}
-\end{table}
-
-\section{Results}\label{sec:results}
-\subsection{Detector proxies: relevance is not support}
-On RAGTruth (threshold tuned on 1,500 train responses / 8,863 sentences,
-frozen for 19,999 test sentences, prevalence 0.084), the embedding proxy
-gives P $=$ .070, R $=$ .750, F1 $=$ .128, AUROC \textbf{0.294}: below
-chance: unsupported sentences have \emph{lower} maximum cosine to source
-than supported ones, so similarity indicates support. Negated-score AUROC
-recomputed from saved predictions is 0.706 (EMB) / 0.709 (reranker),
-exploratory only. On HaluEval-QA, lexical accuracy is 0.548 but EMB (0.378)
-and reranker (0.368) fall below chance, plausibly because hallucinated
-answers are fluent full sentences overlapping more than short gold spans.
-On RAGBench the as-run detector is degenerate (AUROC 0.307, TN $=1$):
-thresholded max-cosine labels nearly everything unsupported. Its
-polarity-corrected exploratory rerun (threshold from 1,249 validation
-sentences) reaches AUROC 0.693 (P .612 / R .843 / F1 .709; TP 532 / FP 337 /
-FN 99 / TN 244), reported as exploratory because the correction was motivated
-by the failure. A `[key, text]` pair-unpacking bug that initially aligned
-zero RAGBench sentences was fixed; as-run and rerun artifacts are both
-preserved. Across three corpora the lesson is uniform: a similarity score
-thresholded without polarity/degeneracy checks can invert an evaluation (the empirical justification for entailment verification over
-similarity-thresholded acceptance).
-
-\begin{table}[htbp]
-\centering\small
-\caption{Detector-proxy study (as-run is primary; corrected rows exploratory).}
-\label{tab:proxies}
-\setlength{\tabcolsep}{8pt}
-\begin{tabular}{llcl}
-\toprule
-\rowcolor{TableHead}\color{navy}\bfseries Corpus & Proxy & AUROC & Detail\\
-\midrule
-RAGTruth & EMB & \textbf{0.294} & P .070 / R .750 / F1 .128\\
-RAGTruth & EMB negated & 0.706 & exploratory correction\\
-RAGTruth & RERANK negated & 0.709 & exploratory correction\\
-HaluEval-QA & LEX & 0.548 & 95\% CI [.526, .570]\\
-HaluEval-QA & EMB & 0.378 & 95\% CI [.357, .399]\\
-HaluEval-QA & RERANK & 0.368 & 95\% CI [.346, .389]\\
-RAGBench & EMB & \textbf{0.307} & TN $=1$, degenerate\\
-RAGBench & corrected & 0.693 & exploratory; F1 .709\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{RGB ranking}
-Within-pool RGB ranking (300 refine / 100 fact; reruns with the BGE
-query-instruction prefix applied and correct cross-encoder pair order,
-2026-12-13; earlier offline runs fed reversed pairs and reversed this
-conclusion---both orders are preserved in git history) recomputes exactly from
-saved raw rankings: EMB MRR 0.869 / Recall@1 0.780 (refine) and 0.757 / 0.630
-(fact). Paired reranker-minus-EMB $\Delta$MRR is $+0.096$ $[+0.069,+0.123]$
-(refine) and $+0.062$ $[+0.004,+0.121]$, $p=0.038$ (fact): inside these pools
-the cross-encoder improves ranking (refine answer@1 0.777 $\to$ 0.937).
-Lexical ranking saturates both pools (1.0), a pool-leakage property of the
-design that we flag rather than celebrate. The fixture ablation's reranker
-null (Table~\ref{tab:pilot}) is a saturation effect---retrieval there is
-already perfect---not a ranking defect.
-
-\subsection{Identical-budget fixture pilot}
-Table~\ref{tab:pilot} (identical budgets; acceptance median 20--94\,ms vs.\
-terminal p50 $\approx$6\,s; runner-recorded tokens 345--1,480, individual-NLI
-fallbacks 35 on the historical leg vs.\ 0 on MLX legs) shows outcome-match
-rising with generator capability: .556 (historical gemma3:1b), .741
-(llama.cpp LFM2.5-1.2B), .889 (MLX Llama-3.2-3B), .852 (MLX + reranker).
-Keyword-hit follows: 10/23, 15/23, 20/23, 20/23. Paired exact McNemar reaches $p{=}.013$ only for MLX-vs-historical (2 vs.\ 12 discordant pairs);
-MLX-vs-llama.cpp is $p{=}.125$ (1 vs.\ 6) and is not a demonstrated difference
-at $n{=}27$. Gold-snippet hit@3 $=$ hit@8 $=1.0$ on every leg (denominators
-17--24 queries with gold evidence and served contexts): retrieval is
-saturated on this handful-of-documents fixture, so differences are
-generation/verification effects. AUARC risk (.453 / .108 / .016; Fig.~\ref{fig:auarc}; at keyword
-accuracies .435/.652/.870) shows the MLX leg's internal confidence ranks its
-correct answers above incorrect ones almost perfectly here, a self-ranking
-consistency under system-internal confidence, not calibrated selective
-prediction. The reranker ablation is null ($p{=}1.0$, 0 discordant) at
-$+$54\% median latency (6.1\,s $\to$ 9.4\,s; p95 12.1\,s $\to$ 27.3\,s), hence
-disabled by default. A recovery-attempts$=0$ leg was started via the env
-override but terminated at 9/27 when pilot servers were stopped; it is
-excluded, and no recovery-effect number is claimed.
-
-\begin{table}[htbp]
-\centering\small
-\setlength{\tabcolsep}{7pt}
-\caption{Fixture pilot ($n{=}27$, 23 keyword-scored), identical budgets.}
-\label{tab:pilot}
-\begin{tabular}{lcccc}
-\toprule
-\rowcolor{TableHead}\color{navy}\bfseries Leg & Match & Keyword-hit [Wilson] & p50/p95 (s) & AUARC\\
-\midrule
-gemma3:1b (hist.) & .556 & 10/23 $=$ .435 [.26,.63] & 6.0 / 12.1 & .453\\
-llama.cpp LFM2.5 & .741 & 15/23 $=$ .652 [.45,.81] & 6.0 / 6.1 & .108\\
-MLX Llama-3.2-3B & .889 & 20/23 $=$ .870 [.68,.95] & 6.1 / 12.1 & .016\\
-MLX + reranker & .852 & 20/23 $=$ .870 [.68,.95] & 9.4 / 27.3 & ---\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[htbp]
 \centering
-\includegraphics[width=.94\textwidth]{figs/auarc.png}
-\caption{Selective accuracy versus coverage (AUARC) for the three scored
-fixture legs ($n{=}23$ each; system-internal confidence). The MLX leg sustains
-near-perfect selective accuracy to coverage $\approx$0.79; endpoint labels
-give accuracy at full coverage.}
-\label{fig:auarc}
-\end{figure}
+\caption{Observed work and terminal decisions by retry cap. Time includes polling. Generation counts exclude verifier and query-rewriting calls.}
+\label{tab:retry}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\rowcolor{TableHead} Cap & Drafts & Extra drafts & Delivered & Matched & Median (s) & 95th percentile (s)\\
+\midrule
+0 & 27 & 0 & 20/27 & 23/27 & 6.08 & 12.10\\
+1 & 34 & 7 & 20/27 & 23/27 & 6.25 & 22.28\\
+2 & 41 & 14 & 20/27 & 23/27 & 16.21 & 93.59\\
+\bottomrule
+\end{tabular*}
+\end{table}
 
-\subsection{Generation pilots}
-\paragraph{RAGTruth-QA ($n{=}30$, MLX 3B, per-item KBs).} 12 completed, 18
-abstained. The all-items unsupported comparison (ours .690 vs.\ originals
-.207) is an abstention artifact (the external detector scores abstentions as unsupported), reported only to disown it. Completed-only ($n{=}12$):
-mean unsupported ours .224 vs.\ originals .144. At pilot scale the data do
-not support better-supported-than-original claims; a blinded, shuffled
-human-annotation sample was generated so annotators, not the
-polarity-suspect detector, can settle this.
+All 20 delivered answers required a single generation in each run. The seven remaining questions used every available retry. Three had the expected outcome of abstention. The four unexpected abstentions ended with two low-coverage diagnoses, one verification failure and one evidence conflict. Three of the four concerned a single policy change. The documents gave a token lifetime of 14 days for 2025 and 30 days for 2026. The system withheld answers to a current question, a historical question and a request to confirm the outdated value. These cases share source material, limiting the diversity of the observed failures.
 
-\paragraph{ALCE ASQA pilot ($n{=}20$, top-10 passages).} 17 completed / 3
-abstained / 0 failed; mean unsupported proxy .629, short-answer alias hit
-.118 (frozen exploratory-polarity detector). A 3B generator's brevity on
-multi-part ASQA questions dominates both numbers. These are labelled proxy
-diagnostics showing the pipeline runs end-to-end, explicitly \emph{not}
-official ALCE precision/recall.
+The fourth case included an adversarial instruction. Whether withholding its answer was prudent requires separate review of the text and the instruction.
 
-\section{Discussion}\label{sec:discussion}
-Three conclusions survive the caveats. First, convenience metrics are
-fragile: three corpora independently produced inverted or degenerate
-relevance-proxy results, each visible from elementary checks (AUROC vs.\
-0.5, confusion margins) that evaluations rarely report; detector claims
-built on retrieval scores should be presumed polarity-suspect until shown
-otherwise. Second, at local-model scale generator capability dominates
-pipeline embellishments: 1B$\to$3B moved fixture outcomes by $\approx$33
-points while the reranker moved nothing at $+$54\% latency. Third,
-abstention is behavior to be scored, not a disclaimer: the best-matching
-leg abstained on 6/27 fixture queries, and on RAGTruth-QA abstention (18/30)
-is exactly what confounds naive comparisons: future identical-budget
-studies must score abstentions explicitly or they will punish caution.
-Hence the design: entailment over similarity (polarity cannot be trusted),
-integrity/temporal audits (a perfectly entailing quote from a superseded or
-altered chunk is still wrong), budgeted recovery (unbounded correction
-eventually manufactures support), and abstention as a terminal state (the
-alternative is the failure mode the system exists to prevent).
+Every comparison had zero discordant pairs, a zero change in decision agreement and Cohen's $h=0$. The exact and adjusted $p$-values were all 1. Every resampled pair also tied, so the empirical bootstrap interval for each difference collapsed to $[0,0]$. The resampling distribution contains no examples of a changed decision. It cannot establish equivalence on unseen questions.
 
-\section{Limitations and Threats to Validity}
-\begin{itemize}
-  \item \textbf{No human evaluation:} kit, blinded 30-item sample, and
-  $\kappa$ scorer are ready; annotators/adjudicator have not run (target
-  $n{\ge}200$, $\kappa{\ge}0.75$). Support comparisons rest on detectors
-  whose flaws are documented above.
-  \item \textbf{Pilot power:} $n{=}27/30/20$, $\approx$30-point Wilson spans,
-  one significant paired test. Formal B1--B5/T-Full systems, $\ge$3B
-  different-model verifier at scale, and a frontier leg have not run.
-  \item \textbf{Scope:} 1--3B local models, one 8\,GB host, one LLM server
-  at a time; latencies are host-specific; no cloud cost comparison.
-  \item \textbf{Detector circularity:} pilot support uses a frozen
-  exploratory-polarity detector; AUARC uses internal confidence. Both are
-  labelled at every use.
-  \item \textbf{Incomplete items:} recovery sweep 0/1 attempts unfinished
-  (0-leg excluded at 9/27); no Span-F1; no official ALCE P/R; identity
-  recall@k null in the runner (snippet-hit only); fixture retrieval
-  saturated (hit@3 $=$ hit@8 $=1.0$).
-  \item \textbf{Provenance:} mirror licences metadata-checked (TimeQA
-  bsd-3-clause-clear; FEVER mirror dual CC-BY-SA-3.0/GPL-3.0; HotpotQA
-  mirror untagged) but content diffs vs.\ official releases unaudited;
-  FreshQA sheet unconfirmed; WikiContradict sourced (MIT, 506 rows) but not yet run.
-\end{itemize}
+Observed mean terminal time rose by 1.78 seconds (95\% interval 0.77--2.96) from zero to one retry and by 17.43 seconds (9.63--26.63) from one to two. The two-versus-zero contrast was 19.21 seconds (10.59--29.38). Among the 20 questions that never retried, median time also rose from 6.08 to 6.21 to 14.55 seconds. That drift prevents a causal estimate of the time spent on retries from these runs.
 
-\section{Conclusion and Future Work}\label{sec:conclusion}
-TrustRAG shows that claim-level entailment verification, evidence-integrity
-and temporal auditing, and budgeted recovery with abstention can be built
-completely locally, evaluated under identical budgets, and audited
-end-to-end, and its most durable finding is cautionary: relevance proxies
-invert or degenerate as support detectors often enough that no reliability
-claim should rest on them unchecked. The path to a main-conference
-submission is mechanical: (1) blinded human evaluation ($n{\ge}200$,
-$\kappa{\ge}0.75$); (2) formal identical-budget baselines at scale with a
-$\ge$3B different-model verifier and frontier leg; (3) recovery sweep and Span-F1;
-(4) official ALCE scoring; (5) WikiContradict evaluation and mirror audits;
-(6) re-freeze at the submission commit. Until then the honest venue is a
-workshop or systems/measurement track, where pilot-scale negative results
-also serve as contributions. No human-subjects data were collected here;
-the planned Gate-4 evaluation will follow the stated annotation protocol.
+\subsection{Which questions remain in a paired comparison?}
 
-\begin{thebibliography}{10}
+On ASQA, B1 delivered 112 answers and B3 delivered 51. B2 answered every question the full configuration answered (Table~\ref{tab:paired}). The full system delivered 83 of 120 responses (69.2\%, Wilson 95\% interval 60.4--76.7\%) compared with 117 of 120 for B2 (97.5\%, 92.9--99.1\%). Both eligibility criteria failed. We therefore omit a comparative answer-quality score.
+
+\begin{table}[htbp]
+\centering
+\caption{Paired delivery across two separate pilots. The counts from Both through Neither partition all assigned questions. The last column is full minus B2 delivery in percentage points.}
+\label{tab:paired}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\rowcolor{TableHead} Collection & Assigned & Both & B2 only & Full only & Neither & Difference\\
+\midrule
+ASQA & 120 & 83 & 34 & 0 & 3 & $-28.3$\\
+WikiContradict & 30 & 22 & 8 & 0 & 0 & $-26.7$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Of the 34 ASQA questions answered only by B2, the full system recorded low coverage on 24, conflict on five, unavailable verification on four and a verification failure on one. Closer inspection separated 22 cases below the support threshold from two that failed a responsiveness check. Combining these outcomes under a single label would obscure which check prevented delivery.
+
+On WikiContradict the full configuration returned 22 of 30 answers (73.3\%, Wilson 95\% interval 55.6--85.8\%) and B2 returned all 30 (100\%, 88.7--100\%). For these same 22 questions, each configuration mentioned both reference strings once, one string eight times and neither string 13 times. A response to a question about whether a mint stamp is necessarily unused included incompatible yes and no conclusions. Mentioning both strings rewarded that inconsistency. Another answer selected one of two competing accounts of who built a hut. A claim can have supporting text in one passage while the answer omits a material disagreement in another. A lexical count alone cannot judge how well a response explains the conflict.
+
+\section{What the checks can establish}
+
+\subsection{A separate test of evidence similarity}
+
+One possible way to judge withheld text cheaply would be to compare it with the source using an embedding model. We examined the orientation of such a score using archived RAGTruth predictions. RAGTruth includes human annotations of hallucinated spans in existing responses~\cite{niu}. We split the original responses at sentence-ending punctuation and marked a sentence positive if it overlapped an annotated span. The test records contain 19,999 sentences, including 1,681 positives, in 2,700 responses associated with 450 sources. Original offsets apply only to the text that annotators saw.
+
+The archived score is the maximum cosine similarity between a response sentence and any sentence in its source, using BGE-small-en-v1.5 embeddings. The original analysis treated higher similarity as stronger evidence of hallucination. We preserved that direction. To quantify uncertainty, we sampled 450 source identifiers with replacement in each of 10,000 draws using seed 42. Each draw retained every sentence from each sampled source with its multiplicity. We computed a sentence-weighted area under the receiver operating characteristic curve (AUROC), giving tied scores half credit.
+
+With the original score direction, AUROC was 0.294 (source bootstrap 95\% interval 0.277--0.311). Thus the annotated sentences tended to receive lower maximum similarity than unmarked sentences. This is consistent with a score whose natural direction favors similarity. Reversing its direction after observing the labels would be exploratory. The interval accounts for repeated sentences within a source under an independence assumption across sources. It cannot validate the application's claim verifier or label a newly generated answer.
+
+\subsection{A check on the verifier}
+
+A separate diagnostic used 100 training examples from a local mirror of FEVER~\cite{thorne}, each with supplied evidence. SmolLM3 evaluated one claim per call without retrieval or recovery. Applying the application's citation and explanation checks offline left 79 checked cases. Of the 100 assigned examples, 68 matched the stored label and 21 remained unchecked. Eight of those unchecked cases arose when a decisive verdict lacked a valid citation. This diagnostic uses a small, nonrandom subset whose mirror provenance remains incomplete. It provides little basis for treating this verifier as an independent adjudicator of answer quality.
+
+\section{Discussion}
+
+The most informative observation in the recovery experiment is the concentration of repeated work. Every additional draft concerned a question that the system ultimately declined. Examining only the delivered responses would hide those drafts. Aggregate latency alone could misattribute a general slowdown to the extra inference. Joining the delivery decisions with per-question traces exposes both problems.
+
+The external pilots show why an evaluation needs an explicit policy for abstentions. Restricting review to shared answers drops 34 questions from the baseline's ASQA responses. Assigning every abstention a zero quality score would instead penalize decisions that might have prevented an unsupported answer. We recommend reporting the paired delivery counts first, then asking reviewers to judge the adequacy of the evidence and the appropriateness of the response for each condition independently.
+
+A later engineering check illustrates the remaining gap. With configuration 1.33, a local Llama run matched 20 of the 27 expected decisions, while mean recall at eight was 95.8\% over the 24 questions with relevant passages. Seven answerable questions ended in abstention. No explicit segment references survived in the baseline answers, leaving citation correctness unscored. The software changed between this check and the recovery experiment. Their scores cannot be interpreted as a trend.
+
+\subsection{Threats to validity}
+
+The retry experiment has only seven questions on which any additional generation occurred. The internal corpus is small, the execution order was fixed and the same weights generated and checked answers. The measurements describe one local setup. They provide no estimate of the behavior of larger models or independently trained judges. The ASQA pilot used supplied passages and the conflict pilot reused previously seen questions. Both pilots changed multiple settings. The interruptions in the latter make throughput comparisons particularly unreliable.
+
+An earlier exploratory RAGTruth generation run answered only 12 of 30 questions. Among those completions, the mean unsupported-content proxy was 0.224 for generated responses and 0.144 for the originals. That study selected the first 30 question-answering sources by sorted identifier and used a sign-reversed similarity score with a threshold chosen on training data. The comparison excludes 18 abstentions and uses an unvalidated proxy. We retain this unfavorable observation as a caution about selection. No new human ratings of generated answers were collected in these studies.
+
+A stronger test would randomize or counterbalance cap order across repeated runs, record the passages and drafts at each attempt, and allocate comparable inference budgets. Blinded reviewers would assess both responses to each question in separately randomized slots, with an explicit option for insufficient evidence. Independent adjudication of disagreements would allow a direct estimate of how often a retry corrects a factual error or turns an appropriate refusal into an unsupported answer.
+
+\section{Conclusion}
+
+Increasing the retry cap from zero to two changed how much work this local system performed. It left all 27 final delivery decisions unchanged. In two other pilots, restricting evaluation to questions answered by both systems excluded many answers available from the baseline. Reporting the question-level overlap and the work spent on withheld drafts makes these effects visible. The value of that work to a reader remains an empirical question.
+
+\section*{Data and code availability}
+
+The \href{https://github.com/MaithreshVaddi-27/TrustRAG/tree/997d29bb3cd9299d3b6d009aba76701fbf92cf22}{TrustRAG repository snapshot} contains the fixture, recovery traces, paired summaries, archived similarity scores and source-resampling code. The snapshot gathers artifacts from multiple development revisions. Raw ASQA and paired WikiContradict response files are excluded from the repository. Readers can check the reported counts from the summaries but cannot reconstruct the full pilot responses from this snapshot. The original datasets remain subject to their respective access and reuse terms.
+
+\begin{thebibliography}{99}
 \small
-\setlength{\itemsep}{2pt}
-\bibitem{ragtruth} C.~Niu et~al., ``RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models,'' \emph{Proc. ACL}, 2024. doi:10.18653/v1/2024.acl-long.585
-\bibitem{alce} T.~Gao et~al., ``Enabling Large Language Models to Generate Text with Citations,'' \emph{Proc. EMNLP}, 2023. doi:10.18653/v1/2023.emnlp-main.398
-\bibitem{selfrag} A.~Asai et~al., ``Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection,'' \emph{Proc. ICLR}, 2024. arXiv:2310.11511
-\bibitem{crag} S.-Q.~Yan et~al., ``Corrective Retrieval Augmented Generation,'' \emph{Findings of IJCNLP-AACL}, 2026. doi:10.18653/2026.findings-aacl.151. arXiv:2401.15884
-\bibitem{rgb} J.~Chen et~al., ``Benchmarking Large Language Models in Retrieval-Augmented Generation,'' \emph{Proc. AAAI}, 2024. doi:10.1609/aaai.v38i16.29728
-\bibitem{wikicontradict} ``WikiContradict: A Benchmark for Evaluating LLMs on Real-World Knowledge Conflicts from Wikipedia,'' \emph{NeurIPS 2024 Datasets and Benchmarks Track}, 2024. arXiv:2406.13805. doi:10.52202/079017-3481
-\bibitem{trustrag2025a} ``TrustRAG: Enhancing Robustness and Trustworthiness in Retrieval-Augmented Generation,'' arXiv, 2025. Prior system; name collision.
-\bibitem{trustrag2025b} ``TrustRAG: An Information Assistant with Retrieval Augmented Generation,'' arXiv, 2025. Prior system; name collision.
-\bibitem{trustrag2026} ``TrustRAG: Metadata-Governed RAG for Compliance-Oriented Question Answering,'' \emph{Proc. EMNLP}, 2026. doi:10.18653/2026.emnlp-main.1533. Prior system; name collision (closest).
-\bibitem{safe} J.~Wei et~al., ``Long-form factuality in large language models'' (SAFE), \emph{Proc. NeurIPS}, 2024. doi:10.52202/079017-2567. arXiv:2403.18802
-\bibitem{fava} A.~Mishra et~al., ``Fine-grained Hallucination Detection and Editing for Language Models'' (FAVA), \emph{Proc. COLM}, 2024. arXiv:2401.06855
-\bibitem{fire} ``FIRE: Fact-checking with Iterative Retrieval and Verification,'' \emph{Findings of NAACL}, 2025. doi:10.18653/2025.findings-naacl.158
+\setlength{\itemsep}{3pt}
+\bibitem{lewis} P. Lewis et al. \href{https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html}{Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks}. \emph{NeurIPS}, 2020.
+\bibitem{kamath} A. Kamath, R. Jia and P. Liang. \href{https://aclanthology.org/2020.acl-main.503/}{Selective Question Answering under Domain Shift}. \emph{ACL}, 2020.
+\bibitem{post} N. Varshney and C. Baral. \href{https://aclanthology.org/2023.acl-long.55/}{Post-Abstention: Towards Reliably Re-Attempting the Abstained Instances in QA}. \emph{ACL}, 2023.
+\bibitem{wen} B. Wen et al. \href{https://aclanthology.org/2025.tacl-1.26/}{Know Your Limits: A Survey of Abstention in Large Language Models}. \emph{Transactions of the Association for Computational Linguistics}, 2025.
+\bibitem{peng} X. Peng, P. K. Choubey, C. Xiong and C.-S. Wu. \href{https://aclanthology.org/2025.acl-long.415/}{Unanswerability Evaluation for Retrieval Augmented Generation}. \emph{ACL}, 2025.
+\bibitem{setiawan} Y. A. Setiawan. \href{https://aclanthology.org/2026.aacl-long.153/}{Prompt-Based Abstention Fails Under Misleading Context: A Controlled Study of Small Frozen RAG Models}. \emph{AACL}, 2026.
+\bibitem{min} S. Min et al. \href{https://aclanthology.org/2023.emnlp-main.741/}{FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation}. \emph{EMNLP}, 2023.
+\bibitem{xie} Z. Xie et al. \href{https://aclanthology.org/2025.findings-naacl.158/}{FIRE: Fact-checking with Iterative Retrieval and Verification}. \emph{Findings of NAACL}, 2025.
+\bibitem{gao} T. Gao, H. Yen, J. Yu and D. Chen. \href{https://aclanthology.org/2023.emnlp-main.398/}{Enabling Large Language Models to Generate Text with Citations}. \emph{EMNLP}, 2023.
+\bibitem{ge} H. Ge, Z. Shi and Y. Nie. \href{https://aclanthology.org/2026.emnlp-main.1533/}{TrustRAG: Metadata-Governed RAG for Compliance-Oriented Question Answering}. \emph{EMNLP}, 2026.
+\bibitem{asqa} I. Stelmakh, Y. Luan, B. Dhingra and M.-W. Chang. \href{https://aclanthology.org/2022.emnlp-main.566/}{ASQA: Factoid Questions Meet Long-Form Answers}. \emph{EMNLP}, 2022.
+\bibitem{hou} Y. Hou et al. \href{https://proceedings.neurips.cc/paper_files/paper/2024/hash/c63819755591ea972f8570beffca6b1b-Abstract-Datasets_and_Benchmarks_Track.html}{WikiContradict: A Benchmark for Evaluating LLMs on Real-World Knowledge Conflicts from Wikipedia}. \emph{NeurIPS Datasets and Benchmarks}, 2024.
+\bibitem{niu} C. Niu et al. \href{https://aclanthology.org/2024.acl-long.585/}{RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models}. \emph{ACL}, 2024.
+\bibitem{thorne} J. Thorne, A. Vlachos, C. Christodoulopoulos and A. Mittal. \href{https://aclanthology.org/N18-1074/}{FEVER: a Large-scale Dataset for Fact Extraction and VERification}. \emph{NAACL-HLT}, 2018.
 \end{thebibliography}
 
 \end{document}
