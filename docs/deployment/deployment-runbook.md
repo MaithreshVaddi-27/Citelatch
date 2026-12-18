@@ -50,10 +50,10 @@ Use this procedure when a deployment fails verification. It describes a drill. R
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `/health/ready` returns 503 right after redeploy | Atlas M0 auto-paused, or Qdrant Cloud is unreachable | The API retries MongoDB with backoff. Wait for the cluster to wake, then re-probe. A persistent 503 is a storage problem, not a rollback problem. |
+| `/health/ready` returns 503 right after redeploy | MongoDB or Qdrant failed a health check | Check connectivity, credentials and storage configuration on the restored release before retrying. |
 | Frontend loads but every call fails with a CORS error | `CORS_ORIGINS` does not match the live frontend origin | Set `CORS_ORIGINS` to the exact origin (scheme + host + port) and redeploy. |
-| Backend boots but every analysis fails at the provider step | The local LLM server is not running next to the new instance | The stack launcher does not manage MLX or llama.cpp. Start the server yourself. |
-| Analyses return 429 `RATE_LIMITED` | The global guard is 240 requests/minute per client per route | Expected behaviour. Wait for the window to roll over, or raise `RATE_LIMIT_PER_MINUTE` for a measured run. |
+| Backend boots but every analysis fails at the provider step | The local LLM server is not running next to the new instance | [Open Llama App](../../README.md#open-llama-app) if selected. Check that the new API instance can reach the model endpoint. |
+| Analyses return 429 `RATE_LIMITED` | The default limit is 240 requests per minute across routes and per route for each client | Expected behaviour. Wait for the window to roll over, or raise `RATE_LIMIT_PER_MINUTE` for a measured run. |
 | Embeddings fail with "ONNX model not found" | The model cache volume was not mounted into the new container | Mount `apps/api/.model_cache` read-only, or run `python scripts/setup/bootstrap.py` on the host. |
 
 ## Drill cadence
