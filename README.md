@@ -341,3 +341,5 @@ See [private reporting](SECURITY.md), [security controls](docs/security/security
 ## Documentation
 
 Start with the [documentation index](docs/README.md) or [contributor guide](CONTRIBUTING.md). For release planning, read the [roadmap](docs/roadmap.md) and [research decisions](docs/agent-handoff/decision-log.md).
+
+The [research draft](docs/research-paper/TrustRAG_Research_Paper.pdf) examines when retries change the decision to answer. The [evidence checklist](docs/research-paper/REMAINING_WORK.md) describes the limits of the pilots and the work needed before submission.
