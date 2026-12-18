@@ -190,14 +190,23 @@ def _create_llm(
         )
 
     try:
+        # The Google SDK counts the first request in its attempt limit.
+        retries = max_retries if max_retries is not None else cfg.llm_max_retries
+        # Flash-Lite uses fixed sampling. Hydrogen supports lower reasoning effort.
+        options: dict[str, Any] = {}
+        if model == "gemini-4-hydrogen":
+            options["thinking_level"] = "low"
+        elif model != "gemini-3.5-flash-lite":
+            options.update(
+                temperature=temperature, top_p=top_p if top_p is not None else cfg.llm_top_p
+            )
         llm = ChatGoogleGenerativeAI(
             model=model,
             google_api_key=settings.gemini_api_key,
-            temperature=temperature,
-            top_p=top_p if top_p is not None else cfg.llm_top_p,
             max_output_tokens=max_tokens if max_tokens is not None else cfg.llm_max_output_tokens,
             timeout=timeout,
-            max_retries=max_retries if max_retries is not None else cfg.llm_max_retries,
+            max_retries=1 + retries,
+            **options,
         )
     except Exception as exc:
         raise ConfigurationError(
@@ -350,12 +359,6 @@ def get_embedding_model() -> Embeddings:
             "'python scripts/setup/ensure_onnx_models.py') to download/export it.",
         )
 
-    logger.info(
-        "Initializing ONNX Runtime BGE embedding model",
-        model=active_model,
-        onnx_path=str(onnx_model_path),
-    )
-
     # Lowercased model in the key: a case-only yaml edit must hit the same
     # cache entry (same on-disk weights), not double-load the model.
     cache_key = (active_model.lower(), str(onnx_model_path), int(cfg.embedding_max_seq_length))
@@ -366,6 +369,11 @@ def get_embedding_model() -> Embeddings:
         cached = _embedding_cache.get(cache_key)
         if isinstance(cached, Embeddings):
             return cached
+        logger.info(
+            "Initializing ONNX Runtime BGE embedding model",
+            model=active_model,
+            onnx_path=str(onnx_model_path),
+        )
         try:
             base_emb = ONNXBGEEmbeddings(
                 model_path=str(onnx_model_path),

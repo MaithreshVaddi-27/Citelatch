@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
@@ -228,18 +228,13 @@ def test_shared_http_client_separates_connect_timeouts():
 
 @pytest.mark.asyncio
 async def test_the_ollama_model_list_has_no_duplicates():
-    """The CLI listing and the server listing report the same models.
-
-    Merging them verbatim listed every model twice, and the frontend renders
-    this array as one <option> per entry — so the model dropdown showed every
-    model twice, with duplicated React keys.
-    """
+    """An authoritative response requires no CLI and contains no duplicates."""
     cli_models = ["gemma3:1b", "qwen3:1.7b"]
 
     async def _handler(_url):
         return httpx.Response(
             200,
-            json={"models": [{"name": "gemma3:1b"}, {"name": "qwen3:1.7b"}]},
+            json={"models": [{"name": "gemma3:1b"}, {"name": "qwen3:1.7b"}, {"name": "gemma3:1b"}]},
         )
 
     client = _FakeClient(_handler)
@@ -248,11 +243,12 @@ async def test_the_ollama_model_list_has_no_duplicates():
         patch.object(health, "_shared_http_client", lambda *a, **k: client),
         patch(
             "app.llm.local_llm.discover_ollama_cli_models",
-            _async_value(cli_models),
-        ),
+            AsyncMock(return_value=cli_models),
+        ) as discover,
     ):
         status = await health.check_ollama_status()
 
+    discover.assert_not_awaited()
     assert status["models"] == cli_models, f"duplicated model list: {status['models']}"
 
 
@@ -277,3 +273,14 @@ async def test_the_ollama_default_model_is_the_first_distinct_model():
 
     assert status["default_model"] == "gemma3:1b"
     assert status["default_model"] in status["models"]
+
+
+@pytest.mark.asyncio
+async def test_ollama_cli_models_do_not_prove_server_reachability():
+    with (
+        patch.object(health, "_fetch_json_with_retry", side_effect=httpx.ConnectError("offline")),
+        patch("app.llm.local_llm.discover_ollama_cli_models", _async_value(["granite4.2:3b"])),
+    ):
+        status = await health.check_ollama_status()
+    assert status["models"] == ["granite4.2:3b"]
+    assert not status["connected"]

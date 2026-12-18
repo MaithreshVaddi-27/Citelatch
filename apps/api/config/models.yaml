@@ -25,7 +25,8 @@ runtime:
   # 1.30 (2026-12-01): native defaults for generation and verification.
   # 1.31 (2026-12-14): allow the final configured generation retry.
   # 1.32 (2026-12-14): separate MLX verifier, direct singleton NLI and claim triples.
-  config_version: "1.32"
+  # 1.33: prefer discovered 3B models locally and Flash-Lite for Gemini.
+  config_version: "1.33"
 
 # ─── LLM ──────────────────────────────────────────────────────────────────────
 llm:
@@ -42,11 +43,21 @@ llm:
   deep_reasoning_mode: false
   deep_reasoning_model: qwen3:1.7b
 
-  # Supported local models (exactly what is installed):
+  # Prefer these exact IDs when discovered. Explicit requests and env overrides win.
+  preferred_local_models:
+    ollama:
+      - granite4.2:3b
+      - granite4.2:3b-q4_K_M
+    llama_cpp:
+      - LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M
+      - second-state/SmolLM3-3B-GGUF:Q4_K_M
+      - ggml-org/SmolLM3-3B-GGUF:Q4_K_M
+
+  # Other examples (actual models are discovered at runtime):
   #   ollama (`ollama list`):
   #     - Impulse2000/smollm3:3b-q4_K_M
   #     - granite4.2:3b-q4_K_M
-  #     - gemma3:1b                                        # DEFAULT: 1B, sub-7s p50
+  #     - gemma3:1b                                        # 1B fallback
   #     - qwen3:1.7b                                       # DEEP REASONING ONLY
   #   llama_cpp (`llama-server --cache-list`):
   #     - LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M        # 1.2B, ~1GB
@@ -68,18 +79,11 @@ llm:
   # (hardware profile); lean tier uses model_llamacpp above.
   model_standard_llamacpp: ibm-granite/granite-4.2-3b-GGUF:Q4_K_M
 
-  # Gemini (cloud) default model — override with LLM_MODEL env or this key.
-  # Gemini 4 family IDs verified against official Google model docs
-  # (ai.google.dev/gemini-api/docs/models, checked 2026-12-12), incl.
-  # gemini-4-argon deprecation effective 2026-12-15 (routes to Carbon).
-  # Tier/region availability is NOT asserted here — verify for your API key.
-  model_gemini: gemini-4-hydrogen
-  # Cloud allowlists: the ONLY models API callers may select per provider.
-  # Single source of truth — app/api/v1/schemas/analysis.py reads these.
-  # Adding a newly-released model is a config change here, not a code change.
-  # Only gemini-4-hydrogen is allowlisted by default; add models here only
-  # after verifying availability for the target keys/tiers.
+  # Interactive Gemini default. GEMINI_MODEL overrides this, then LLM_MODEL.
+  model_gemini: gemini-3.5-flash-lite
+  # API callers may select these IDs or the operator's configured model.
   supported_models_gemini:
+    - gemini-3.5-flash-lite
     - gemini-4-hydrogen
 
   temperature: 0.0
@@ -131,7 +135,7 @@ verification:
 
 # ─── Reranker ─────────────────────────────────────────────────────────────────
 reranker:
-  enabled: false            # Disabled by default; hybrid RRF provides 100% recall with lower latency
+  enabled: false            # Hybrid RRF is the default. Measure recall on the target corpus.
   provider: cross_encoder   # cross-encoder via sentence-transformers (free)
   model: cross-encoder/ms-marco-MiniLM-L-6-v2
   # Max candidates scored per query (cost bound). MUST stay >= fusion_top_k:

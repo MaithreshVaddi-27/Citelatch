@@ -308,6 +308,11 @@ def test_verification_cap_covers_fused_call_budget():
         assert len(cap) == 1, f"{provider} sent unexpected extra kwargs: {cap}"
 
 
+def test_smollm_size_controls_verifier_warning():
+    assert _llm_mod.is_tiny_verifier_model("second-state/SmolLM2-1.7B-Instruct-GGUF:Q4_K_M")
+    assert not _llm_mod.is_tiny_verifier_model("second-state/SmolLM3-3B-GGUF:Q4_K_M")
+
+
 def test_is_reasoning_model_detection():
     assert _llm_mod.is_reasoning_model("meta/muse-glimmer-30b") is True
     assert _llm_mod.is_reasoning_model("openai/gpt-oss-20b") is True

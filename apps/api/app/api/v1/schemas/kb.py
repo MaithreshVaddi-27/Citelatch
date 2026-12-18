@@ -50,6 +50,7 @@ class DocResponse(BaseModel):
     filename: str
     file_size: int
     content_hash: str
+    version: str | None = None
     ingestion_status: str  # pending, processing, completed, failed
     chunk_count: int | None = None
     error_message: str | None = None

@@ -172,8 +172,8 @@ Provider choice must be documented and verified at deployment time because free-
 No cloud keys are required. Both stages use `provider: auto`, which selects an engine based on the API process platform. Start that engine separately; `auto` does not start a server or fail over.
 
 - Native Apple Silicon macOS: MLX on port 8080 with `mlx-community/Llama-3.2-3B-Instruct-4bit`.
-- Other platforms, including Linux containers: llama.cpp on port 9931 with `LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M`.
-- Opt-in Ollama: port 11434 with `gemma3:1b`.
+- Other platforms, including Linux containers: llama.cpp on port 9931. Discovery prefers LFM2.5 2.6B and then SmolLM3 3B. The configured fallback is LFM2.5 1.2B.
+- Opt-in Ollama: port 11434. Discovery prefers Granite 4.2 3B with `gemma3:1b` as the configured fallback.
 - All use LangChain-compatible interfaces via `app/llm/local_llm.py`
 - Hardware auto-detection (`app/core/system/hardware.py`) generates optimal launch flags
 
@@ -268,7 +268,7 @@ TRUSTRAG/
 │       │   │   └── search_service.py      # Web search orchestration (SSRF-guarded)
 │       │   └── mcp/                       # MCP server (trustrag_* tools) + client dispatcher
 │       ├── config/
-│       │   └── models.yaml                # Model IDs, thresholds, tuning params (v1.32)
+│       │   └── models.yaml                # Model IDs, thresholds, tuning params (v1.33)
 │       ├── tests/                         # Backend suite incl. tests/eval/ harness
 │       ├── pyproject.toml
 │       └── Dockerfile
@@ -430,10 +430,12 @@ observability:
   pre_request_budget_enforcement: true
 
 runtime:
-  config_version: "1.32"
+  config_version: "1.33"
 ```
 
-Version 1.32 adds an optional `MLX_VERIFICATION_MODEL` for local claim verification. Use a discovered model distinct from the requested generator. The API rejects identical IDs or an undiscovered verifier when verification is enabled. Unset it to keep automatic routing. The generation model remains selectable via `MLX_MODEL` or the request. Single claims on compact models use the individual verdict schema. Invalid batch schemas go directly to budgeted individual checks. Unsupported triple boundaries leave the predicate and object unset.
+Version 1.33 prefers specific discovered local IDs when no model is pinned. The Gemini default is `gemini-3.5-flash-lite`. See the [provider table](../../README.md#supported-llm-providers) for the selection order.
+
+Version 1.32 introduced an optional `MLX_VERIFICATION_MODEL` for local claim verification. Use a discovered model distinct from the requested generator. The API rejects identical IDs or an undiscovered verifier when verification is enabled. Unset it to keep automatic routing. The generation model remains selectable via `MLX_MODEL` or the request. Single claims on compact models use the individual verdict schema. Invalid batch schemas go directly to budgeted individual checks. Unsupported triple boundaries leave the predicate and object unset.
 
 Since version 1.31, the pipeline allows up to two additional generation rounds at the default recovery limit. Setting `RECOVERY_MAX_ATTEMPTS=0` disables retries.
 

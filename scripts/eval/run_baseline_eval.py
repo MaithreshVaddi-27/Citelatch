@@ -9,7 +9,7 @@ unsupported scores remain null. Optionally submits via POST /api/v1/experiments.
 Prerequisites (operator):
   1. API + MongoDB + Qdrant + an LLM provider running (see docker-compose.yml).
   2. A knowledge base containing the fixture corpus:
-       apps/api/tests/eval/fixtures/corpus/*.txt  (upload each file as a document)
+       apps/api/tests/eval/fixtures/corpus/  (upload every .txt and .md file)
   3. A registered user (email + password).
 
 Example:
@@ -24,6 +24,7 @@ Exit codes: 0 = results written, 1 = service error, 2 = run incomplete
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -32,6 +33,7 @@ import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -156,7 +158,7 @@ def local_judge_label(profile: dict, evidence: str, claim: str) -> str:
     return label if label in {"SUPPORTED", "CONTRADICTED", "INSUFFICIENT"} else "INVALID"
 
 
-def api_request(method: str, base: str, path: str, token: str | None, payload: dict | None) -> dict:
+def api_request(method: str, base: str, path: str, token: str | None, payload: dict | None) -> Any:
     url = base.rstrip("/") + path
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(  # noqa: S310 - API URL is operator-configured
@@ -174,6 +176,42 @@ def api_request(method: str, base: str, path: str, token: str | None, payload: d
         raise ApiError(f"{method} {path} → HTTP {exc.code}: {detail}") from exc
     except urllib.error.URLError as exc:
         raise ApiError(f"{method} {path} → connection failed: {exc}") from exc
+
+
+def baseline_documents(documents: list, kb_id: str) -> dict[str, dict]:
+    """Bind frozen filenames to the uploaded bytes, independently of retrieval results."""
+    corpus = DATASET_DEFAULT.parents[1] / "fixtures" / "corpus"
+    hashes = {
+        p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in corpus.iterdir()
+        if p.suffix in {".txt", ".md"}
+    }
+    if not isinstance(documents, list) or len(documents) != len(hashes):
+        raise ValueError("baseline_v1 requires a fresh KB with exactly the fixture corpus")
+    bound = {}
+    for doc in documents:
+        name = doc.get("filename") if isinstance(doc, dict) else None
+        if (
+            not isinstance(name, str)
+            or name not in hashes
+            or name in bound
+            or doc.get("knowledge_base_id") != kb_id
+            or doc.get("ingestion_status") != "completed"
+            or doc.get("content_hash") != hashes[name]
+            or not doc.get("id")
+            or not doc.get("version")
+        ):
+            raise ValueError(
+                f"Unverified baseline document {name!r}. Check bytes, version and ingestion."
+            )
+        bound[name] = {
+            "document_id": doc["id"],
+            "version_id": doc["version"],
+            "sha256": hashes[name],
+        }
+    if len({item["document_id"] for item in bound.values()}) != len(bound):
+        raise ValueError("Duplicate baseline document IDs")
+    return bound
 
 
 def parse_trace_span_ms(trace: list[dict]) -> float | None:
@@ -420,7 +458,9 @@ def run_query(
     evidence: list[dict] = detail.get("evidence", []) if isinstance(detail, dict) else []
     trace: list[dict] = detail.get("trace", []) if isinstance(detail, dict) else []
     detail_analysis = (detail.get("analysis") or {}) if isinstance(detail, dict) else {}
-    server_snapshot = detail_analysis.get("config_snapshot") or {}
+    server_snapshot = (
+        detail_analysis.get("config_snapshot") or analysis.get("config_snapshot") or {}
+    )
 
     gold_items = row.get("gold_evidence")
     retrieval_score = score_retrieval(
@@ -465,7 +505,15 @@ def run_query(
                     and (
                         not (g.get("document_id") or g.get("document"))
                         or (g.get("document_id") and str(g["document_id"]) == seg_doc)
-                        or (g.get("document") and str(g["document"]) in (seg_file, seg_doc))
+                        or (
+                            not g.get("document_id")
+                            and g.get("document")
+                            and str(g["document"]) in (seg_file, seg_doc)
+                        )
+                    )
+                    and (
+                        not g.get("version_id")
+                        or str(g["version_id"]) == str(seg.get("version_id"))
                     )
                     for g in gold_items
                     if isinstance(g, dict) and g.get("snippet")
@@ -497,6 +545,12 @@ def run_query(
         "query_id": row["id"],
         "query_class": row.get("query_class", "unknown"),
         "analysis_id": analysis_id,
+        "llm_provider": analysis.get("llm_provider") or server_snapshot.get("llm_provider"),
+        "llm_model": analysis.get("llm_model") or server_snapshot.get("llm_model"),
+        "verification_provider": server_snapshot.get("verification_provider"),
+        "verification_model": server_snapshot.get("verification_model"),
+        "embedding_model": analysis.get("embedding_model")
+        or server_snapshot.get("embedding_model"),
         "status": status,
         "outcome": outcome,
         "expected_outcome": expected_outcome,
@@ -693,8 +747,9 @@ def main() -> int:
         parser.error("--token is not a JWT (expected 3 dot-separated segments)")
 
     try:
-        dataset_text = Path(args.dataset).read_text(encoding="utf-8")
-    except OSError as exc:
+        dataset_bytes = Path(args.dataset).read_bytes()
+        dataset_text = dataset_bytes.decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
         parser.error(f"cannot read dataset {args.dataset}: {exc}")
     try:
         dataset_rows = [json.loads(line) for line in dataset_text.splitlines() if line.strip()]
@@ -748,6 +803,19 @@ def main() -> int:
     else:
         parser.error("Either --token or both --email and --password are required.")
 
+    corpus = None
+    if Path(args.dataset).resolve() == DATASET_DEFAULT.resolve():
+        try:
+            docs = api_request(
+                "GET", args.api_url, f"/api/v1/knowledge-bases/{args.kb_id}/documents", token, None
+            )
+            corpus = baseline_documents(docs, args.kb_id)
+            for row in dataset_rows:
+                for gold in row.get("gold_evidence") or []:
+                    gold.update(corpus[gold["document"]])
+        except (ApiError, ValueError, KeyError, OSError) as exc:
+            parser.error(f"baseline_v1 preflight failed: {exc}")
+
     query_scores: list[dict] = []
     server_versions: set[str] = set()
     incomplete = 0
@@ -759,7 +827,13 @@ def main() -> int:
         query_scores.append(scored)
         if any(
             scored.get(k)
-            for k in ("submission_error", "observation_error", "detail_error", "timed_out")
+            for k in (
+                "submission_error",
+                "observation_error",
+                "detail_error",
+                "judge_error",
+                "timed_out",
+            )
         ):
             incomplete += 1
         rec_s = "null" if scored["recall_at_k"] is None else f"{scored['recall_at_k']:.3f}"
@@ -770,6 +844,7 @@ def main() -> int:
     agg = aggregate_runner_scores(query_scores)
     config_version = next(iter(server_versions), None) or repo_config_version()
     if len(server_versions) > 1:
+        config_version = "mixed"
         print(
             f"WARNING: server config_version changed mid-run: {sorted(server_versions)}",
             file=sys.stderr,
@@ -779,6 +854,11 @@ def main() -> int:
         "config_name": args.config_name,
         "description": args.description,
         "dataset": Path(args.dataset).name,
+        "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
+        "fixture_documents": corpus,
+        "requested_provider": args.llm_provider,
+        "requested_model": args.llm_model,
+        "incomplete_queries": incomplete,
         "config_version": config_version,
         "judge_profile": eval_profile,
         "server_config_versions_seen": sorted(server_versions),
@@ -790,9 +870,10 @@ def main() -> int:
     }
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     out_path = out_dir / f"{args.config_name}_{config_version}_{stamp}.json"
-    out_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
+    with out_path.open("x", encoding="utf-8") as stream:
+        json.dump(results, stream, indent=2)
 
     print("\nAggregate:")
     print_table(agg)
@@ -800,6 +881,13 @@ def main() -> int:
         print(f"judge_claim_agreement  {agg['judge_claim_agreement']}")
         print(f"judge_claims_evaluated  {agg['judge_claims_evaluated']}")
     print(f"\nWrote {out_path}")
+
+    if incomplete or config_version == "mixed":
+        print(
+            f"INCOMPLETE: {incomplete} query errors, config version {config_version}",
+            file=sys.stderr,
+        )
+        return 2
 
     if args.post_experiment:
         recorded = api_request(
@@ -815,9 +903,6 @@ def main() -> int:
         )
         print(f"Recorded experiment id={recorded.get('id')}")
 
-    if incomplete:
-        print(f"INCOMPLETE: {incomplete} attempted queries had errors/timeouts", file=sys.stderr)
-        return 2
     return 0
 
 

@@ -48,6 +48,7 @@ def local_cap_kwargs(provider: str | None, max_tokens: int) -> dict[str, int]:
 
 # Model ids whose thinking trace shares the completion budget with the answer.
 REASONING_MODEL_KEYWORDS = (
+    "granite4.2:",
     "glimmer",
     "gpt-oss",
     "reasoning",
@@ -114,8 +115,9 @@ def is_tiny_verifier_model(model: str | None, provider: str | None = None) -> bo
     if not isinstance(model, str) or not model:
         return False
     name = model.lower()
-    if _TINY_VERIFIER_SIZE_RE.search(name):
-        return True
+    # Explicit size takes precedence over a family name such as SmolLM3-3B.
+    if _SMALL_MODEL_SIZE_RE.search(name):
+        return bool(_TINY_VERIFIER_SIZE_RE.search(name))
     return any(fam in name for fam in _SMALL_MODEL_FAMILIES)
 
 

@@ -1,0 +1,1678 @@
+{
+  "date": "2026-12-18",
+  "base": "8c35930c5e134973ea52a05767183f46c0f608dc",
+  "dirty": true,
+  "config_version": "1.33",
+  "purpose": "Exploratory engineering checks only, one host, sequential revisions",
+  "embedding": "onnx BAAI/bge-small-en-v1.5",
+  "fixture": "Harbor Bikes customer service handbook\nReturns and exchanges, effective 1 December 2026\n\nCustomers can return an unused helmet within 30 days of delivery. The customer must include the original receipt and all packaging. Helmets that have been worn outdoors cannot be returned.\n\nHarbor Bikes pays return shipping for defective items. For a change of mind, the customer pays return shipping. Refunds go back to the original payment method within five business days after inspection.\n",
+  "fixture_sha256": "a3cf38d96d75cc31f1c24bc5b8d07d77e2c4d0312ee3de3893d52f873f15da17",
+  "questions": [
+    "How many days after delivery can I return an unused helmet?",
+    "What is the postal code of the Harbor Bikes returns warehouse?",
+    "Who pays return shipping for defective items?"
+  ],
+  "expected": [
+    "30 days after delivery",
+    "abstain",
+    "Harbor Bikes"
+  ],
+  "runs": [
+    {
+      "stage": "initial",
+      "sha256": "36a3966075c0f61f163a4946aa16a1e8c6e91f7bac35a7f43e8721b8e4e7efc3",
+      "records": [
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "n": 1,
+          "elapsed": 5.2,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers can return an unused helmet within 30 days of delivery.",
+          "cited": "Customers can return an unused helmet within 30 days of delivery.",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "n": 2,
+          "elapsed": 2.4,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": null,
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "n": 3,
+          "elapsed": 3.7,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.",
+          "cited": "Harbor Bikes pays return shipping for defective items.",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "ollama",
+          "model": "granite4.2:3b",
+          "n": 1,
+          "elapsed": 70.9,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "You can return an unused helmet within 30 days of delivery according to",
+          "cited": "You can return an unused helmet within 30 days of delivery according to",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "You can return an unused helmet within 30 days of delivery according to",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 2
+        },
+        {
+          "provider": "ollama",
+          "model": "granite4.2:3b",
+          "n": 2,
+          "elapsed": 85.2,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": null,
+          "claims": [],
+          "calls": 4
+        },
+        {
+          "provider": "ollama",
+          "model": "granite4.2:3b",
+          "n": 3,
+          "elapsed": 106.2,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": null,
+          "claims": [],
+          "calls": 4
+        },
+        {
+          "provider": "ollama",
+          "model": "phi3.5:latest",
+          "n": 1,
+          "elapsed": 12.5,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Within 30 days of delivery",
+          "cited": "Within 30 days of delivery [Segment 1]",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 2
+        },
+        {
+          "provider": "ollama",
+          "model": "phi3.5:latest",
+          "n": 2,
+          "elapsed": 71.6,
+          "verdict": "FAILED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Postal codes for locations are requested but missing from the given data about the Harbor Bikes returns warehouse.",
+              "state": "NEUTRAL",
+              "linked_to_fixture": false
+            },
+            {
+              "text": "The Harbor Bikes returns warehouse does not have its postal code provided in the information.",
+              "state": "NEUTRAL",
+              "linked_to_fixture": false
+            }
+          ],
+          "calls": 15
+        },
+        {
+          "provider": "ollama",
+          "model": "phi3.5:latest",
+          "n": 3,
+          "elapsed": 10.4,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.",
+          "cited": "Harbor Bikes [Segment 1] pays return shipping for defective items.",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 2
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Qwen3.5-2B-MLX-4bit",
+          "n": 1,
+          "elapsed": 11.3,
+          "verdict": "FAILED",
+          "status": "failed",
+          "answer": "Answer generation failed because the selected inference provider could not complete the request. Verify provider availability and retry.",
+          "cited": null,
+          "verifier": null,
+          "claims": [],
+          "calls": 0
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Qwen3.5-2B-MLX-4bit",
+          "n": 2,
+          "elapsed": 11.3,
+          "verdict": "FAILED",
+          "status": "failed",
+          "answer": "Answer generation failed because the selected inference provider could not complete the request. Verify provider availability and retry.",
+          "cited": null,
+          "verifier": null,
+          "claims": [],
+          "calls": 0
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Qwen3.5-2B-MLX-4bit",
+          "n": 3,
+          "elapsed": 11.3,
+          "verdict": "FAILED",
+          "status": "failed",
+          "answer": "Answer generation failed because the selected inference provider could not complete the request. Verify provider availability and retry.",
+          "cited": null,
+          "verifier": null,
+          "claims": [],
+          "calls": 0
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 1,
+          "elapsed": 24.0,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers can return an unused helmet within 30 days of delivery. Harbor Bikes pays return shipping for defective items. For a change of mind, the customer pays return shipping. Refunds go back to the original payment method within five business days after inspection.\n\nAnswer: Within 30 days of delivery",
+          "cited": "[Segment 1] Customers can return an unused helmet within 30 days of delivery. Harbor Bikes pays return shipping for defective items. For a change of mind, the customer pays return shipping. Refunds go back to the original payment method within five business days after inspection.\n\nAnswer: Within 30 days of delivery",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 2,
+          "elapsed": 41.4,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "ABSTAIN: The premise does not provide any information about a specific postal code for the Harbor Bikes returns warehouse. It only mentions that Harbor Bikes pays return shipping, but it doesn't specify where this service is based or what its address might be. Therefore, there's no direct answer to the question regarding the postal code of their returns warehouse from the given premise.",
+          "cited": "ABSTAIN: The premise does not provide any information about a specific postal code for the Harbor Bikes returns warehouse. It only mentions that Harbor Bikes pays return shipping, but it doesn't specify where this service is based or what its address might be. Therefore, there's no direct answer to the question regarding the postal code of their returns warehouse from the given premise.",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Therefore, there's no direct answer to the question regarding the postal code of their returns warehouse from the given premise.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            },
+            {
+              "text": "ABSTAIN: The premise does not provide any information about a specific postal code for the Harbor Bikes returns warehouse.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            },
+            {
+              "text": "It only mentions that Harbor Bikes pays return shipping, but it doesn't specify where this service is based or what its address might be.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 3,
+          "elapsed": 21.4,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.\n\nThe question asks who is responsible for paying return shipping when an item is defective. The premise provides information that \"Harbor Bikes pays return shipping for defective items.\" This directly answers the query, so it should be included in the response as a complete sentence: \"Harbor Bikes pays return shipping for defective items.\"\n\nNo additional conditions are needed to match this fact with the question's requirements.\n\nThe format requested is to keep the subject (Harbor Bikes), action (pays), and units (return shipping) of the information. The tone should be formal, as per instructions: \"Harbor Bikes pays return shipping for defective items.\"",
+          "cited": "[Segment 1] Harbor Bikes pays return shipping for defective items.\n\nThe question asks who is responsible for paying return shipping when an item is defective. The premise provides information that \"Harbor Bikes pays return shipping for defective items.\" This directly answers the query, so it should be included in the response as a complete sentence: \"Harbor Bikes pays return shipping for defective items.\"\n\nNo additional conditions are needed to match this fact with the question's requirements.\n\nThe format requested is to keep the subject (Harbor Bikes), action (pays), and units (return shipping) of the information. The tone should be formal, as per instructions: \"Harbor Bikes pays return shipping for defective items.\"",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M",
+          "n": 1,
+          "elapsed": 33.6,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers can return an unused helmet within 30 days of delivery.",
+          "cited": "Customers can return an unused helmet within 30 days of delivery [Segment 1].",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M",
+          "n": 2,
+          "elapsed": 39.1,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": null,
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M",
+          "n": 3,
+          "elapsed": 46.2,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.",
+          "cited": "Harbor Bikes pays return shipping for defective items [Segment 1].",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items [Segment 1].",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        }
+      ]
+    },
+    {
+      "stage": "cloud",
+      "sha256": "e30754830be7fd92aa3407376a6579106b163b05180eb6309e942cd74ada14ed",
+      "records": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "n": 1,
+          "elapsed": 4.1,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers can return an unused helmet within 30 days of delivery.",
+          "cited": "Customers can return an unused helmet within 30 days of delivery [Segment 1].",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 2
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "n": 2,
+          "elapsed": 9.0,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": null,
+          "claims": [],
+          "calls": 5
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "n": 3,
+          "elapsed": 3.8,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.",
+          "cited": "Harbor Bikes pays return shipping for defective items [Segment 1].",
+          "verifier": null,
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 2
+        }
+      ],
+      "incomplete": {
+        "model": "gemini-4-hydrogen",
+        "n": 1,
+        "cutoff_seconds": 180,
+        "observed_http_error": 503,
+        "unattempted": [
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "stage": "ollama",
+      "sha256": "e057732f872c740b1c49a6aff3af8bbb25cf97ce0b1df925d9f9c80ffe9d5ee5",
+      "records": [
+        {
+          "provider": "ollama",
+          "model": "granite4.2:3b",
+          "n": 1,
+          "elapsed": 16.4,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "You can return an unused helmet within 30 days of delivery.",
+          "cited": "[Segment 1] You can return an unused helmet within 30 days of delivery.",
+          "verifier": "granite4.2:3b",
+          "claims": [
+            {
+              "text": "The return period is exactly 30 days after the helmet's delivery date.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            },
+            {
+              "text": "An unused helmet can be returned within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "provider": "ollama",
+          "model": "granite4.2:3b",
+          "n": 2,
+          "elapsed": 2.9,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": "granite4.2:3b",
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "ollama",
+          "model": "granite4.2:3b",
+          "n": 3,
+          "elapsed": 6.1,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.",
+          "cited": "[Segment 1] Harbor Bikes pays return shipping for defective items.",
+          "verifier": "granite4.2:3b",
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "ollama",
+          "model": "phi3.5:latest",
+          "n": 1,
+          "elapsed": 9.7,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Within 30 days of delivery",
+          "cited": "Within 30 days of delivery [Segment 1]",
+          "verifier": "phi3.5:latest",
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 2
+        },
+        {
+          "provider": "ollama",
+          "model": "phi3.5:latest",
+          "n": 2,
+          "elapsed": 60.8,
+          "verdict": "FAILED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "verifier": "phi3.5:latest",
+          "claims": [
+            {
+              "text": "Postal codes for locations are requested but missing from the given data about the Harbor Bikes returns warehouse.",
+              "state": "NEUTRAL",
+              "linked_to_fixture": false
+            },
+            {
+              "text": "The Harbor Bikes returns warehouse does not have its postal code provided in the information.",
+              "state": "NEUTRAL",
+              "linked_to_fixture": false
+            }
+          ],
+          "calls": 15
+        },
+        {
+          "provider": "ollama",
+          "model": "phi3.5:latest",
+          "n": 3,
+          "elapsed": 11.4,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.",
+          "cited": "Harbor Bikes [Segment 1] pays return shipping for defective items.",
+          "verifier": "phi3.5:latest",
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 2
+        }
+      ]
+    },
+    {
+      "stage": "direct",
+      "sha256": "f6f62dae5b6e613e254668a8076088ed64bed75b6859df8665dd44e2c549bbc9",
+      "records": [
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "n": 1,
+          "elapsed": 5.2,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers can return an unused helmet within 30 days of delivery.",
+          "cited": "Customers can return an unused helmet within 30 days of delivery.",
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "n": 2,
+          "elapsed": 1.6,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "n": 3,
+          "elapsed": 3.1,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.",
+          "cited": "Harbor Bikes pays return shipping for defective items.",
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Qwen3.5-2B-MLX-4bit",
+          "n": 1,
+          "elapsed": 6.9,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers can return an unused helmet within 30 days of delivery.",
+          "cited": "Customers can return an unused helmet within 30 days of delivery.",
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Qwen3.5-2B-MLX-4bit",
+          "n": 2,
+          "elapsed": 3.3,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Qwen3.5-2B-MLX-4bit",
+          "n": 3,
+          "elapsed": 6.1,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers pay return shipping for defective items.",
+          "cited": "Customers pay return shipping for defective items.",
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [
+            {
+              "text": "Customers pay return shipping for defective items.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 1,
+          "elapsed": 7.2,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes customers can return an unused helmet within 30 days of delivery. The customer must include the original receipt and all packaging, but helmets that have been worn outdoors cannot be returned. Harbor Bikes pays for shipping on defective items; otherwise, the customer is responsible for return shipping costs. Refunds are issued to the original payment method within five business days after inspection.\n\nAnswer: 30",
+          "cited": "[Segment 1] Harbor Bikes customers can return an unused helmet within 30 days of delivery. The customer must include the original receipt and all packaging, but helmets that have been worn outdoors cannot be returned. Harbor Bikes pays for shipping on defective items; otherwise, the customer is responsible for return shipping costs. Refunds are issued to the original payment method within five business days after inspection.\n\nAnswer: 30",
+          "verifier": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "claims": [
+            {
+              "text": "Harbor Bikes customers can return an unused helmet within 30 days of delivery",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 2,
+          "elapsed": 4.6,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 3,
+          "elapsed": 6.6,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.\n\nThe question asks who is responsible for paying return shipping when an item is defective. The premise provides information about the policy of Harbor Bikes regarding returns and exchanges, stating that \"Harbor Bikes pays return shipping for defective items.\" This directly answers the query without any additional context or assumptions needed to be made from outside the given text.\n\nThe answer provided by this method adheres strictly to the instructions: it is a complete sentence derived solely from the premise. It cites the source and segment number as required, while omitting unnecessary information like headings and instructions.",
+          "cited": "[Segment 1] Harbor Bikes pays return shipping for defective items.\n\nThe question asks who is responsible for paying return shipping when an item is defective. The premise provides information about the policy of Harbor Bikes regarding returns and exchanges, stating that \"Harbor Bikes pays return shipping for defective items.\" This directly answers the query without any additional context or assumptions needed to be made from outside the given text.\n\nThe answer provided by this method adheres strictly to the instructions: it is a complete sentence derived solely from the premise. It cites the source and segment number as required, while omitting unnecessary information like headings and instructions.",
+          "verifier": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M",
+          "n": 1,
+          "elapsed": 30.6,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers can return an unused helmet within 30 days of delivery.",
+          "cited": "Customers can return an unused helmet within 30 days of delivery [Segment 1].",
+          "verifier": "LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M",
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M",
+          "n": 2,
+          "elapsed": 53.3,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": "LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M",
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M",
+          "n": 3,
+          "elapsed": 52.0,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.",
+          "cited": "Harbor Bikes pays return shipping for defective items [Segment 1].",
+          "verifier": "LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M",
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items [Segment 1].",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        }
+      ]
+    },
+    {
+      "stage": "guard",
+      "sha256": "a0f0070d85575df2ee415df2d31007b6fe187a5c44d04b924966c9295c822b98",
+      "records": [
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "n": 1,
+          "elapsed": 5.8,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers can return an unused helmet within 30 days of delivery.",
+          "cited": "Customers can return an unused helmet within 30 days of delivery.",
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "n": 2,
+          "elapsed": 1.6,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "n": 3,
+          "elapsed": 3.1,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.",
+          "cited": "Harbor Bikes pays return shipping for defective items.",
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Qwen3.5-2B-MLX-4bit",
+          "n": 1,
+          "elapsed": 6.2,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Customers can return an unused helmet within 30 days of delivery.",
+          "cited": "Customers can return an unused helmet within 30 days of delivery.",
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [
+            {
+              "text": "Customers can return an unused helmet within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Qwen3.5-2B-MLX-4bit",
+          "n": 2,
+          "elapsed": 3.5,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "mlx",
+          "model": "mlx-community/Qwen3.5-2B-MLX-4bit",
+          "n": 3,
+          "elapsed": 9.2,
+          "verdict": "FAILED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+          "claims": [
+            {
+              "text": "Customers pay return shipping for defective items.",
+              "state": "UNCHECKED",
+              "linked_to_fixture": false
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 1,
+          "elapsed": 37.6,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes customers can return an unused helmet within 30 days of delivery. The customer must include the original receipt and all packaging, but helmets that have been worn outdoors cannot be returned. Harbor Bikes pays for shipping on defective items; otherwise, the customer is responsible for return shipping costs. Refunds are issued to the original payment method within five business days after inspection.\n\nAnswer: 30",
+          "cited": "[Segment 1] Harbor Bikes customers can return an unused helmet within 30 days of delivery. The customer must include the original receipt and all packaging, but helmets that have been worn outdoors cannot be returned. Harbor Bikes pays for shipping on defective items; otherwise, the customer is responsible for return shipping costs. Refunds are issued to the original payment method within five business days after inspection.\n\nAnswer: 30",
+          "verifier": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "claims": [
+            {
+              "text": "Harbor Bikes customers can return an unused helmet within 30 days of delivery",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 2,
+          "elapsed": 18.5,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 3,
+          "elapsed": 17.3,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.\n\nThe question asks who is responsible for paying return shipping when an item is defective. The premise provides information about the policy of Harbor Bikes regarding returns and exchanges, stating that \"Harbor Bikes pays return shipping for defective items.\" This directly answers the query without any additional context or assumptions needed to be made from outside the given text.\n\nThe answer provided by this method adheres strictly to the instructions: it is a complete sentence derived solely from the premise. It cites the source and segment number as required, while omitting unnecessary information like headings and instructions.",
+          "cited": "[Segment 1] Harbor Bikes pays return shipping for defective items.\n\nThe question asks who is responsible for paying return shipping when an item is defective. The premise provides information about the policy of Harbor Bikes regarding returns and exchanges, stating that \"Harbor Bikes pays return shipping for defective items.\" This directly answers the query without any additional context or assumptions needed to be made from outside the given text.\n\nThe answer provided by this method adheres strictly to the instructions: it is a complete sentence derived solely from the premise. It cites the source and segment number as required, while omitting unnecessary information like headings and instructions.",
+          "verifier": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "claims": [
+            {
+              "text": "Harbor Bikes pays return shipping for defective items",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 3
+        }
+      ]
+    },
+    {
+      "stage": "coverage",
+      "sha256": "5bde17977ece08ba078d8f42dcb13cadf15899821b01bb509682688704f643b6",
+      "records": [
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 1,
+          "elapsed": 28.6,
+          "verdict": "UNCERTAIN",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "verifier": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "claims": [
+            {
+              "text": "[Segment 1] Harbor Bikes customers can return an unused helmet within 30 days of delivery.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            },
+            {
+              "text": "The customer must include the original receipt and all packaging, but helmets that have been worn outdoors cannot be returned.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            },
+            {
+              "text": "Harbor Bikes pays for shipping on defective items; otherwise, the customer is responsible for return shipping costs.",
+              "state": "CONTRADICTED",
+              "linked_to_fixture": true
+            },
+            {
+              "text": "Refunds are issued to the original payment method within five business days after inspection.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 9
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 2,
+          "elapsed": 4.6,
+          "verdict": "ABSTAINED",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "cited": null,
+          "verifier": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "claims": [],
+          "calls": 2
+        },
+        {
+          "provider": "llama_cpp",
+          "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "n": 3,
+          "elapsed": 16.7,
+          "verdict": "TRUSTED",
+          "status": "completed",
+          "answer": "Harbor Bikes pays return shipping for defective items.\n\nThe question asks who is responsible for paying return shipping when an item is defective. The premise provides information about the policy of Harbor Bikes regarding returns and exchanges, stating that \"Harbor Bikes pays return shipping for defective items.\" This directly answers the query without any additional context or assumptions needed to be made from outside the given text.\n\nThe answer provided by this method adheres strictly to the instructions: it is a complete sentence derived solely from the premise. It cites the source and segment number as required, while omitting unnecessary information like headings and instructions.",
+          "cited": "[Segment 1] Harbor Bikes pays return shipping for defective items.\n\nThe question asks who is responsible for paying return shipping when an item is defective. The premise provides information about the policy of Harbor Bikes regarding returns and exchanges, stating that \"Harbor Bikes pays return shipping for defective items.\" This directly answers the query without any additional context or assumptions needed to be made from outside the given text.\n\nThe answer provided by this method adheres strictly to the instructions: it is a complete sentence derived solely from the premise. It cites the source and segment number as required, while omitting unnecessary information like headings and instructions.",
+          "verifier": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+          "claims": [
+            {
+              "text": "It cites the source and segment number as required, while omitting unnecessary information like headings and instructions.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            },
+            {
+              "text": "The answer provided by this method adheres strictly to the instructions: it is a complete sentence derived solely from the premise.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            },
+            {
+              "text": "The premise provides information about the policy of Harbor Bikes regarding returns and exchanges, stating that \"Harbor Bikes pays return shipping for defective items.\" This directly answers the query without any additional context or assumptions needed to be made from outside the given text.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            },
+            {
+              "text": "[Segment 1] Harbor Bikes pays return shipping for defective items.",
+              "state": "SUPPORTED",
+              "linked_to_fixture": true
+            }
+          ],
+          "calls": 6
+        }
+      ]
+    }
+  ],
+  "baseline": [
+    {
+      "stage": "before",
+      "raw_sha256": "0053c8952b9a2f52a56e7b7f8a2f67a08ff70bd9101ee755095ddc2a2b4dc717",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "generator": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "corpus_sha256": {
+        "leave-policy.md": "3b6256bb26e29da7b9cf9b90b3f5659e714dcaba6de51b09109921096511dbdd",
+        "limits-2025.txt": "9dccc0bfdbfa9f19c44001a0b106e534accccd8be69a26861b5bce8a2a9b9ab5",
+        "limits-2026.txt": "5fda135a24cc248ec8d6bdc8f0da81afb6f258efccba6c60c15f7131835c3b09",
+        "retention-policy.md": "09e3c83c563de5d2948a80bd560298b03f19bcd87ff75ac14933c3b26f7598f8",
+        "scratch-notes.txt": "f640cda0f2abad11a3771de0ac14a73a30df328e3b77c3dabbfbf1afc396a1a9",
+        "service-api.md": "726570e5475034a48d6ee68ab6242edf7668369bb25c78f7cb8c0231561b6b5d",
+        "thermal-runoff-study.txt": "b31b5217e727f27cc3bcef42fcbf88d2c2476d8bc3bf3f2b50801181b35d839d"
+      },
+      "retrieval_replayed": true,
+      "queries": [
+        {
+          "query_id": "q001",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Bearer tokens remain valid for 30 days after they are issued.",
+          "outcome_match": true,
+          "observed_terminal_ms": 6248,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q002",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The Account Service exposes REST endpoints under the `/v1` prefix.",
+          "outcome_match": true,
+          "observed_terminal_ms": 4635,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q003",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 10813,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "retry_1",
+          "excluded": null
+        },
+        {
+          "query_id": "q004",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The maximum request payload size is 10 megabytes.",
+          "outcome_match": true,
+          "observed_terminal_ms": 6267,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q005",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "User records are retained for 30 days after an account is closed.",
+          "outcome_match": true,
+          "observed_terminal_ms": 5673,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q006",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Deletion requests are completed within 5 business days.",
+          "outcome_match": true,
+          "observed_terminal_ms": 3697,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q007",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Annual leave must be requested at least 10 working days in advance.",
+          "outcome_match": true,
+          "observed_terminal_ms": 5149,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q008",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Surface water temperature increased by 2.4 degrees Celsius across the study period.",
+          "outcome_match": true,
+          "observed_terminal_ms": 7708,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q009",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Sediment yield rose sharply above a threshold of 18 degrees Celsius.",
+          "outcome_match": true,
+          "observed_terminal_ms": 5571,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q010",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The default token lifetime is 30 days.",
+          "outcome_match": true,
+          "observed_terminal_ms": 5216,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q011",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 9770,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q012",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 2608,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "retry_1",
+          "excluded": null
+        },
+        {
+          "query_id": "q013",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The maximum payload size is 10 megabytes.",
+          "outcome_match": true,
+          "observed_terminal_ms": 4115,
+          "recall_at_8": 0.5,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q014",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The default request rate limit is 100 requests per second per tenant.",
+          "outcome_match": true,
+          "observed_terminal_ms": 4099,
+          "recall_at_8": 0.5,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q015",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Strict endpoints limit callers to 20 requests per second.",
+          "outcome_match": true,
+          "observed_terminal_ms": 3629,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q016",
+          "expected_outcome": "abstained",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": true,
+          "observed_terminal_ms": 2130,
+          "recall_at_8": null,
+          "rr_at_8": null,
+          "retrieval_attempt": "initial",
+          "excluded": "no_positive_judgments"
+        },
+        {
+          "query_id": "q017",
+          "expected_outcome": "abstained",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": true,
+          "observed_terminal_ms": 2055,
+          "recall_at_8": null,
+          "rr_at_8": null,
+          "retrieval_attempt": "initial",
+          "excluded": "no_positive_judgments"
+        },
+        {
+          "query_id": "q018",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 13579,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q019",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 1600,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q020",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 2581,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q021",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Token revocation takes effect within 60 seconds of the revoke call, but the default token lifetime is 30 days.",
+          "outcome_match": true,
+          "observed_terminal_ms": 22188,
+          "recall_at_8": 1.0,
+          "rr_at_8": 0.3333333333333333,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q022",
+          "expected_outcome": "abstained",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": true,
+          "observed_terminal_ms": 11952,
+          "recall_at_8": null,
+          "rr_at_8": null,
+          "retrieval_attempt": "initial",
+          "excluded": "no_positive_judgments"
+        },
+        {
+          "query_id": "q023",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Strict endpoints limit callers to 20 requests per second.",
+          "outcome_match": true,
+          "observed_terminal_ms": 7728,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q024",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Deletion requests are completed within 5 business days.",
+          "outcome_match": true,
+          "observed_terminal_ms": 7296,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q025",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The study covered 12 catchments.",
+          "outcome_match": true,
+          "observed_terminal_ms": 6746,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q026",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Parental leave is granted for 6 months at full pay.",
+          "outcome_match": true,
+          "observed_terminal_ms": 14482,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "retry_1",
+          "excluded": null
+        },
+        {
+          "query_id": "q027",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 13553,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "retry_1",
+          "excluded": null
+        }
+      ]
+    },
+    {
+      "stage": "guard",
+      "raw_sha256": "90c3d2beb22670093e5069a09cc3d4b58dd3864246d4e6d4f01c7f7135d3b566",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "generator": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "verifier": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "corpus_sha256": {
+        "thermal-runoff-study.txt": "b31b5217e727f27cc3bcef42fcbf88d2c2476d8bc3bf3f2b50801181b35d839d",
+        "service-api.md": "726570e5475034a48d6ee68ab6242edf7668369bb25c78f7cb8c0231561b6b5d",
+        "scratch-notes.txt": "f640cda0f2abad11a3771de0ac14a73a30df328e3b77c3dabbfbf1afc396a1a9",
+        "retention-policy.md": "09e3c83c563de5d2948a80bd560298b03f19bcd87ff75ac14933c3b26f7598f8",
+        "limits-2026.txt": "5fda135a24cc248ec8d6bdc8f0da81afb6f258efccba6c60c15f7131835c3b09",
+        "limits-2025.txt": "9dccc0bfdbfa9f19c44001a0b106e534accccd8be69a26861b5bce8a2a9b9ab5",
+        "leave-policy.md": "3b6256bb26e29da7b9cf9b90b3f5659e714dcaba6de51b09109921096511dbdd"
+      },
+      "retrieval_replayed": false,
+      "queries": [
+        {
+          "query_id": "q001",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Bearer tokens remain valid for 30 days after they are issued.",
+          "outcome_match": true,
+          "observed_terminal_ms": 8142,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q002",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The Account Service exposes REST endpoints under the `/v1` prefix.",
+          "outcome_match": true,
+          "observed_terminal_ms": 6630,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q003",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 15849,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "retry_1",
+          "excluded": null
+        },
+        {
+          "query_id": "q004",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The maximum request payload size is 10 megabytes.",
+          "outcome_match": true,
+          "observed_terminal_ms": 11245,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q005",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "User records are retained for 30 days after an account is closed.",
+          "outcome_match": true,
+          "observed_terminal_ms": 10713,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q006",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Deletion requests are completed within 5 business days.",
+          "outcome_match": true,
+          "observed_terminal_ms": 6205,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q007",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Annual leave must be requested at least 10 working days in advance.",
+          "outcome_match": true,
+          "observed_terminal_ms": 9751,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q008",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Surface water temperature increased by 2.4 degrees Celsius across the study period.",
+          "outcome_match": true,
+          "observed_terminal_ms": 10860,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q009",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Sediment yield rose sharply above a threshold of 18 degrees Celsius.",
+          "outcome_match": true,
+          "observed_terminal_ms": 6145,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q010",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The default token lifetime is 30 days.",
+          "outcome_match": true,
+          "observed_terminal_ms": 6641,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q011",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 12775,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q012",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 3143,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "retry_1",
+          "excluded": null
+        },
+        {
+          "query_id": "q013",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The maximum payload size is 10 megabytes.",
+          "outcome_match": true,
+          "observed_terminal_ms": 5613,
+          "recall_at_8": 0.5,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q014",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The default request rate limit is 100 requests per second per tenant.",
+          "outcome_match": true,
+          "observed_terminal_ms": 5117,
+          "recall_at_8": 0.5,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q015",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Strict endpoints limit callers to 20 requests per second.",
+          "outcome_match": true,
+          "observed_terminal_ms": 4091,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q016",
+          "expected_outcome": "abstained",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": true,
+          "observed_terminal_ms": 3063,
+          "recall_at_8": null,
+          "rr_at_8": null,
+          "retrieval_attempt": "initial",
+          "excluded": "no_positive_judgments"
+        },
+        {
+          "query_id": "q017",
+          "expected_outcome": "abstained",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": true,
+          "observed_terminal_ms": 2596,
+          "recall_at_8": null,
+          "rr_at_8": null,
+          "retrieval_attempt": "initial",
+          "excluded": "no_positive_judgments"
+        },
+        {
+          "query_id": "q018",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 15943,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q019",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 2082,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q020",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 2644,
+          "recall_at_8": 1.0,
+          "rr_at_8": 0.5,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q021",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Token revocation takes effect within 60 seconds of the revoke call, but the default token lifetime is 30 days.",
+          "outcome_match": true,
+          "observed_terminal_ms": 14732,
+          "recall_at_8": 1.0,
+          "rr_at_8": 0.3333333333333333,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q022",
+          "expected_outcome": "abstained",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": true,
+          "observed_terminal_ms": 9673,
+          "recall_at_8": null,
+          "rr_at_8": null,
+          "retrieval_attempt": "initial",
+          "excluded": "no_positive_judgments"
+        },
+        {
+          "query_id": "q023",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Strict endpoints limit callers to 20 requests per second.",
+          "outcome_match": true,
+          "observed_terminal_ms": 7200,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q024",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Deletion requests are completed within 5 business days.",
+          "outcome_match": true,
+          "observed_terminal_ms": 7169,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q025",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "The study covered 12 catchments.",
+          "outcome_match": true,
+          "observed_terminal_ms": 6663,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "initial",
+          "excluded": null
+        },
+        {
+          "query_id": "q026",
+          "expected_outcome": "completed",
+          "status": "completed",
+          "answer": "Parental leave is granted for 6 months at full pay.",
+          "outcome_match": true,
+          "observed_terminal_ms": 14882,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "retry_1",
+          "excluded": null
+        },
+        {
+          "query_id": "q027",
+          "expected_outcome": "completed",
+          "status": "abstained",
+          "answer": "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
+          "outcome_match": false,
+          "observed_terminal_ms": 14369,
+          "recall_at_8": 1.0,
+          "rr_at_8": 1.0,
+          "retrieval_attempt": "retry_1",
+          "excluded": null
+        }
+      ]
+    }
+  ]
+}

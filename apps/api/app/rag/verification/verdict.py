@@ -19,6 +19,11 @@ from enum import StrEnum
 # non-retrieval problem. Lives here so verdict computation and the verifier
 # share one definition.
 _REFUSAL_REGEXES = (
+    re.compile(
+        r"^(?:the )?(?:premise|(?:provided |retrieved )?(?:context|evidence|text|passages?)) "
+        r"(?:does|do) not (?:specify|state|mention|provide) [^.!?]+[.!?]?"
+        r"(?:\s*\[segment (?:n|\d+)\])?[.]?$"
+    ),
     re.compile(r"couldn.?t verify"),
     re.compile(r"could not verify"),
     re.compile(r"cann?ot (provide|give|answer|verify|ground)"),
@@ -51,7 +56,7 @@ def is_refusal_answer(answer: str | None) -> bool:
     normalized = _SEGMENT_CITE_RE.sub("", answer).strip().lstrip("-* ").rstrip(".")
     if normalized == "ABSTAIN":
         return True
-    lowered = answer.lower()
+    lowered = answer.strip().lower()
     return any(rx.search(lowered) for rx in _REFUSAL_REGEXES)
 
 

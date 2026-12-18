@@ -392,66 +392,38 @@ async def test_rewrite_prompt_uses_neutral_acronym_example(
 @patch("app.rag.agent.graph.get_collection")
 @patch("app.rag.agent.graph.get_verification_model")
 @pytest.mark.asyncio
-async def test_recovery_empty_rewrite_on_abstain_short_circuits(mock_model, mock_collection):
-    """Empty rewrite after ABSTAIN reuses saved chunks (no repeat spend)."""
-    mock_response = MagicMock()
-    mock_response.content = "   "
-    mock_llm = MagicMock()
-    mock_llm.ainvoke = AsyncMock(return_value=mock_response)
-    mock_llm.bind = MagicMock(return_value=mock_llm)
-    mock_model.return_value = mock_llm
-
-    mock_db = MagicMock()
-    mock_db.insert_one = AsyncMock()
-    mock_collection.return_value = mock_db
-
+@pytest.mark.parametrize(
+    ("answer", "rewrite"),
+    [
+        ("ABSTAIN", " "),
+        ("There is insufficient evidence to answer this.", ""),
+        ("ABSTAIN", "helmets original"),
+    ],
+)
+async def test_recovery_unproductive_rewrite_ends_with_refusal(
+    mock_model, mock_collection, answer, rewrite
+):
+    mock_llm = mock_model.return_value
+    mock_llm.bind.return_value = mock_llm
+    mock_llm.ainvoke = AsyncMock(return_value=MagicMock(content=rewrite))
+    mock_collection.return_value.insert_one = AsyncMock()
     state = {
         "analysis_id": "64ee39d09c6292376e191983",
         "query": "original",
-        "current_query": "original",
-        "answer": "ABSTAIN",
+        "current_query": "original helmets",
+        "answer": answer,
         "claims": [],
         "chunks": [{"text": "same evidence"}],
         "attempts": 0,
-        "recovery_strategy": None,
+        "diagnosis_type": "RETRIEVAL_FAILURE",
+        "verdict_status": "FAIL",
     }
-
     res = await recovery_node(state)
-    assert res["current_query"] == "original"
-    assert res["recovery_strategy"] == "regenerate"
-
-
-@patch("app.rag.agent.graph.add_trace_event", AsyncMock())
-@patch("app.rag.agent.graph.get_collection")
-@patch("app.rag.agent.graph.get_verification_model")
-@pytest.mark.asyncio
-async def test_recovery_empty_rewrite_on_hedge_short_circuits(mock_model, mock_collection):
-    """Empty rewrite after a hedged refusal also reuses saved chunks."""
-    mock_response = MagicMock()
-    mock_response.content = ""
-    mock_llm = MagicMock()
-    mock_llm.ainvoke = AsyncMock(return_value=mock_response)
-    mock_llm.bind = MagicMock(return_value=mock_llm)
-    mock_model.return_value = mock_llm
-
-    mock_db = MagicMock()
-    mock_db.insert_one = AsyncMock()
-    mock_collection.return_value = mock_db
-
-    state = {
-        "analysis_id": "64ee39d09c6292376e191983",
-        "query": "original",
-        "current_query": "original",
-        "answer": "There is insufficient evidence to answer this.",
-        "claims": [],
-        "chunks": [{"text": "same evidence"}],
-        "attempts": 0,
-        "recovery_strategy": None,
-    }
-
-    res = await recovery_node(state)
-    assert res["current_query"] == "original"
-    assert res["recovery_strategy"] == "regenerate"
+    assert res["recovery_next"] == "end"
+    assert res["recovery_strategy"] is None
+    assert res["answer"] == answer
+    assert res["diagnosis_type"] == "RETRIEVAL_FAILURE"
+    mock_llm.ainvoke.assert_awaited_once()
 
 
 @patch("app.rag.agent.graph.add_trace_event", AsyncMock())

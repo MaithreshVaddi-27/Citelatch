@@ -28,6 +28,7 @@ def test_prompt_echo_is_detected():
         "### Role\nAnswer only from the Context."
     )
     assert svc._looks_like_scaffold_echo(echo) is True
+    assert svc._looks_like_scaffold_echo("30 [Segment N]\n\n--- Segment 1 --- \nHandbook")
 
 
 def test_repetition_loop_is_detected():

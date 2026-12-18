@@ -246,8 +246,9 @@ def test_fused_coverage_rejects_answer_with_no_claims():
 )
 @patch("app.persistence.mongodb.connect_db")
 @patch("app.persistence.mongodb.create_indexes")
+@pytest.mark.parametrize("extracted", [1, 2])
 async def test_partial_fused_output_falls_back_to_full_decomposition(
-    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_fused
+    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_fused, extracted
 ):
     from app.config import get_model_config
 
@@ -258,7 +259,7 @@ async def test_partial_fused_output_falls_back_to_full_decomposition(
     mock_decompose.return_value = [
         "The policy allows access for thirty days.",
         "A separate section lists appeal rights for rejected applicants.",
-    ]
+    ][:extracted]
     mock_batch_verify.return_value = {
         1: {"verdict": "SUPPORTED", "supporting_segments": [1], "explanation": "Supported"},
         2: {"verdict": "SUPPORTED", "supporting_segments": [1], "explanation": "Supported"},
@@ -625,6 +626,21 @@ async def test_cloud_providers_receive_no_foreign_cap(mock_get_model_decomp, moc
     assert calls["BatchNLIVerdict"] == {}
 
 
+def test_verifier_detects_subject_swaps_across_rules():
+    from app.rag.verification.pipeline.orchestrator import _splices_evidence_sentences
+
+    evidence = [
+        "The seller pays shipping for damaged orders. For exchanges the customer pays shipping."
+    ]
+    claim = "Customers pay shipping for damaged orders [Segment 1]."
+    assert _splices_evidence_sentences(claim, evidence)
+    assert not _splices_evidence_sentences("The seller pays shipping for damaged orders.", evidence)
+    assert not _splices_evidence_sentences("The merchant covers freight.", evidence)
+    assert not _splices_evidence_sentences(
+        claim, [*evidence, "Customers pay shipping for damaged orders."]
+    )
+
+
 def test_is_refusal_answer_matrix():
     """Refusal gate: hedges skip verification; grounded text never matches."""
     from app.rag.verification.verifier import is_refusal_answer
@@ -636,6 +652,13 @@ def test_is_refusal_answer_matrix():
     assert is_refusal_answer("I cannot answer from the provided context.") is True
     assert is_refusal_answer("Unable to ground this claim in evidence.") is True
     assert is_refusal_answer("There is insufficient evidence to answer.") is True
+    assert is_refusal_answer(
+        "The premise does not specify a postal code for the Harbor Bikes returns warehouse."
+        " [Segment N]"
+    )
+    assert is_refusal_answer("The context does not mention a postal code.")
+    assert not is_refusal_answer("Helmets that have been worn outdoors cannot be returned.")
+    assert not is_refusal_answer("The text does not specify a fee. The next page lists $5.")
     assert is_refusal_answer("No verifiable claims in the answer.") is True
     assert is_refusal_answer("This cannot be verified from the sources.") is True
     # Grounded answers — including ones that QUOTE the word in passing — pass.

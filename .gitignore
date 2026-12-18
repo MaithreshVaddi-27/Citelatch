@@ -4,6 +4,8 @@
 # silently untrackable.
 .env
 .env.*
+.envrc.local
+.env-*
 !.env.example
 # Test env is committed on purpose: synthetic dummies only, so the suite is
 # hermetic and never reads a developer's real .env.
@@ -275,7 +277,12 @@ audit-*.png
 # ─── SQLite runtime caches (embedding disk cache, etc.) ───────────────────────
 *.sqlite
 *.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 *.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
 *.db
 *.db-wal
 *.db-shm
@@ -290,8 +297,17 @@ audit-*.png
 !/docs/evaluation/results/llama_cpp/manual-smoke-2026-12-08.md
 experiments/results/e1/cache/
 experiments/results/_cache/
-# NOTE: docs/backend/*_results.json ARE tracked on purpose. The living backend
-# log cites them as frozen evidence snapshots; do not add a rule here.
+# Default outputs from apps/api/scripts/{bench,eval} when launched from either
+# working directory. Keep reviewed docs/engineering/benchmark-results/ visible.
+trustrag_bench_creds.json
+/bench_results.json
+/bench_api_results.json
+/quality_results.json
+/eval_accuracy_v2.json
+/apps/api/bench_results.json
+/apps/api/bench_api_results.json
+/apps/api/quality_results.json
+/apps/api/eval_accuracy_v2.json
 
 # ─── Cross-platform launcher scratch state ─────────────────────────────────────
 # serve.py keeps PIDs and logs in the OS temp dir, but honour an explicit

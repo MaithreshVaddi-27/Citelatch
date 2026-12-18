@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import platform
 import threading as _threading
+from collections.abc import Collection
 from typing import Any
 
 import structlog
@@ -101,6 +102,26 @@ class ModelConfig:
             or self.llm_model_for("llama_cpp")
         )
 
+    def preferred_local_model(self, provider: str, available: Collection[str]) -> str:
+        """Resolve the API default without enabling an undiscovered model."""
+        default = self.llm_model_for(provider)
+        if provider == "ollama" and _blank_as_none("OLLAMA_MODEL"):
+            return default
+        if provider == "mlx" and _blank_as_none("MLX_MODEL"):
+            return default
+        if provider == "llama_cpp" and (
+            _blank_as_none("LLAMACPP_MODEL") or _blank_as_none("LLAMA_CPP_MODEL")
+        ):
+            return default
+        preferred = self._get("llm", "preferred_local_models", provider, required=False)
+        if isinstance(preferred, list):
+            for model in preferred:
+                if isinstance(model, str) and model in available:
+                    return model
+        if len(available) == 1:
+            return next(iter(available))
+        return default
+
     def llm_model_for(self, provider: str) -> str:
         """Resolve the model id for an explicit provider (not the configured one)."""
         self._get("llm")
@@ -127,7 +148,7 @@ class ModelConfig:
             # MLX server cannot serve (exact-match routing → 404).
             # Required yaml key — fail fast if absent.
             return str(self._get("llm", "model_mlx"))
-        env_model = os.environ.get("LLM_MODEL") or os.environ.get("GEMINI_MODEL")
+        env_model = _blank_as_none("GEMINI_MODEL") or _blank_as_none("LLM_MODEL")
         if env_model:
             return env_model
         if p == "gemini":
@@ -315,7 +336,13 @@ class ModelConfig:
         """
         val = self._get("llm", "supported_models_gemini")
         if isinstance(val, list) and val:
-            return [str(m) for m in val]
+            models = [str(m) for m in val]
+            # The analysis schema already accepts an operator-set Gemini model.
+            # Discovery and the access probe must expose that same choice.
+            override = _blank_as_none("GEMINI_MODEL") or _blank_as_none("LLM_MODEL")
+            if override and override not in models:
+                models.append(override)
+            return models
         raise KeyError("Required key 'llm.supported_models_gemini' missing from models.yaml")
 
     @property

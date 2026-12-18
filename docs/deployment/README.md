@@ -19,30 +19,25 @@
 
 ## Prerequisites
 
-- Python 3.11+
-- Node.js 22+
-- Docker + Docker Compose (for local dev)
-- Git
+- Python 3.11 or 3.12, uv, Git and Node.js 22+
+- MongoDB and one inference provider
+- Docker Compose only for container deployments
 
 ---
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` and fill in what you need (split responsibilities: secrets/endpoints here; model IDs and providers in `apps/api/config/models.yaml`):
-
-```bash
-cp .env.example .env
-```
+Follow the [setup for your shell](../../README.md#1-prepare-the-project) to create the root `.env` without replacing an existing file. Restart the API after changing settings.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `MONGODB_URI` | Yes | MongoDB Atlas or local connection string |
-| `MONGODB_DATABASE` | Yes | Database name (default: `trustrag_db`) |
-| `QDRANT_URL` | Yes | Qdrant URL: `local` (embedded) or `http://localhost:6335` |
+| `MONGODB_DATABASE` | No | Database name (default: `trustrag_db`) |
+| `QDRANT_URL` | No | The template sets `local` for embedded storage. Without an override, the native API expects `http://localhost:6333`. |
 | `QDRANT_API_KEY` | Prod only | Qdrant Cloud API key |
 | `JWT_SECRET` | Yes | Min 32-char random secret |
-| `CORS_ORIGINS` | Yes | Comma-separated allowed origins |
-| `GEMINI_API_KEY` | Conditional | Only if models.yaml uses gemini AND the `cloud` extra is installed |
+| `CORS_ORIGINS` | No | Comma-separated allowed origins |
+| `GEMINI_API_KEY` | Conditional | Required when using Gemini, along with the `cloud` extra |
 | `TAVILY_API_KEY` | No | Required for opt-in Tavily web search (with the `cloud` extra) |
 | `HF_TOKEN` | No | Read-only token to avoid Hub rate-limits on embedding download |
 | `APP_ENV` | No | `development` (default) + `staging`/`production` |
@@ -50,78 +45,23 @@ cp .env.example .env
 | `JWT_EXPIRY_MINUTES` | No | JWT lifetime, default 60 |
 | `RATE_LIMIT_PER_MINUTE` | No | Global abuse guard per client per route, default 240. Auth routes add tighter caps (register 3/hour, login 5/minute) |
 | `MODEL_CACHE_DIR` | No | Where the ONNX weights live, default `apps/api/.model_cache` |
-| `LOCAL_LLM_MAX_CONCURRENCY` | No | Concurrent local generations, default 1 (raise only on parallel servers) |
+| `LOCAL_LLM_MAX_CONCURRENCY` | No | Concurrent local generations. Defaults depend on RAM. Use 1 for serial servers. |
 | `AI_PROVIDER`, `*_MODEL`, `*_BASE_URL`, `EMBEDDING_DIM` | No | Per-deploy overrides; env wins over models.yaml/ports.yaml (see `.env.example`) |
 | `FUSED_DECOMPOSE_VERIFY` | No | `1`/`0` kill-switch for the fused decompose+verify fast path |
 | `MAX_ANALYSIS_SECONDS` | No | Deadline between pipeline stages, default 600 (`0` disables) |
 | `MALLOC_ARENA_MAX`, `TOKENIZERS_PARALLELISM` | No | Allocator tuning (`1`, `false`) to cut glibc/tokenizer RAM overhead |
 | `OLLAMA_KV_CACHE_TYPE`, `OLLAMA_FLASH_ATTENTION`, `OLLAMA_MAX_LOADED_MODELS`, `OLLAMA_NUM_PARALLEL` | No | Ollama **server** memory tuning — set in the shell before `ollama serve`, not read by the backend |
 
-<!-- AUTO-GENERATED: env-vars -->
-> Generated from `.env.example` and `apps/api/app/config/settings.py`. Keep it in sync
-> with the code — a variable that is not in the code does nothing.
-
-The full list of optional knobs lives in [`.env.example`](../../.env.example). Every
-line there is commented out except the ones you actually need to fill in.
-
-Generate a strong JWT secret:
-```bash
-python -c "import secrets; print(secrets.token_hex(64))"
-```
+See the [environment template](../../.env.example) for optional settings and [model preferences](../../README.md#supported-llm-providers) for discovery rules.
 
 ---
 
 ## Local Development
 
-### Option 1: Docker Compose (recommended)
+For native installations, follow the [macOS, Linux or Windows setup](../../README.md#installation). Bootstrap exports the local ONNX BGE embedding model and optional cross-encoder. Use `scripts/setup/bootstrap.py --verify` with the project interpreter to check both cached files offline.
 
-The API runs in a Linux container, so `auto` selects llama.cpp even on an
-Apple Silicon Docker host. Start the model server separately; Compose points
-inference URLs at `host.docker.internal`. To use a Mac-hosted MLX server, set
-`AI_PROVIDER=mlx` in the root `.env`. Verify the selected endpoint is reachable
-from the API container and keep unauthenticated model servers off public networks.
+For [Docker Compose](../../README.md#docker-compose), export the models on the host first. The API runs in Linux, so `auto` selects llama.cpp even on an Apple Silicon host. For a Mac-hosted MLX server set `AI_PROVIDER=mlx`. Check that the container can reach the selected inference endpoint and host MongoDB. Compose uses embedded Qdrant by default.
 
-```bash
-# 1. Set up environment
-cp .env.example .env
-# Set JWT_SECRET in .env; set GEMINI_API_KEY only if using Gemini.
-# Compose overrides MONGODB_URI and QDRANT_URL to use host MongoDB and container Qdrant.
-
-# 2. Start services
-docker compose up
-
-# 3. Verify
-curl -fsS http://localhost:8000/api/v1/health/ready
-# Frontend: http://localhost:5173
-```
-
-### Option 2: Manual (local-first lean setup)
-
-Start MongoDB and configure `.env` for your storage endpoints. Install the
-API package first: both Bash inference launchers use the backend virtualenv
-for configuration. From the repo root on macOS or Linux:
-
-```bash
-python3.11 -m venv apps/api/.venv
-apps/api/.venv/bin/python -m pip install -e 'apps/api[dev,local-models]'
-(cd apps/web && npm ci)
-```
-
-Then start the [configured inference server](../../README.md#supported-llm-providers)
-in a separate terminal. See the [macOS](../../README.md#2a-macos),
-[llama.cpp](../../README.md#llamacpp-on-macos-linux-and-wsl), or
-[native Windows](../../README.md#2c-windows-powershell) steps. On macOS or
-Linux, finish from the repo root:
-
-```bash
-apps/api/.venv/bin/python scripts/setup/bootstrap.py
-(cd apps/api && .venv/bin/python -m uvicorn app.main:app --reload --port 8000)
-```
-
-In another terminal, run `cd apps/web && npm run dev` from the repo root.
-
-> **Embeddings:** TRUSTRAG runs one local embedding engine — ONNX BGE (`BAAI/bge-small-en-v1.5`, 384d) from `embedding.model` in `models.yaml`. Zero cloud cost, zero keys, no provider choice. One-time fetch with `apps/api/.venv/bin/python scripts/setup/bootstrap.py`. Cloud embeddings were removed.
->
 > **OCR:** scanned/image PDF pages fall back to local RapidOCR-ONNX (`rapidocr-onnxruntime`, a default `pyproject.toml` dependency reusing the shipped `onnxruntime` — no Dockerfile change, no system binaries). Models download once to `~/.onnx` on the first scanned page and are cached afterwards: **pre-warm on deploy** (ingest one scanned PDF) or the first scanned upload stalls on the download. Disable per-deploy with `ingestion.ocr.enabled: false` in `models.yaml` if scanned input is out of scope.
 >
 > **Re-index windows (combine into one operator re-upload):** pre-IDF Qdrant collections recreate empty on next init (sparse values are scoring-incompatible); the newline-preserving normalization change shifts chunk text/embeddings; switching `ingestion.chunking_strategy` changes boundaries. All three require document re-upload.
@@ -133,7 +73,7 @@ In another terminal, run `cd apps/web && npm run dev` from the repo root.
 1. Create a free account at [mongodb.com/atlas](https://www.mongodb.com/atlas)
 2. Create a **free M0 cluster** (512MB storage — sufficient for MVP)
 3. Create a database user with read/write access
-4. Whitelist your IP address (or `0.0.0.0/0` for development — not recommended for production)
+4. Allow access from the API host’s outbound IP address.
 5. Get the connection string: `Clusters → Connect → Connect your application → Python`
 6. Set `MONGODB_URI` in `.env`
 
@@ -150,11 +90,7 @@ For production, use Qdrant Cloud free tier:
 3. Get the cluster URL and API key
 4. Set `QDRANT_URL` and `QDRANT_API_KEY` in `.env`
 
-For local development, use the Docker Compose Qdrant service:
-```
-QDRANT_URL=http://localhost:6335
-QDRANT_API_KEY=   # empty = no auth
-```
+For local embedded storage keep `QDRANT_URL=local`. If you enable the optional Compose `qdrant` profile, use `DOCKER_QDRANT_URL=http://qdrant:6333` for the containerized API or `QDRANT_URL=http://localhost:6335` for a native API.
 
 ---
 
@@ -162,12 +98,7 @@ QDRANT_API_KEY=   # empty = no auth
 
 Follow these steps only if you select Gemini. The default stack uses local MLX or llama.cpp plus ONNX BGE embeddings and does not need a cloud inference key.
 
-1. Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
-2. Create an API key (free tier available)
-3. Set `GEMINI_API_KEY` in `.env`
-4. Verify the configured model ID (`gemini-4-hydrogen` by default in `apps/api/config/models.yaml`) is available for your API key
-
-> **Model ID verification:** Run `python -c "from app.llm.model_registry import get_llm; print(get_llm())"` after setting up credentials.
+Install the [cloud extra](../../README.md#optional-gemini-and-web-search), set `GEMINI_API_KEY` in the private root `.env` and restart the API. The default is `gemini-3.5-flash-lite`. Set `GEMINI_MODEL` to override it. The authenticated Playground access check reads metadata for that default. Verify generation separately with a synthetic document before sending private data.
 
 ---
 
@@ -188,7 +119,7 @@ Deploy directly using `apps/api/Dockerfile`:
 3. Select your repository: `TrustRAG` and the branch you intend to deploy.
 4. Configure the environment variables:
    - `JWT_SECRET`: *(auto-generated by Render)*
-   - `GEMINI_API_KEY`: *(only if models.yaml uses gemini)*
+   - `GEMINI_API_KEY`: *(only when using Gemini)*
    - `MONGODB_URI`: Paste your MongoDB Atlas connection string
    - `QDRANT_URL`: Paste your Qdrant cluster URL
    - `QDRANT_API_KEY`: Paste your Qdrant API key
@@ -301,10 +232,9 @@ GET /api/v1/health/detailed
 MongoDB indexes are created automatically on startup (idempotent).
 
 When you change the embedding model in `models.yaml`:
-1. Increment `embedding.version`
-2. All existing Qdrant collections become stale
-3. Re-ingest documents: delete the old Qdrant collection and re-upload documents
-4. The system will detect embedding version mismatches and warn
+1. Preserve the original documents and back up the existing index.
+2. Increment `embedding.version` and verify the new model and vector dimensions.
+3. Re-ingest into a fresh knowledge base. Check retrieval before switching users to it.
 
 The same re-upload applies when the **sparse config changes** (pre-IDF collections
 recreate empty on next init), when **normalization/chunking changes** (chunk text and
@@ -389,15 +319,13 @@ Knowledge bases indexed with a retired embedding model must be re-uploaded.
 ### Local model server offline
 
 - Native Apple Silicon macOS: start MLX with `./scripts/servers/start_mlx_server.sh`.
-- Other platforms: start llama.cpp with `./scripts/servers/start_local_llm.sh` or use the [native Windows command](../../README.md#2c-windows-powershell).
+- On other platforms, start llama.cpp with `./scripts/servers/start_local_llm.sh` or use the [standalone server command](../../README.md#2-configure-local-inference) on Windows.
 - For opt-in Ollama: start `ollama serve` if Ollama is not already running.
 - Confirm the selected provider and exact model ID with authenticated `GET /api/v1/models/providers`. A healthy storage check does not prove inference works.
 
 ### Gemini API errors (only when a Gemini provider/model is selected)
 
-- Verify `GEMINI_API_KEY` is set
-- Verify the configured Gemini model ID (default `gemini-4-hydrogen`) is available in your region/plan at [AI Studio](https://aistudio.google.com)
-- Check rate limits (Gemini free tier: 15 RPM, 1M tokens/day)
+See [Gemini troubleshooting](onboarding-troubleshooting.md#gemini-access). Check model availability and current quota for the configured project.
 
 ### CORS errors in browser
 

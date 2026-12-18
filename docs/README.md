@@ -4,11 +4,11 @@ Start with [installation](../README.md#installation), [dashboard metrics](../REA
 
 For the [agent handoff](agent-handoff/README.md), start with the [decision log](agent-handoff/decision-log.md) and [execution log](agent-handoff/execution-log.md). They supersede dated plans. See the [independent review](agent-handoff/codex-initial-review.md), [paired E4 pilot](agent-handoff/p04-e4-paired-pilot.md) and [E2 input freeze](agent-handoff/p04-e2-input-freeze.md) for the Dec 13–16 evidence. Historical audits remain available for provenance.
 
-> The backend audit and every change made against it live in one **living log**:
-> [`engineering/backend-changelog-and-recommendations.md`](engineering/backend-changelog-and-recommendations.md).
-> The JSON files under `engineering/benchmark-results/` are **frozen evidence snapshots** cited by that
-> log, not disposable output. Regenerate them deliberately with the scripts in
-> `apps/api/scripts/`; new local runs should stay out of the tracked tree.
+## Backend evidence
+
+- [Model checks and known failures](engineering/backend-model-readiness-2026-12-18.md) include [reviewed per-query data](engineering/benchmark-results/backend-2026-12-18.json) for four providers.
+- [Evaluation methodology](evaluation/methodology.md) explains the 27-question baseline, document identity checks and metric exclusions.
+- [Engineering history](engineering/backend-changelog-and-recommendations.md) records earlier changes. Preserve the snapshots in `engineering/benchmark-results/`. Keep raw local runs in `evaluation/results/`.
 
 ---
 

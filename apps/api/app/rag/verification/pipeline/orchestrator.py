@@ -30,6 +30,7 @@ from app.persistence.mongodb import Collections
 from app.persistence.mongodb import get_collection as _mongodb_get_collection
 from app.rag.generation.context import extract_citations
 from app.rag.generation.generator import format_context_with_chunk_indices
+from app.rag.ingestion.text.stemming import stem_word
 from app.rag.verification.coercion import reconcile_verdict_with_explanation
 from app.rag.verification.meta import (
     _filter_degenerate_claims,
@@ -222,6 +223,27 @@ def _durations(text: str) -> set[tuple[str, str]]:
     return set(_DURATION.findall(text.lower()))
 
 
+def _splices_evidence_sentences(claim: str, evidence: list[str]) -> bool:
+    """Detect near-verbatim claims that join different rules at a shared phrase."""
+
+    def words(text: str) -> list[str]:
+        return [stem_word(w) for w in re.findall(r"\w+", text.casefold())]
+
+    tokens = words(re.sub(r"\[Segment\s+\d+\]", "", claim))
+    # Two overlapping trigrams are the shortest possible splice.
+    if len(tokens) < 4:
+        return False
+    needed = set(zip(tokens, tokens[1:], tokens[2:], strict=False))
+    vocabulary = set(tokens)
+    for passage in evidence:
+        for sentence in re.split(r"[.!?;]\s+|\n+", passage):
+            source = words(sentence)
+            if vocabulary.issubset(source):
+                return False
+            needed.difference_update(zip(source, source[1:], source[2:], strict=False))
+    return not needed
+
+
 # ─── Main orchestrator ──────────────────────────────────────────────────────
 
 
@@ -250,7 +272,9 @@ async def execute_claim_verification(
     cfg = get_model_config()
     caps = cfg.tier_caps(provider)
     max_claims = caps["max_verification_claims"]
-    context_str, context_chunk_indices = format_context_with_chunk_indices(chunks)
+    context_str, context_chunk_indices = format_context_with_chunk_indices(
+        chunks, provider=provider
+    )
 
     claims_texts: list[str] = []
     results_map: dict[int, dict[str, Any]] = {}
@@ -338,37 +362,23 @@ async def execute_claim_verification(
         except TimeoutError:
             claims_texts = [answer] if answer and answer.strip() else []
         decomposition_ms += int((time.monotonic() - decomp_started) * 1000)
-        if not claims_texts and answer and not is_refusal_answer(answer):
-            parts = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if len(s.strip()) > 40]
-            if parts:
-                logger.info(
-                    "Empty structured decomposition; split answer into sentences",
-                    sentences=len(parts),
-                )
-                claims_texts = parts
-        if len(claims_texts) == 1 and len(claims_texts[0]) > 400:
-            parts = [
-                s.strip()
-                for s in re.split(r"(?<=[.!?])\s+", claims_texts[0])
-                if len(s.strip()) > 40
-            ]
-            if parts:
-                logger.info("Split fallback answer blob into sentences", sentences=len(parts))
-                claims_texts = parts
-
         claims_texts = [c for c in claims_texts if not _is_meta_claim(c)]
         claims_texts = _filter_degenerate_claims(claims_texts)
-        if not claims_texts:
-            parts = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if len(s.strip()) > 40]
-            if parts:
-                logger.info(
-                    "All claims filtered as degenerate; sentence-split answer fallback",
-                    sentences=len(parts),
-                )
+        # A single extracted fact must not stand in for a multi-sentence answer.
+        single_claim_fallback = len(claims_texts) == 1 and (
+            len(claims_texts[0]) > 400 or not _fused_claims_cover_answer(answer, claims_texts)
+        )
+        if (not claims_texts or single_claim_fallback) and answer and not is_refusal_answer(answer):
+            parts = [
+                s.strip()
+                for s in re.split(r"(?<=[.!?])\s+", answer)
+                if s.strip() and not _is_meta_claim(s)
+            ]
+            if not claims_texts or len(parts) > 1:
                 claims_texts = _filter_degenerate_claims(parts)
-            else:
-                _flush_timings()
-                return []
+        if not claims_texts:
+            _flush_timings()
+            return []
 
         claims_texts, _ = _dedupe_claims_and_map(claims_texts)
 
@@ -477,7 +487,9 @@ async def execute_claim_verification(
                 if not pairs:
                     continue
                 mini_chunks = [chunk for chunk, _ in pairs]
-                mini_str, mini_indices = format_context_with_chunk_indices(mini_chunks)
+                mini_str, mini_indices = format_context_with_chunk_indices(
+                    mini_chunks, provider=provider
+                )
                 re_nli_started = time.monotonic()
                 try:
                     re_res = await _await_nli_call(
@@ -610,6 +622,13 @@ async def execute_claim_verification(
                 state = UNCHECKED_CLAIM_STATE
                 explanation = "The cited evidence does not explicitly verify the claimed duration."
                 supporting_evidence_ids = []
+
+        if state == "SUPPORTED" and _splices_evidence_sentences(
+            text, [evidence_text.get(eid, "") for eid in supporting_evidence_ids]
+        ):
+            state = UNCHECKED_CLAIM_STATE
+            explanation = "The cited sentences do not establish the combined claim."
+            supporting_evidence_ids = []
 
         if state in ("SUPPORTED", "CONTRADICTED", "NEUTRAL"):
             for cited_num in extract_citations(text):

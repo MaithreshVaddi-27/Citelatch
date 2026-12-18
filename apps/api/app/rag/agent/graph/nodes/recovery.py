@@ -211,7 +211,6 @@ def _decide_next_round(state: AgentState, cfg: Any) -> str:
 
 async def _execute_query_rewrite(
     state: AgentState,
-    prior_answer: str | None,
     missing_claims_snapshot: list[str],
     cfg: Any,
 ) -> None:
@@ -283,6 +282,7 @@ against the newly served segments.</loop>
             not new_query
             or len(new_query) < 3
             or _is_effectively_identical_query(state["query"], new_query)
+            or _is_effectively_identical_query(state["current_query"], new_query)
         ):
             # Small local models sometimes return an empty rewrite or token-equivalent text.
             # An empty or identical query would waste a full retrieval+generation
@@ -292,20 +292,9 @@ against the newly served segments.</loop>
                 original=state["query"],
                 rewritten=new_query,
             )
-            if is_refusal_answer(prior_answer) and state.get("chunks"):
-                # ...and the model already refused these exact chunks:
-                # re-searching the identical query can only return the
-                # same context for a certain repeat refusal. Route
-                # through regenerate so retrieval short-circuits and
-                # the futile-generation guard skips the repeat call —
-                # the round then costs ~zero instead of minutes.
-                state["recovery_strategy"] = "regenerate"
-                # Restore the refusal cleared above: it arms the
-                # futile-generation guard (regenerate + refusal +
-                # unchanged chunks → skip) so the round costs ~zero.
-                state["answer"] = prior_answer
-            else:
-                state["recovery_strategy"] = None
+            # End here. The caller restores the last verification snapshot,
+            # including any refusal, without asking for the same rewrite again.
+            state["recovery_strategy"] = None
         else:
             logger.info(
                 "Query rewritten successfully",
@@ -396,8 +385,6 @@ async def recovery_node(state: AgentState) -> AgentState:
         missing_claims_snapshot = [
             c["text"] for c in state.get("claims", []) if c.get("state") != "SUPPORTED"
         ]
-        # Snapshot the refused answer too: the empty-rewrite guard below needs
-        # to know the model already abstained on these chunks.
         prior_answer = state.get("answer")
         prior_diagnosis = state.get("diagnosis_type")
 
@@ -433,7 +420,7 @@ async def recovery_node(state: AgentState) -> AgentState:
 
         try:
             if strategy == "query_rewrite":
-                await _execute_query_rewrite(state, prior_answer, missing_claims_snapshot, cfg)
+                await _execute_query_rewrite(state, missing_claims_snapshot, cfg)
             elif strategy == "re_retrieve":
                 await _execute_re_retrieve(state, prior_answer, cfg)
             elif strategy == "regenerate":
