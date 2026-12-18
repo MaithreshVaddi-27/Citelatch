@@ -106,10 +106,17 @@ def _raise_for_status(res: httpx.Response, norm: str, model: str, hint: str) -> 
             details = res.json()["error"]["details"]
         except (KeyError, TypeError, ValueError):
             details = []
-        if isinstance(details, list) and any(
-            isinstance(item, dict) and item.get("reason") == "ACCOUNT_STATE_INVALID"
-            for item in details
-        ):
+        reasons = (
+            [item.get("reason") for item in details if isinstance(item, dict)]
+            if isinstance(details, list)
+            else []
+        )
+        if "CONSUMER_SUSPENDED" in reasons:
+            raise LLMUnavailableError(
+                "Google suspended access for the Gemini project (CONSUMER_SUSPENDED). "
+                "Check project status or use a key from an enabled project and restart the API."
+            )
+        if "ACCOUNT_STATE_INVALID" in reasons:
             raise LLMUnavailableError(
                 "Google rejected the Gemini account (ACCOUNT_STATE_INVALID). "
                 "Check account and project access in Google AI Studio before retrying."

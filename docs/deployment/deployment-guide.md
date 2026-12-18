@@ -60,12 +60,7 @@ graph TD
 
 ### 1.3 Google AI Studio (Gemini API — conditional)
 
-Only needed when a Gemini provider/model is selected in `models.yaml`. The default
-stack (llama.cpp/Ollama + local BGE/ONNX embeddings) boots with zero keys.
-
-1. Go to [Google AI Studio API Keys](https://aistudio.google.com/app/apikey).
-2. Click **Create API Key** and copy your `GEMINI_API_KEY`.
-3. Verify access to the configured Gemini model (default `gemini-4-hydrogen`, standard free quota available).
+Follow the [Gemini setup](../../README.md#optional-gemini-and-web-search) only when enabling cloud inference. Install the cloud extra in the API deployment, supply `GEMINI_API_KEY` through the host's secret settings and restart the API. The default is `gemini-3.5-flash-lite`. Check access and quota for the selected model before deploying. Local generation and ONNX embeddings require no Gemini key.
 
 ### 1.4 Generate JWT Secret
 Run this in your local terminal to create a cryptographic 64-byte secret:

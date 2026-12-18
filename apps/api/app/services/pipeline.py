@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 from collections.abc import AsyncGenerator, Mapping
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -126,7 +127,9 @@ def _looks_like_scaffold_echo(answer: str | None) -> bool:
     if not answer:
         return False
     lowered = answer.lower()
-    if any(m in lowered for m in _SCAFFOLD_MARKERS):
+    if any(m in lowered for m in _SCAFFOLD_MARKERS) or re.search(
+        r"(?m)^\s*--- Segment \d+ ---\s*$", answer, re.IGNORECASE
+    ):
         return True
 
     flattened = lowered.replace("\n", " ")
@@ -468,25 +471,10 @@ async def create_analysis(
             probe_provider = "llama_cpp"
         await local_llm_mod.probe_local_llm_server(probe_provider, llm_base_url)
     elif effective_llm_provider == "gemini":
-        # Cloud preflight: confirm the provider can serve the requested model
-        # before the analysis document is written, so a bad key or an unknown
-        # model fails fast with a 503 instead of a mid-run crash. The probe
-        # speaks the provider's own contract (see app.llm.providers.cloud_probe).
-        from app.llm.providers.cloud_probe import (
-            CLOUD_PROBE_TIMEOUT_SECONDS,
-            GEMINI_BASE_URL,
-        )
+        # Check the selected model without spending a generation on a test prompt.
+        from app.llm.providers.cloud_probe import check_gemini_access
 
-        await local_llm_mod.probe_cloud_llm(
-            norm=effective_llm_provider,
-            model=effective_llm_model,
-            base_url=GEMINI_BASE_URL,
-            timeout=CLOUD_PROBE_TIMEOUT_SECONDS,
-            hint=(
-                "Check GEMINI_API_KEY in .env and that the model id is one of "
-                "the supported Gemini models."
-            ),
-        )
+        await check_gemini_access(effective_llm_model)
     analysis_doc = {
         "user_id": ObjectId(user_id_str),
         "knowledge_base_id": ObjectId(schema.knowledge_base_id),

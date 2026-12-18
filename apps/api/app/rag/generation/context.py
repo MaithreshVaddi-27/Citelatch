@@ -101,7 +101,9 @@ def strip_stray_abstain(answer: str) -> str:
         return answer
     text = answer.strip()
     first_line = _CITATION_RE.sub("", text.partition("\n")[0]).strip().lstrip("-* ").rstrip(".")
-    if first_line == "ABSTAIN":
+    if re.fullmatch(
+        r"ABSTAIN(?:\s*\[Segment\s+N(?::\s*\d+)?\])?(?:\s*:.*)?", first_line, re.IGNORECASE
+    ):
         return "ABSTAIN"
     while text:
         stripped_bullet = re.sub(
@@ -437,7 +439,7 @@ def format_context_with_chunk_indices(
     return "\n\n".join(formatted), chunk_indices
 
 
-def format_context(chunks: list[dict[str, Any]]) -> str:
+def format_context(chunks: list[dict[str, Any]], provider: str | None = None) -> str:
     """Format evidence segments into a clean structured block with deduplication."""
-    context, _ = format_context_with_chunk_indices(chunks)
+    context, _ = format_context_with_chunk_indices(chunks, provider=provider)
     return context

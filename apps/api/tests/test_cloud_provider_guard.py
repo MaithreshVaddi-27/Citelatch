@@ -109,3 +109,33 @@ async def test_verification_keeps_generation_config_error(mock_execute) -> None:
     assert result["diagnosis_type"] == "GENERATION_ERROR"
     assert "cloud extra" in result["diagnosis_failures"][0]
     assert result["verdict_status"] == "FAIL"
+
+
+@pytest.mark.parametrize(
+    ("model", "retries", "thinking"),
+    [
+        ("gemini-4-hydrogen", 1, "low"),
+        ("gemini-2.5-flash", 0, None),
+        ("gemini-3.5-flash-lite", 1, None),
+    ],
+)
+def test_gemini_attempt_limit_and_thinking_level(model, retries, thinking):
+    client = pytest.importorskip("langchain_google_genai")
+    with (
+        patch.object(
+            model_registry, "get_settings", return_value=SimpleNamespace(gemini_api_key="test")
+        ),
+        patch.object(client, "ChatGoogleGenerativeAI") as create,
+    ):
+        model_registry._create_llm(
+            provider="gemini",
+            model=model,
+            temperature=0,
+            max_tokens=128,
+            timeout=10,
+            max_retries=retries,
+        )
+    assert create.call_args.kwargs["max_retries"] == retries + 1
+    assert create.call_args.kwargs.get("thinking_level") == thinking
+    if model == "gemini-3.5-flash-lite":
+        assert not {"temperature", "top_p"}.intersection(create.call_args.kwargs)

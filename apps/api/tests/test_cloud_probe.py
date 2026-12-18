@@ -1,18 +1,4 @@
-"""
-Tests for the cloud LLM probe and its call site (audit change B2.1).
-
-The Gemini provider path was completely broken: ``create_analysis`` called
-``probe_cloud_llm`` with two positional arguments against a keyword-only
-signature, so every Gemini analysis died with
-
-    TypeError: probe_cloud_llm() takes 0 positional arguments but 2 were given
-
-*before* the analysis document was written — a 500 with no run, no trace and
-nothing to retry. On top of that, the probe itself spoke an OpenAI-shaped
-``/v1/chat/completions`` contract that Gemini does not accept; it now speaks
-Gemini's native ``generateContent`` contract, the same one
-``langchain-google-genai`` uses at runtime.
-"""
+"""Explicit cloud generation probes and the metadata-only analysis preflight."""
 
 from __future__ import annotations
 
@@ -270,13 +256,7 @@ def mock_kb_doc():
     }
 
 
-def test_create_analysis_calls_the_cloud_probe_with_keyword_arguments(mock_user_doc, mock_kb_doc):
-    """The Gemini preflight must not raise ``TypeError`` any more.
-
-    The call used to be ``probe_cloud_llm(provider, model)`` against a
-    keyword-only signature, so every Gemini analysis died before the analysis
-    document was written.
-    """
+def test_gemini_analysis_checks_model_access_without_generating(mock_user_doc, mock_kb_doc):
     from fastapi.testclient import TestClient
 
     from app.api.deps import get_current_user
@@ -305,7 +285,8 @@ def test_create_analysis_calls_the_cloud_probe_with_keyword_arguments(mock_user_
             patch("app.services.analysis_service.get_collection", return_value=mock_collection),
             patch("app.services.analysis_service.add_trace_event", AsyncMock()),
             patch("app.services.analysis_service.run_analysis_pipeline", AsyncMock()),
-            patch("app.llm.local_llm.probe_cloud_llm", probe),
+            patch("app.llm.providers.cloud_probe.check_gemini_access", probe),
+            patch("app.llm.local_llm.probe_cloud_llm", AsyncMock()) as generate,
         ):
             response = client.post(
                 "/api/v1/analyses",
@@ -318,15 +299,8 @@ def test_create_analysis_calls_the_cloud_probe_with_keyword_arguments(mock_user_
             )
 
         assert response.status_code == 201, response.text
-        probe.assert_awaited_once()
-        kwargs = probe.await_args.kwargs
-        assert kwargs["norm"] == "gemini"
-        assert kwargs["model"] == gemini_model
-        assert kwargs["base_url"].startswith("https://generativelanguage.googleapis.com")
-        assert kwargs["timeout"] > 0
-        # Positional arguments would raise TypeError against the keyword-only
-        # signature — that was the bug.
-        assert not probe.await_args.args
+        probe.assert_awaited_once_with(gemini_model)
+        generate.assert_not_awaited()
     finally:
         app.dependency_overrides.clear()
 
@@ -340,8 +314,19 @@ def test_cloud_probe_blank_timeout_reports_exception_type():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("status", [200, 401, 404])
-async def test_gemini_access_uses_metadata_and_never_echoes_provider_details(status):
+@pytest.mark.parametrize(
+    ("status", "reason", "expected"),
+    [
+        (200, None, None),
+        (401, "ACCOUNT_STATE_INVALID", "ACCOUNT_STATE_INVALID"),
+        (403, "CONSUMER_SUSPENDED", "CONSUMER_SUSPENDED"),
+        (403, "private-string", "HTTP 403"),
+        (404, None, "404"),
+    ],
+)
+async def test_gemini_access_uses_metadata_and_never_echoes_provider_details(
+    status, reason, expected
+):
     from app.llm.providers import cloud_probe
 
     model = "gemini-test"
@@ -349,9 +334,7 @@ async def test_gemini_access_uses_metadata_and_never_echoes_provider_details(sta
     body = (
         {"supportedGenerationMethods": ["generateContent"]}
         if status == 200
-        else {
-            "error": {"message": "private-string", "details": [{"reason": "ACCOUNT_STATE_INVALID"}]}
-        }
+        else {"error": {"message": "private-string", "details": [{"reason": reason}]}}
     )
     request = httpx.Request("GET", url)
     get = AsyncMock(return_value=httpx.Response(status, json=body, request=request))
@@ -365,7 +348,7 @@ async def test_gemini_access_uses_metadata_and_never_echoes_provider_details(sta
             with pytest.raises(LLMUnavailableError) as caught:
                 await cloud_probe.check_gemini_access(model)
             assert "private-string" not in caught.value.message
-            assert ("ACCOUNT_STATE_INVALID" if status == 401 else "404") in caught.value.message
+            assert expected in caught.value.message
     get.assert_awaited_once_with(url, headers={"x-goog-api-key": "private-string"})
 
 

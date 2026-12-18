@@ -130,6 +130,14 @@ class ChatLlamaCppClient(BaseChatModel):
         }
         payload = {k: v for k, v in payload.items() if v is not None}
 
+        name = payload["model"].lower()
+        if (self.provider_label == "MLX" and "qwen3" in name) or (
+            self.provider_label == "llama.cpp" and "smollm3" in name
+        ):
+            payload["chat_template_kwargs"] = {
+                "enable_thinking": kwargs.get("think", cfg.deep_reasoning_mode)
+            }
+
         if kwargs.get("format") == "json" or kwargs.get("response_format"):
             payload["response_format"] = {"type": "json_object"}
 
@@ -140,8 +148,15 @@ class ChatLlamaCppClient(BaseChatModel):
             res.raise_for_status()
             data = res.json()
             choices = data.get("choices", [])
-            content = choices[0].get("message", {}).get("content", "") if choices else ""
-            return ChatResult(generations=[ChatGeneration(message=AIMessage(content=content))])
+            choice = choices[0] if choices else {}
+            message = AIMessage(
+                content=choice.get("message", {}).get("content") or "",
+                response_metadata={
+                    "usage": data.get("usage"),
+                    "finish_reason": choice.get("finish_reason"),
+                },
+            )
+            return ChatResult(generations=[ChatGeneration(message=message)])
         except httpx.ConnectError as exc:
             raise ConfigurationError(
                 f"Cannot connect to {self.provider_label} server at '{self.base_url}'. "

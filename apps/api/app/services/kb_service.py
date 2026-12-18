@@ -59,6 +59,7 @@ def serialize_doc(doc_doc: Mapping[str, Any]) -> DocResponse:
         filename=doc_doc["filename"],
         file_size=doc_doc["file_size"],
         content_hash=doc_doc["content_hash"],
+        version=doc_doc.get("version"),
         ingestion_status=doc_doc.get("ingestion_status", "pending"),
         chunk_count=doc_doc.get("chunk_count"),
         error_message=doc_doc.get("error_message"),

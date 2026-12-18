@@ -105,6 +105,14 @@ class AnalysisCreate(BaseModel):
                 f"({start_hints[provider]}), then refresh."
             )
 
+        # Pin the discovered choice so a refresh cannot change the model
+        # between validation and creation of the analysis record.
+        if (
+            not self.llm_model
+            and provider in ("ollama", "llama_cpp", "mlx")
+            and not operator_llm_overrides[provider]
+        ):
+            self.llm_model = cfg.preferred_local_model(provider, allowed_llms[provider])
         requested_llm_model = (
             self.llm_model
             or operator_llm_overrides.get(provider)

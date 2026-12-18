@@ -91,7 +91,8 @@ class ChatOllamaClient(BaseChatModel):
         endpoint = f"{self.base_url.rstrip('/')}/api/chat"
 
         cfg = get_model_config()
-        default_num_ctx = cfg.local_llm_num_ctx
+        model = kwargs.get("model", self.model)
+        default_num_ctx = cfg.num_ctx_for(model, "ollama")
         default_num_batch = cfg.local_llm_num_batch
         default_keep_alive = cfg.local_llm_keep_alive
 
@@ -125,21 +126,18 @@ class ChatOllamaClient(BaseChatModel):
             options["stop"] = list(dict.fromkeys(_ollama_stops))
 
         payload: dict[str, Any] = {
-            "model": kwargs.get("model", self.model),
+            "model": model,
             "messages": dict_messages,
             "stream": False,
             "options": options,
             "keep_alive": kwargs.get("keep_alive", default_keep_alive),
         }
 
-        # Thinking switch (Ollama ≥ 0.9): a reasoning model can be asked to
-        # answer directly, which skips the reasoning trace. For a task that
-        # does not need reasoning — a query rewrite, say — that trace is the
-        # dominant cost (measured: a rewrite took 16.5 s with thinking and
-        # 0.3 s without). Only sent for models that actually think: a
-        # non-thinking model rejects the field.
         if "think" in kwargs and kwargs["think"] is not None:
             payload["think"] = bool(kwargs["think"])
+        elif model.startswith("granite4.2:"):
+            # This template enables reasoning by default, consuming the answer budget.
+            payload["think"] = cfg.deep_reasoning_mode
 
         requested_format = kwargs.get("format", self.format)
         if requested_format:
@@ -157,8 +155,17 @@ class ChatOllamaClient(BaseChatModel):
                 )
             res.raise_for_status()
             data = res.json()
-            content = data.get("message", {}).get("content", "")
-            return ChatResult(generations=[ChatGeneration(message=AIMessage(content=content))])
+            message = AIMessage(
+                content=data.get("message", {}).get("content") or "",
+                response_metadata={
+                    "usage": {
+                        "prompt_tokens": data.get("prompt_eval_count"),
+                        "completion_tokens": data.get("eval_count"),
+                    },
+                    "finish_reason": data.get("done_reason"),
+                },
+            )
+            return ChatResult(generations=[ChatGeneration(message=message)])
         except httpx.ConnectError as exc:
             raise ConfigurationError(
                 f"Cannot connect to Ollama at '{self.base_url}'. "

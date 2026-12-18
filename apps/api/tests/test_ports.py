@@ -71,12 +71,18 @@ def test_llm_discovery_excludes_embedding_models() -> None:
 @pytest.mark.asyncio
 async def test_ollama_llm_discovery_is_llm_only(monkeypatch) -> None:
     """`ollama list` output must not leak embedding models into the LLM list."""
+    from unittest.mock import AsyncMock
+
     import app.llm.local_llm as local_llm
 
     async def fake_discover():
         return ["granite4.2:3b-q4_K_M", "embeddinggemma:300m-qat-q8_0", "qwen3.5:4b"]
 
     monkeypatch.setattr(local_llm, "discover_ollama_cli_models", fake_discover)
+    monkeypatch.setattr(
+        "app.llm.providers.health._fetch_json_with_retry",
+        AsyncMock(side_effect=ConnectionError("offline")),
+    )
     status = await local_llm.check_ollama_status("http://localhost:11434")
     assert "embedding_models" not in status
     assert "embeddinggemma:300m-qat-q8_0" not in status["models"]

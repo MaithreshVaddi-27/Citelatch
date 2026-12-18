@@ -26,22 +26,9 @@ How to tune TrustRAG without paid APIs or new hardware: use the existing configu
 
 ## 1. Measure first (free)
 
-Never tune blind. All three instruments are already in the repo:
+Start with the [27-question baseline](../evaluation/methodology.md) and a fresh knowledge base containing the seven fixture files. Pin the provider and model. Keep raw JSON local and compare the same queries before and after a change. Report the latency distribution alongside wrong answers, abstentions, missing citations and excluded cases.
 
-```bash
-# A. Live counters (no auth): requests, latency, analyses by status,
-#    recovery by strategy, claim verdicts, token estimates, budget rejections
-curl -s http://localhost:8000/api/v1/metrics | grep trustrag_
-
-# B. Load gate (~3k requests): 0% failed, p95 < 300ms is the bar
-API_BASE_URL=http://localhost:8000 k6 run load-test/smoke.js
-
-# C. Quality gate (proves speed didn't break answers): frozen 25-query set
-python scripts/eval/run_baseline_eval.py --email ... --password ... \
-  --kb-id <KB_ID> --post-experiment
-```
-
-Record the snapshot-table row in `docs/evaluation/methodology.md` after each change. If a "speedup" moves coverage/support/abstention the wrong way, revert it — speed without trust is the thing TrustRAG exists to prevent.
+For service latency, use `GET /api/v1/metrics` or the [load test](../../load-test/smoke.js). Neither measures answer quality. The [December 18 model checks](../engineering/backend-model-readiness-2026-12-18.md) show why to record failures as well as response times.
 
 ---
 
@@ -49,38 +36,21 @@ Record the snapshot-table row in `docs/evaluation/methodology.md` after each cha
 
 Ordered by impact per minute of effort. All are config-only.
 
-### 2.1 Switch embeddings to ONNX (saves ~500–1000 MB RAM, faster cold start)
+### 2.1 Verify the ONNX weights
 
-The torch process RSS floor dominates small hosts. The ONNX path is numerically identical (parity verified, max diff 0.000000).
+The API uses ONNX BGE for every generation provider. Run `apps/api/.venv/bin/python scripts/setup/bootstrap.py --verify` from the repository root to check the local embedding and reranker files. For first-time export or Windows, follow the [installation guide](../../README.md#3-verify-and-launch). Reranking is off by default. Measure the effect of `RERANKER_ENABLED=true` on your own corpus.
 
-```bash
-# One-time fetch/export (needs the backend venv + network, once)
-apps/api/.venv/bin/python scripts/setup/bootstrap.py
-```
+### 2.2 Measure cold and warm queries separately
 
-Files: `scripts/setup/bootstrap.py` (+ `ensure_onnx_models.py`), `apps/api/app/llm/onnx_embeddings.py`, `apps/api/app/llm/model_registry.py`. The API uses one ONNX embedding engine. Export the weights on the host before starting Compose; the API container mounts the host cache read-only.
+Record the first request after loading a model and several subsequent requests. A bounded in-process embedding cache can save repeated query encoding. Generation and verification still run. Keep the Ollama context window consistent across stages to avoid reloading weights.
 
-### 2.2 Keep both caches ON (they already are — don't turn them off)
+### 2.3 Track verification calls
 
-| Cache | Where | Effect |
-|---|---|---|
-
-Warm them once by ingesting your docs and asking your top questions — every repeat after that is nearly free.
-
-### 2.3 Keep fused decompose+verify ON (halves NLI calls)
-
-One structured call instead of decompose → batch. Default on; falls back to two-step automatically.
-
-```bash
-# .env — only touch to debug
-FUSED_DECOMPOSE_VERIFY=1
-```
-
-File: `apps/api/app/rag/verification/verifier.py`, kill-switch in `apps/api/config/models.yaml` (`verification.fused_decompose_verify`).
+The default `FUSED_DECOMPOSE_VERIFY=1` allows eligible models to extract and check claims together. Small and reasoning models use separate steps. Missing or incomplete fused results can also trigger separate checks. Compare the call counts in the analysis reports.
 
 ### 2.4 Use the smallest model that still verifies (free tok/s)
 
-Generation and verification both contribute to latency. Start with the [shipped model for your platform](../README.md#supported-llm-providers). If memory is tight, try a smaller quantized model and recheck citation accuracy and abstention before keeping it.
+Generation and verification both contribute to latency. Start with the [shipped model for your platform](../../README.md#supported-llm-providers). If memory is tight, try a smaller quantized model and recheck citation accuracy and abstention before keeping it.
 
 ### 2.5 Set log level to WARNING outside debugging (free I/O)
 
@@ -98,8 +68,8 @@ LOG_LEVEL=WARNING
 | API process | Shipped `auto` choice | Startup |
 |---|---|---|
 | Native Apple Silicon macOS | MLX, Llama 3.2 3B 4-bit | `./scripts/servers/start_mlx_server.sh` (see §4) |
-| Intel macOS, Linux, WSL, Linux containers | llama.cpp, LFM2.5 1.2B Q4_K_M | `./scripts/servers/start_local_llm.sh` on the inference host |
-| Native Windows | llama.cpp, LFM2.5 1.2B Q4_K_M | [PowerShell example](../README.md#2c-windows-powershell) |
+| Intel macOS, Linux, WSL, Linux containers | llama.cpp | `./scripts/servers/start_local_llm.sh` on the inference host |
+| Native Windows | llama.cpp | [Standalone server command](../../README.md#2-configure-local-inference) |
 
 `auto` selects a provider; it does not launch servers or fail over. Ollama is opt-in. Benchmark any alternative on your hardware and corpus.
 
@@ -228,14 +198,10 @@ Ingest cost is offline — spend it wisely once instead of per query forever:
 
 ## 7. RAM diet for 8 GB machines (free)
 
-In order of MB saved:
-
-1. Torch-free ONNX embedding engine (default, no flag) — removes torch entirely (~500–1000 MB). Biggest single item.
-2. 1–3B Q4 local model (default 1.2B is already right-sized) + q8_0 KV cache (Ollama env or llama-server flags — both scripted; see §3).
-3. `TOKENIZERS_PARALLELISM=false` + `MALLOC_ARENA_MAX=1` in `.env` — kills thread-pool/allocator bloat next to torch.
-4. Qdrant embedded (`QDRANT_URL=local`) with INT8 on-disk vectors (already default per D-13) — 75% vector RAM saving, no server process.
-5. Local MongoDB instead of Atlas M0 (no network, no sleep/wake stalls) for dev.
-6. One resident model only (`OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=5m`).
+1. Run one API worker and one local inference server. For Ollama, set `OLLAMA_MAX_LOADED_MODELS=1` in the server environment.
+2. Start with a quantized 1–3B model and a 4,096-token window. Check memory pressure and answer quality before increasing either.
+3. Keep `QDRANT_URL=local` for embedded storage. Vector quantization is a separate setting. Test recall before changing the index.
+4. Use the cached ONNX exports and check cold and warm request times separately.
 
 ---
 
@@ -291,24 +257,9 @@ On the M2, auto keeps the dynamic ONNX models on CPU. Core ML handled 295 of 606
 
 ## 11. Change checklist (copy/paste runbook)
 
-```bash
-# 0. Baseline (write down metrics + methodology snapshot row)
-curl -s http://localhost:8000/api/v1/metrics | grep trustrag_
-API_BASE_URL=http://localhost:8000 k6 run load-test/smoke.js
+1. Run the [baseline](../evaluation/methodology.md) and save the local report.
+2. Change one setting. Restart the affected process and verify the served model ID.
+3. Run the same questions against the same corpus. Confirm the effective generator and verifier in both reports.
+4. Review newly trusted answers, new abstentions and latency outliers before keeping the change. Preserve both reports.
 
-# 1. .env free wins
-LOG_LEVEL=WARNING
-TOKENIZERS_PARALLELISM=false
-LOCAL_LLM_MAX_CONCURRENCY=1
-
-# 2. In a separate terminal, start the configured server (see §§3–4):
-# ./scripts/servers/start_mlx_server.sh  # native Apple Silicon macOS
-# ./scripts/servers/start_local_llm.sh   # llama.cpp elsewhere (Bash)
-
-# 3. models.yaml: touch ONE knob at a time (§5 table), then:
-python scripts/eval/run_baseline_eval.py --email ... --password ... \
-  --kb-id <KB_ID> --post-experiment
-# 4. Copy the aggregate row into docs/evaluation/methodology.md. Never hand-edit JSON.
-```
-
-> History note: superseded tuning advice lives in git (`git log -- docs/`). The configuration defaults in this guide refer to `models.yaml` v1.32. Treat dated benchmark results as historical.
+> History note: superseded tuning advice lives in git (`git log -- docs/`). The configuration defaults in this guide refer to `models.yaml` v1.33. Treat dated benchmark results as historical.

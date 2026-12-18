@@ -2,7 +2,7 @@
 
 Ask a question about your documents, then see which passages support each claim. TrustRAG retrieves evidence, checks the answer against it, and can retry or abstain when support is weak. The workbench shows citations, source integrity checks, and the reason for each decision.
 
-[Install locally](#installation) · [Choose a model](#supported-llm-providers) · [Try your first question](#usage) · [Review the evidence](docs/agent-handoff/codex-initial-review.md)
+[Install locally](#installation) · [Choose a model](#supported-llm-providers) · [Try your first question](#usage) · [Review model checks](docs/engineering/backend-model-readiness-2026-12-18.md)
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 ![Python 3.11–3.12](https://img.shields.io/badge/python-3.11--3.12-blue.svg)
@@ -108,7 +108,7 @@ TrustRAG/
 │   │   │   ├── core/system/    # concurrency, hardware & memory telemetry (macOS/Linux/Windows)
 │   │   │   ├── services/       # analysis, KB, auth, search, pipeline, SSE, analytics
 │   │   │   └── main.py         # create_app() factory
-│   │   ├── config/models.yaml  # model IDs, thresholds, tuning (v1.32)
+│   │   ├── config/models.yaml  # model IDs, thresholds, tuning (v1.33)
 │   │   ├── scripts/            # bench/, eval/, verify/ harnesses
 │   │   └── tests/              # mocked unit & integration suite
 │   └── web/                    # React 18 + Vite frontend (Node 22+)
@@ -209,7 +209,7 @@ uv tool install --python 3.12 mlx-lm
 ./scripts/servers/start_mlx_server.sh
 ```
 
-**Ollama** uses port 11434. Start Ollama, run `ollama pull gemma3:1b`, and set `AI_PROVIDER=ollama`. See [Supported LLM Providers](#supported-llm-providers) for alternatives.
+**Ollama** uses port 11434. Start Ollama and set `AI_PROVIDER=ollama`. Use `ollama list` to check installed models. For the tested 3B setup, run `ollama pull granite4.2:3b` if it is missing. Set `OLLAMA_MODEL` only to pin a specific installed tag.
 
 ### 3. Verify and launch
 
@@ -257,11 +257,16 @@ Stop the containers with `docker compose down`.
 
 ## Configuration
 
-Resolution order: `apps/api/config/models.yaml` (defaults) → `config/ports.yaml` (canonical ports) → `.env` (secrets & overrides).
+Start with the private root `.env`. Shell variables override matching entries. Restart the API after changing them. The [model configuration](apps/api/config/models.yaml) controls model preferences, context limits and verification. The [port registry](config/ports.yaml) defines the default service ports.
 
-- **Required in `.env`:** `JWT_SECRET` (≥32 chars), `MONGODB_URI`, `MONGODB_DATABASE`, `QDRANT_URL=local`, `CORS_ORIGINS=http://localhost:5173`.
-- **Canonical ports (`config/ports.yaml`):** API `8000` · Vite `5173` · llama-server `9931` · MLX `8080` · Ollama `11434` · MongoDB `27017` · Qdrant `6335→6333`. After editing `ports.yaml`, run `python scripts/checks/apply_ports.py`.
-- **Tracing** stays off unless you set `TRUSTRAG_TRACING=1`.
+| Setting | Local setup |
+|---|---|
+| `JWT_SECRET`, `MONGODB_URI` | Required. Generate a random secret of at least 32 characters and use a reachable MongoDB instance. |
+| `MONGODB_DATABASE`, `QDRANT_URL` | The template uses `trustrag_db` and `local` for persistent embedded vectors. Embedded mode needs no Qdrant port. |
+| `CORS_ORIGINS` | The template allows the Vite origin `http://localhost:5173`. |
+| `AI_PROVIDER` | Leave unset for platform selection or choose a provider below. |
+| `RERANKER_ENABLED` | Off by default. Set to `true` to add cross-encoder reranking after retrieval. Embeddings always use ONNX. |
+| `TRUSTRAG_TRACING` | External tracing is off by default. |
 
 See the [API environment template](.env.example) and [browser configuration](apps/web/.env.example). Keep provider credentials in the private root `.env`.
 
@@ -287,12 +292,16 @@ When `AI_PROVIDER=auto` (default), TrustRAG selects **MLX** on native Apple Sili
 
 | Provider | Default / Supported Models | Port | Notes |
 |----------|----------------------------|------|-------|
-| **mlx** | `mlx-community/Llama-3.2-3B-Instruct-4bit` (default), `Llama-3.2-1B-4bit`, `LFM2.5-1.2B-4bit`, `Qwen3-1.7B-8bit` | `8080` | Apple Silicon only (`start_mlx_server.sh`) |
-| **llama_cpp** | `LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M` (default), `Granite-4.2-3B`, `Granite-4.0-H-1B`, `SmolLM3-3B` | `9931` | Default outside Apple Silicon; KV `q8_0` + flash-attn |
-| **ollama** | `gemma3:1b` (default), `granite4.2:3b`, `qwen3:1.7b` (gated behind `DEEP_REASONING_MODE=true`) | `11434` | Set `AI_PROVIDER=ollama`; `ollama pull gemma3:1b` |
-| **gemini** | `gemini-4-hydrogen` (default; verify availability for your key/region), `gemini-4-carbon`, `gemini-4-neon` | — | Opt-in (`[cloud]` extra + `GEMINI_API_KEY`) |
+| **mlx** | `mlx-community/Llama-3.2-3B-Instruct-4bit` (default), `mlx-community/Qwen3.5-2B-MLX-4bit` | `8080` | Apple Silicon only. The Qwen checks used Llama 3.2 3B as verifier. |
+| **llama_cpp** | Discovery prefers LFM2.5 2.6B, then SmolLM3 3B, under the Q4_K_M aliases in `models.yaml`. The configured fallback is LFM2.5 1.2B. | `9931` | Default outside Apple Silicon. Use `LLAMACPP_MODEL` to pin the exact served model ID. |
+| **ollama** | `granite4.2:3b` when discovered, `gemma3:1b` fallback | `11434` | Set `AI_PROVIDER=ollama`. The `qwen3:1.7b` model requires `DEEP_REASONING_MODE=true`. |
+| **gemini** | `gemini-3.5-flash-lite` (interactive default), `gemini-4-hydrogen` | — | Opt-in (`[cloud]` extra + `GEMINI_API_KEY`). Set `GEMINI_MODEL` to override the default. |
 
-Small models (≤3B) automatically receive compact CRAFT prompts, two-step decompose → NLI verification, and `lean_tier` caps (5 claims / 3 chunks); larger models and Gemini use fused verification and `balanced_tier` / `cloud_tier` (8 / 8).
+Explicit requests and provider-specific model settings take precedence over discovery. A single discovered local model can serve as the default. Model availability and access vary by host and account.
+
+Small local models use compact prompts and separate claim extraction and verification. Local context windows below 8,192 tokens use the lean limits of five claims and three chunks. Larger windows and Gemini allow eight of each. Embeddings use local ONNX BGE for every generation provider.
+
+On one 8 GB Apple M2, Llama 3.2 3B via MLX had the lowest observed median time (3.1 s) across three synthetic returns questions. Granite via Ollama took 6.1 s and Gemini Flash-Lite took 4.1 s. The [model checks](docs/engineering/backend-model-readiness-2026-12-18.md) include failures, retries and the limits of this small comparison.
 
 ---
 
@@ -359,12 +368,18 @@ npm --prefix apps/web run build
 
 For type checking, run `bash scripts/checks/typecheck_ratchet.sh` on macOS or Linux. On Windows, run `.\apps\api\.venv\Scripts\python.exe -m mypy --config-file apps/api/pyproject.toml apps/api/app`. The browser and load tests require a running stack. See [scripts](scripts/README.md) for details.
 
+### Evaluate a running backend
+
+Follow the [baseline procedure](docs/evaluation/methodology.md) with all seven fixture files in a fresh knowledge base. The runner checks uploaded hashes and versions before the 27 questions. Raw reports stay local in `docs/evaluation/results/`.
+
+In the [December 18 runs](docs/engineering/backend-model-readiness-2026-12-18.md), MLX Llama matched 20 of 27 expected answer or abstention outcomes. Recall@8 was 95.8% across 24 eligible queries. Seven answerable questions ended in abstention. Neither metric measures factual accuracy, and citation correctness was unscored.
+
 ---
 
 ## Security
 
 - **Auth:** HS256 JWT (`iss`/`aud`, JTI revocation denylist), bcrypt cost 12, MongoDB TTL login lockout (`failed_logins`).
-- **Rate Limiting & Proxies:** Fixed-window per-route rate limiting (`RATE_LIMIT_PER_MINUTE`); `X-Forwarded-For` trusted only from RFC1918/ULA or `TRUSTED_PROXIES`.
+- The API applies `RATE_LIMIT_PER_MINUTE` per client across routes and per route. It reads `X-Forwarded-For` only from explicitly configured `TRUSTED_PROXIES`.
 - **RAG Defenses:** XML `<premise>`/`<query>` fences, prompt-injection stripping, citation URL filtering, Pydantic v2 upload validation, and scoped MCP service tokens.
 
 See [SECURITY.md](SECURITY.md), [docs/security/security-controls.md](docs/security/security-controls.md), and [docs/security/threat-model.md](docs/security/threat-model.md).

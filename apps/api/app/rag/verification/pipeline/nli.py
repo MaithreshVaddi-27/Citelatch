@@ -56,7 +56,7 @@ async def verify_claim_nli(
 
     try:
         if context_str is None:
-            context_str = format_context(chunks)
+            context_str = format_context(chunks, provider=provider)
 
         model_obj = get_verification_model(provider=provider, model=model)
         cap = verification_cap_kwargs(
@@ -112,7 +112,7 @@ async def batch_verify_claims_nli(
         return {1: await verify_claim_nli(claims[0], chunks, provider, model, context_str)}
 
     if context_str is None:
-        context_str = format_context(chunks)
+        context_str = format_context(chunks, provider=provider)
     claims_list_str = "\n".join(f"{i}. {text}" for i, text in enumerate(claims, start=1))
 
     batch_prompt = (
@@ -169,7 +169,7 @@ async def fused_decompose_verify(
         return None
 
     if context_str is None:
-        context_str = format_context(chunks)
+        context_str = format_context(chunks, provider=provider)
 
     prompt_str = FUSED_DECOMPOSE_VERIFY_PROMPT_TEMPLATE.format(
         context_str=neutralize_prompt_fences(context_str),

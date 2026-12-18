@@ -135,6 +135,8 @@ async def test_generation_successful_call(mock_get_llm):
     ],
 )
 async def test_ollama_generation_preserves_concise_answers(content, expected):
+    from app.config import get_model_config
+
     with patch("app.rag.generation.generator.get_llm") as get_llm:
         get_llm.return_value.ainvoke = AsyncMock(return_value=MagicMock(content=content))
         answer = await generate_grounded_answer(
@@ -144,6 +146,23 @@ async def test_ollama_generation_preserves_concise_answers(content, expected):
             model="gemma3:1b",
         )
     assert answer == expected
+    assert get_llm.return_value.ainvoke.await_args.kwargs[
+        "num_ctx"
+    ] == get_model_config().num_ctx_for("gemma3:1b", "ollama")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["length", "MAX_TOKENS"])
+async def test_truncated_answer_is_a_generation_error(reason):
+    from app.security.exceptions import GenerationError
+
+    response = MagicMock(
+        content="Always allowed unless", response_metadata={"finish_reason": reason}
+    )
+    with patch("app.rag.generation.generator.get_llm") as get_llm:
+        get_llm.return_value.ainvoke = AsyncMock(return_value=response)
+        with pytest.raises(GenerationError, match="truncated"):
+            await generate_grounded_answer("Is it allowed?", [{"text": "Allowed unless closed."}])
 
 
 def test_strip_stray_abstain_matrix():
@@ -163,6 +182,9 @@ def test_strip_stray_abstain_matrix():
     # Nothing substantive left behind the token means genuine refusal.
     assert strip_stray_abstain("ABSTAIN\nsee above") == "ABSTAIN"
     assert strip_stray_abstain("ABSTAIN [Segment 3]") == "ABSTAIN"
+    assert strip_stray_abstain("ABSTAIN: The premise omits this detail.") == "ABSTAIN"
+    assert strip_stray_abstain("ABSTAIN [Segment N: 1] \n\nNo details given.") == "ABSTAIN"
+    assert strip_stray_abstain("ABSTAIN is an option.") == "ABSTAIN is an option."
     assert strip_stray_abstain(f"{good}\n- ABSTAIN [Segment 3]") == good
 
 
@@ -316,3 +338,30 @@ def test_build_segment_provenance_preserves_score_order_and_identity():
     assert prov[0]["version_id"] == "2026"
     assert prov[1]["chunk_id"] == "c-low"
     assert prov[1]["evidence_id"] == str(ev_a)
+
+
+@pytest.mark.asyncio
+async def test_gemini_override_uses_cloud_evidence_budget_without_local_tokenization():
+    from app.rag.generation import runtime
+
+    chunks = [
+        {"text": "Returns are free.", "rrf_score": 2},
+        {"text": "Unused helmets qualify for 30 days.", "rrf_score": 1},
+    ]
+    llm = MagicMock()
+    llm.ainvoke = AsyncMock(return_value=MagicMock(content="ABSTAIN"))
+    with (
+        patch.object(runtime, "get_llm", return_value=llm),
+        patch.object(runtime, "calculate_dynamic_num_ctx") as size,
+        patch.object(
+            runtime.get_model_config(),
+            "evidence_budget_chars",
+            side_effect=lambda provider: 500 if provider == "gemini" else 70,
+        ),
+    ):
+        await generate_grounded_answer("How many days?", chunks, provider="gemini")
+        context = format_context(chunks, provider="gemini")
+        assert "30 days" in context
+        assert context in llm.ainvoke.await_args.args[0][1].content
+        assert len(runtime.build_segment_provenance(chunks, provider="gemini")) == 2
+    size.assert_not_called()

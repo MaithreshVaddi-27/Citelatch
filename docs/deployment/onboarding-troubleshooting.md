@@ -15,6 +15,8 @@ Follow the [cloud setup](../../README.md#optional-gemini-and-web-search), restar
 | Missing adapter | Add the cloud extra to the same API environment used by the launcher. Include it again after an exact dependency sync. |
 | Key missing | Check that the private root `.env` contains a nonblank `GEMINI_API_KEY`. A process environment variable can override it. Never paste a key into diagnostics. |
 | HTTP 401 with `ACCOUNT_STATE_INVALID` | Check the owning Google account and project. Use a credential from an enabled project, restart the API and repeat the access check. |
+| `CONSUMER_SUSPENDED` | Check the project status. Use an enabled project and restart the API after any key change. |
+| Generation returns HTTP 503 | Retry later or explicitly choose another available model. The default is `gemini-3.5-flash-lite`. A successful metadata check cannot guarantee generation capacity. |
 | Unknown or unavailable model | Compare the default and allowed IDs in `apps/api/config/models.yaml` with the models accessible to your project. |
 | Metadata succeeds but generation fails | Check the selected model, quota and provider error. Use a synthetic prompt before sending private text. |
 
@@ -176,7 +178,7 @@ net start MongoDB
 - `OLLAMA_KV_CACHE_TYPE=q8_0`, `OLLAMA_FLASH_ATTENTION=1`,
   `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_NUM_PARALLEL=1`,
   `MALLOC_ARENA_MAX=1`, `TOKENIZERS_PARALLELISM=false` — 8 GB survival kit
-  (`.env.example:139-168`).
+  (see the [environment template](../../.env.example)).
 - `config/ports.yaml` is the port source of truth; after editing run
   `python3 scripts/checks/apply_ports.py` (now also syncs the MLX `:8080` consumers;
   `--check` is the CI gate).

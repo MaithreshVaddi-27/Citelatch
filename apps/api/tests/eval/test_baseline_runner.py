@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import sys
@@ -98,6 +99,45 @@ def test_cutoff_must_be_positive():
         score([], [], k=0)
 
 
+def test_frozen_baseline_requires_matching_uploaded_files_and_versions():
+    from datetime import UTC, datetime
+
+    from app.services.kb_service import serialize_doc
+
+    corpus = runner.DATASET_DEFAULT.parents[1] / "fixtures" / "corpus"
+    docs = [
+        serialize_doc(
+            {
+                "_id": str(i),
+                "knowledge_base_id": "kb",
+                "filename": path.name,
+                "file_size": path.stat().st_size,
+                "content_hash": hashlib.sha256(path.read_bytes()).hexdigest(),
+                "version": "2.0",
+                "ingestion_status": "completed",
+                "created_at": datetime.now(UTC),
+            }
+        ).model_dump()
+        for i, path in enumerate(sorted(corpus.glob("*.*")))
+        if path.suffix in {".txt", ".md"}
+    ]
+    bound = runner.baseline_documents(docs, "kb")
+    assert len(bound) == 7
+    assert bound[docs[0]["filename"]]["version_id"] == "2.0"
+    for change in (
+        {"content_hash": "changed"},
+        {"filename": docs[1]["filename"]},
+        {"id": docs[1]["id"]},
+        {"version": None},
+        {"ingestion_status": "pending"},
+        {"knowledge_base_id": "different"},
+    ):
+        with pytest.raises(ValueError):
+            runner.baseline_documents([docs[0] | change, *docs[1:]], "kb")
+    with pytest.raises(ValueError):
+        runner.baseline_documents(docs[:-1], "kb")
+
+
 @pytest.fixture
 def clock(monkeypatch):
     now = [0.0]
@@ -118,6 +158,43 @@ def row(query_id="q", expected="completed", *, gold=True):
         "gold_evidence": [{"document": "policy", "snippet": "thirty days"}] if gold else [],
         "gold_answer_keywords": ["thirty days"],
     }
+
+
+def test_cli_keeps_mixed_versions_local(monkeypatch, tmp_path):
+    dataset = tmp_path / "mixed.jsonl"
+    dataset.write_text("\n".join(json.dumps(row(q)) for q in ("a", "b")), encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            str(SCRIPT),
+            "--kb-id",
+            "fixture",
+            "--dataset",
+            str(dataset),
+            "--out-dir",
+            str(tmp_path),
+            "--token",
+            "aaa.bbb.ccc",
+            "--delay-seconds",
+            "0",
+            "--post-experiment",
+        ],
+    )
+
+    def request(method, base, path, token, payload, **kwargs):
+        assert not path.endswith("/experiments")
+        if method == "POST":
+            return {"id": payload["query"], "status": "completed"}
+        version = "1.32" if "/a/" in path else "1.33"
+        return {"analysis": {"config_snapshot": {"config_version": version}}}
+
+    monkeypatch.setattr(runner, "api_request", request)
+    assert runner.main() == 2
+    report = json.loads(next(tmp_path.glob("*.json")).read_text())
+    assert report["config_version"] == "mixed"
+    assert report["server_config_versions_seen"] == ["1.32", "1.33"]
+    assert report["incomplete_queries"] == 0
 
 
 def test_cli_exports_every_attempt_with_separate_latency_samples(monkeypatch, tmp_path, clock):
@@ -152,6 +229,7 @@ def test_cli_exports_every_attempt_with_separate_latency_samples(monkeypatch, tm
             "1",
             "--delay-seconds",
             "0",
+            "--post-experiment",
         ],
     )
 
@@ -188,6 +266,8 @@ def test_cli_exports_every_attempt_with_separate_latency_samples(monkeypatch, tm
     monkeypatch.setattr(runner, "api_request", request)
     assert runner.main() == 2
     artifact, samples = ragas_runner.load_samples(next(out.glob("*.json")))
+    assert artifact["dataset_sha256"] == hashlib.sha256(dataset.read_bytes()).hexdigest()
+    assert artifact["incomplete_queries"] == 4
     assert [sample["query_id"] for sample in samples] == [r["id"] for r in rows]
     assert all(s["retrieved_contexts"] is None for s in samples)
     # Reference is populated from gold data so the RAGAS runner does not skip
@@ -303,7 +383,17 @@ def test_runner_captures_token_usage_and_verification_timings(monkeypatch, clock
 
     def request(method, base, path, token, payload, **kwargs):
         if not path.endswith("/detail"):
-            return {"id": "a", "status": "completed", "token_usage": usage}
+            return {
+                "id": "a",
+                "status": "completed",
+                "token_usage": usage,
+                "llm_provider": "mlx",
+                "llm_model": "generator",
+                "config_snapshot": {
+                    "verification_provider": "mlx",
+                    "verification_model": "verifier",
+                },
+            }
         return {
             "trace": [
                 {
@@ -322,6 +412,8 @@ def test_runner_captures_token_usage_and_verification_timings(monkeypatch, clock
     args = Namespace(kb_id="fixture", api_url="test", poll_timeout=4, poll_interval=1, top_k=5)
     result, _ = runner.run_query(args, "test", row(), None)
     assert result["token_usage"] == usage
+    assert result["llm_model"] == "generator"
+    assert result["verification_model"] == "verifier"
     assert result["verification_timings_ms"] == {
         "latency_ms": 150,
         "decomposition_ms": 40,

@@ -1,6 +1,6 @@
 # TRUSTRAG — Evaluation Methodology
 
-> Last measured: 2026-09-19 (snapshot below) · Runner: `scripts/eval/run_baseline_eval.py` ·
+> Historical snapshot from 2026-09-19 · Runner: `scripts/eval/run_baseline_eval.py` ·
 > Dataset: `apps/api/tests/eval/datasets/baseline_v1.jsonl` (frozen) ·
 > Raw run JSON: `docs/evaluation/results/` (gitignored, local only).
 
@@ -19,7 +19,7 @@
 |--------------|-------------|
 | `baseline_rag` | Dense retrieval only + selected-LLM generation. No verification, no recovery. |
 | `hybrid_rag` | Dense + BM25 hybrid/RRF + selected-LLM generation. No verification. |
-| `hybrid_rerank` | Hybrid + cross-encoder reranking + selected-LLM generation. No verification. Reranker stays off by default (Docker lacks torch — enable only with the `local-models` extra); thresholds uncalibrated pending this ablation. |
+| `hybrid_rerank` | Hybrid + cross-encoder reranking + selected-LLM generation. No verification. Reranking is off by default. Confirm the ONNX reranker loads before attributing a change to reranking. |
 | `verified_rag` | Hybrid + reranking + claim verification. No adaptive recovery. |
 | `trustrag_full` | Full TRUSTRAG: hybrid + reranking + verification + diagnosis + recovery + abstention. |
 
@@ -57,9 +57,9 @@
 
 Minimum viable evaluation set (`baseline_v1`: 14 factual + 3 temporal +
 3 conflicting + 2 missing-evidence + 5 adversarial = 27 queries over the 7-file
-fixture corpus). The corpus deliberately spans **four unrelated domains** — source
-code / API docs, internal policy, HR policy, and a scientific paper — so a passing
-run is evidence of domain-agnostic behaviour rather than a single-subject result:
+fixture corpus). The corpus covers API documentation, internal policy, HR policy
+and a scientific paper. It tests a small set of regressions. Generalization
+requires independent data.
 - Queries spanning: factual, temporal (outdated evidence), conflicting sources, missing evidence
 - At least 5 adversarial: queries designed to trigger failures
 - Fixtures predate the IDF + newline changes: re-index after any chunking/normalization
@@ -69,8 +69,8 @@ run is evidence of domain-agnostic behaviour rather than a single-subject result
 
 ## Reporting
 
-All experiment results are stored in the `experiments` MongoDB collection.
-Results are displayed in the Experiments page of the UI.
+The runner writes local JSON by default. Only runs explicitly recorded with
+`--post-experiment` appear on the Experiments page.
 Results must include: configuration, query, metrics, timestamps, config_version.
 
 ---
@@ -96,15 +96,25 @@ To change the set, add `baseline_v2.jsonl` and keep v1 for comparability.
 
 ### Run procedure (live numbers)
 
-1. Ingest the 6 fixture files as documents into a fresh knowledge base.
-2. Run: `python scripts/eval/run_baseline_eval.py --email ... --password ... \
-   --kb-id <KB_ID> --post-experiment`
-   (7s gap between queries respects the 10-analyses/min rate limit;
-   ~27 queries take ~5–10 min plus LLM time.)
-3. Results JSON lands in `docs/evaluation/results/`; aggregate is also POSTed
-   to `/api/v1/experiments` with the server `config_version`.
-4. Copy the aggregate row into the snapshot table below. Never hand-edit
-   a results JSON — re-run instead.
+1. Upload all seven `.md` and `.txt` files to an empty knowledge base. Wait
+   for ingestion to complete. Use an API build that returns document versions.
+2. Run the following from the repository root using the backend environment.
+   Supply a short-lived token and an installed model. Keep credentials private.
+
+   ```sh
+   python scripts/eval/run_baseline_eval.py --kb-id "$KB_ID" --token "$TOKEN" \
+     --llm-provider "$PROVIDER" --llm-model "$MODEL"
+   ```
+
+3. For the default dataset the runner checks filenames and byte hashes against
+   the local fixtures before generation. It binds each judgment to the uploaded
+   document ID and version. Other datasets must provide their own identities.
+   Keep the KB unchanged during the run.
+4. Review the local JSON, effective generator and verifier, dataset SHA-256,
+   scored denominators and exclusions. A matching terminal status alone says
+   nothing about the factual correctness of the answer. Failed analyses remain
+   in the report. Runner errors, timeouts and mixed server versions prevent
+   recording the aggregate and return exit code 2. Preserve rejected runs.
 
 ### Baseline snapshot (measured runs only — no fabricated rows)
 

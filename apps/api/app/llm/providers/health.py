@@ -96,56 +96,35 @@ async def check_ollama_status(
     """Probe Ollama server status and discover installed models."""
     from app.llm.local_llm import discover_ollama_cli_models
 
-    cli_models = [
-        m for m in (await discover_ollama_cli_models() or []) if not _is_embedding_model_name(m)
-    ]
-
     try:
-        # The pooled client is used as a plain object on purpose: `async with`
-        # would close it and discard the keep-alive connections.
         client = _shared_http_client(base_url, 10.0)
-        # Retry once on a transient timeout (a slow server), not on a refused
-        # connection (a server that is not running).
         res = await _fetch_json_with_retry(f"{base_url.rstrip('/')}/api/tags", client)
-        # Use status_code check for compatibility with test mocks (which may not have is_success)
-        if getattr(res, "status_code", 500) < 400:
-            data = res.json()
-            models = [m.get("name", "") for m in data.get("models", [])]
-            api_models = [m for m in models if m]
-            if api_models:
-                cli_models.extend(m for m in api_models if not _is_embedding_model_name(m))
-            # The CLI listing and the server listing report the same models, so
-            # merging them verbatim lists every model twice. The model dropdown
-            # renders this array as one <option> per entry: duplicates show as
-            # repeated choices and as repeated React keys.
-            cli_models = list(dict.fromkeys(cli_models))
-            merge_discovered_llms("ollama", cli_models, replace=True)
+        if res.status_code == 200:
+            # A healthy API is authoritative. A local CLI can target a different
+            # daemon and spawning it on every registry refresh adds latency.
+            names = (m.get("name") for m in res.json()["models"])
+            models = list(dict.fromkeys(m for m in names if m and not _is_embedding_model_name(m)))
+            merge_discovered_llms("ollama", models, replace=True)
             return {
                 "connected": True,
                 "provider": "ollama",
                 "base_url": base_url,
-                "models": cli_models,
-                "default_model": cli_models[0] if cli_models else "",
+                "models": models,
+                "default_model": models[0] if models else "",
             }
     except Exception as exc:
         logger.debug("Ollama status check failed", error=str(exc))
 
-    if cli_models:
-        merge_discovered_llms("ollama", cli_models, replace=True)
-        return {
-            "connected": True,
-            "provider": "ollama",
-            "base_url": base_url,
-            "models": cli_models,
-            "default_model": cli_models[0] if cli_models else "",
-        }
-
+    # Local weights can still be listed, but the configured server failed its probe.
+    cached = [
+        m for m in (await discover_ollama_cli_models() or []) if not _is_embedding_model_name(m)
+    ]
     return {
         "connected": False,
         "provider": "ollama",
         "base_url": base_url,
-        "models": [],
-        "default_model": "",
+        "models": list(dict.fromkeys(cached)),
+        "default_model": cached[0] if cached else "",
     }
 
 

@@ -91,6 +91,19 @@ async def get_providers_endpoint(
         _safe_provider_status(check_mlx_status, settings.mlx_base_url, "mlx"),
     )
 
+    active_model = cfg.llm_model
+    for provider, info in (
+        ("ollama", ollama_info),
+        ("llama_cpp", llamacpp_info),
+        ("mlx", mlx_info),
+    ):
+        available = info.get("models", [])
+        preferred = cfg.preferred_local_model(provider, available)
+        if preferred in available:
+            info["default_model"] = preferred
+            if provider == cfg.llm_provider:
+                active_model = preferred
+
     # Embeddings are single-engine (ONNX BGE from models.yaml) — no provider
     # choice. The UI renders this as a fixed badge, not a selector.
     # NOTE: `embedding_providers` (plural choice map) was removed — single
@@ -109,7 +122,7 @@ async def get_providers_endpoint(
 
     return {
         "active_provider": cfg.llm_provider,
-        "active_model": cfg.llm_model,
+        "active_model": active_model,
         "active_embedding_provider": "onnx",
         "active_embedding_model": cfg.embedding_model,
         # Canonical port registry (repo-root config/ports.yaml)

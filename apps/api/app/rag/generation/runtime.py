@@ -17,6 +17,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from app.config import get_model_config
 from app.llm.llm_ledger import invoke_counted
 from app.llm.llm_utils import normalize_llm_content
+from app.llm.local_llm import LOCAL_LLM_PROVIDERS
 from app.llm.model_registry import get_llm
 from app.observability.logging import get_logger
 from app.rag.generation.context import (
@@ -129,7 +130,9 @@ async def generate_grounded_answer(
 
         # Prepare context text (indexed form: the segment count below is the
         # citation validity range for the post-check after generation)
-        context_str, chunk_indices = format_context_with_chunk_indices(chunks)
+        context_str, chunk_indices = format_context_with_chunk_indices(
+            chunks, provider=resolved_provider
+        )
 
         # Sanitize query and untrusted context before prompt assembly. Pure
         # override/exfiltration queries abstain immediately without invoking the LLM.
@@ -143,14 +146,19 @@ async def generate_grounded_answer(
         # Dynamic context sizing: calculate optimal num_ctx based on actual token counts
         max_output_tokens = cfg.llm_max_output_tokens
         system_prompt = _grounding_prompt(resolved_provider, resolved_model)
-        dynamic_num_ctx = calculate_dynamic_num_ctx(
-            context_str=sanitized_context,
-            system_prompt=system_prompt,
-            query=sanitized_query,
-            max_output_tokens=max_output_tokens,
-            provider=resolved_provider,
-            model=resolved_model,
-        )
+        # Changing Ollama's window between generation and verification reloads the model.
+        dynamic_num_ctx = None
+        if resolved_provider == "ollama":
+            dynamic_num_ctx = cfg.num_ctx_for(resolved_model, "ollama")
+        elif resolved_provider in LOCAL_LLM_PROVIDERS:
+            dynamic_num_ctx = calculate_dynamic_num_ctx(
+                context_str=sanitized_context,
+                system_prompt=system_prompt,
+                query=sanitized_query,
+                max_output_tokens=max_output_tokens,
+                provider=resolved_provider,
+                model=resolved_model,
+            )
 
         # Build prompt messages. The Context is untrusted third-party document
         # text, so it is XML-fenced: explicit open/close tags give the model a
@@ -187,6 +195,11 @@ async def generate_grounded_answer(
                 keep_alive=cfg.local_llm_keep_alive,
             ),
         )
+
+        # A truncated sentence can lose a condition or change the meaning.
+        metadata = getattr(response, "response_metadata", None) or {}
+        if metadata.get("finish_reason") in ("length", "MAX_TOKENS"):
+            raise GenerationError("Answer truncated at the provider's output token limit")
 
         # Standardize result (guard: None content must not become "None")
         answer = normalize_llm_content(response.content)
@@ -251,7 +264,7 @@ async def generate_grounded_answer(
         # → futile recovery rewrites). Raise so the node records GENERATION_ERROR.
         logger.error("LLM HTTP error during grounded generation", error=str(exc))
         raise GenerationError("LLM provider request failed during generation") from exc
-    except ConfigurationError:
+    except (ConfigurationError, GenerationError):
         # An operator error (missing cloud extra, bad key, unknown provider) is
         # not an evidence shortage. Let the graph record a generation error with
         # the actionable message instead of reporting RETRIEVAL_FAILURE.
