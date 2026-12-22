@@ -722,7 +722,7 @@ def main() -> int:
     parser.add_argument("--kb-id", required=True, help="KB containing the fixture corpus")
     parser.add_argument("--dataset", default=str(DATASET_DEFAULT))
     parser.add_argument("--out-dir", default=str(RESULTS_DIR_DEFAULT))
-    parser.add_argument("--config-name", default="trustrag_baseline")
+    parser.add_argument("--config-name", default="citelatch_baseline")
     parser.add_argument("--judge-profile", choices=("local-providers",))
     parser.add_argument("--description", default="Phase-0 frozen baseline (baseline_v1).")
     parser.add_argument("--top-k", type=int, default=metrics.DEFAULT_TOP_K)

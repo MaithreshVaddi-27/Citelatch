@@ -17,7 +17,7 @@ services:
   qdrant:
     profiles: ["qdrant"]
     image: qdrant/qdrant:v1.10.1
-    container_name: trustrag_qdrant
+    container_name: citelatch_qdrant
     ports:
       - "127.0.0.1:6335:6333"
       - "127.0.0.1:6336:6334"   # gRPC
@@ -50,7 +50,7 @@ services:
       context: ./apps/api
       dockerfile: Dockerfile
       target: runtime
-    container_name: trustrag_api
+    container_name: citelatch_api
     working_dir: /app
     command: >
       sh -c "PYTHONPATH=/app exec uvicorn app.main:app
@@ -110,7 +110,7 @@ services:
   # ── React Frontend Workbench ──────────────────────────────────────────────
   web:
     image: node:22-alpine
-    container_name: trustrag_web
+    container_name: citelatch_web
     working_dir: /app
     ports:
       - "127.0.0.1:5173:5173"

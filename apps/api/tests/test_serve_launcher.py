@@ -19,7 +19,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[3]
 LAUNCHER = REPO / "scripts" / "serve.py"
 
-_spec = importlib.util.spec_from_file_location("trustrag_serve", LAUNCHER)
+_spec = importlib.util.spec_from_file_location("citelatch_serve", LAUNCHER)
 assert _spec is not None and _spec.loader is not None
 serve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(serve)
@@ -155,7 +155,7 @@ def test_remote_api_override_detects_proxy_bypass(
 
 
 def test_state_dir_is_scoped_per_repository(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("CITELATCH_STATE_DIR", str(tmp_path))
     first = serve.state_dir()
     second = serve.state_dir()
     assert first == second
@@ -164,7 +164,7 @@ def test_state_dir_is_scoped_per_repository(tmp_path: Path, monkeypatch) -> None
 
 
 def test_state_round_trip(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("CITELATCH_STATE_DIR", str(tmp_path))
     assert serve.read_state() == {}
     serve.write_state({"backend": {"pid": 1234}})
     assert serve.read_state() == {"backend": {"pid": 1234}}
@@ -172,7 +172,7 @@ def test_state_round_trip(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_status_reports_down_services(capsys, monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("CITELATCH_STATE_DIR", str(tmp_path))
     monkeypatch.setattr(serve, "probe", lambda *_args, **_kwargs: False)
     assert serve.cmd_status(serve.DEFAULT_PORTS) == 0
     out = capsys.readouterr().out
@@ -219,7 +219,7 @@ def test_docker_files_decouple_dbs_for_lower_load() -> None:
     assert "--no-proxy-headers" in dockerfile
     assert "--workers 1" in dockerfile
     assert "QDRANT_DATA_DIR=/app/data/qdrant" in dockerfile
-    assert "USER trustrag" in dockerfile
+    assert "USER citelatch" in dockerfile
 
 
 def test_doctor_accepts_external_mongo_without_ollama(tmp_path, monkeypatch):
@@ -249,7 +249,7 @@ def test_default_ports_include_all_local_llms() -> None:
 
 
 def test_llm_status_warns_when_multiple_servers_up(capsys, monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("CITELATCH_STATE_DIR", str(tmp_path))
     monkeypatch.setattr(serve, "probe", lambda svc, _ports: svc in ("ollama", "mlx"))
     assert serve.cmd_llm_status(serve.DEFAULT_PORTS) == 0
     out = capsys.readouterr().out
@@ -260,7 +260,7 @@ def test_llm_status_warns_when_multiple_servers_up(capsys, monkeypatch, tmp_path
 def test_llm_start_refuses_second_server_without_replace(
     capsys, monkeypatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("CITELATCH_STATE_DIR", str(tmp_path))
     monkeypatch.setattr(serve, "probe", lambda svc, _ports: svc == "mlx")
     ns = serve.argparse.Namespace(
         provider="ollama",
@@ -277,7 +277,7 @@ def test_llm_start_refuses_second_server_without_replace(
 
 
 def test_llm_start_replace_stops_other_managed_server(monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("CITELATCH_STATE_DIR", str(tmp_path))
     serve.write_state({"mlx": {"pid": 555}, "backend": {"pid": 111}})
     stopped: list[int] = []
     started: list[tuple[str, list[str]]] = []
@@ -322,7 +322,7 @@ def test_llm_start_replace_stops_other_managed_server(monkeypatch, tmp_path: Pat
 
 
 def test_llm_stop_preserves_app_services(monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("CITELATCH_STATE_DIR", str(tmp_path))
     serve.write_state({"mlx": {"pid": 555}, "backend": {"pid": 111}, "frontend": {"pid": 222}})
     stopped: list[int] = []
     monkeypatch.setattr(serve, "alive", lambda pid: pid in (555, 111, 222))
@@ -337,7 +337,7 @@ def test_llm_stop_preserves_app_services(monkeypatch, tmp_path: Path) -> None:
 
 
 def test_llm_start_llama_app_detects_running_port(capsys, monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("CITELATCH_STATE_DIR", str(tmp_path))
     monkeypatch.setattr(serve, "probe", lambda svc, _ports: svc == "llamacpp")
     ns = serve.argparse.Namespace(
         provider="llama-app",

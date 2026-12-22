@@ -171,7 +171,7 @@ audited = await audit_evidence_integrity(chunks)
     ],
     code: `// app/mcp/server.py — the tools the server advertises
 {
-  "name": "trustrag_verify_claim",
+  "name": "citelatch_verify_claim",
   "description": "Audit and verify factual assertions against evidence chunks.",
   "inputSchema": {
     "type": "object",

@@ -4,7 +4,7 @@ CiteLatch — security and authentication capability package.
 Re-exports from the canonical submodules so ``app.security`` behaves as a
 single package:
 
-- ``app.security.exceptions`` — TrustRAGError and typed subclasses
+- ``app.security.exceptions`` — CiteLatchError and typed subclasses
 - ``app.security.security`` — hash_password, verify_password, create_access_token,
   decode_access_token, create_service_token, decode_service_token, jti_key,
   ALGORITHM, BCRYPT_MAX_PASSWORD_BYTES, SERVICE_TOKEN_TYPE, SERVICE_TOKEN_TTL_HOURS
@@ -16,6 +16,7 @@ from app.security.exceptions import (
     AnalysisNotFoundError,
     AuthenticationError,
     AuthorizationError,
+    CiteLatchError,
     ConfigurationError,
     ConflictError,
     DatabaseError,
@@ -26,7 +27,6 @@ from app.security.exceptions import (
     LLMUnavailableError,
     NotFoundError,
     RetrievalOutageError,
-    TrustRAGError,
     UnsupportedFormatError,
     VectorStoreError,
 )
@@ -52,6 +52,7 @@ __all__ = [
     "AnalysisNotFoundError",
     "AuthenticationError",
     "AuthorizationError",
+    "CiteLatchError",
     "ConfigurationError",
     "ConflictError",
     "DatabaseError",
@@ -62,7 +63,6 @@ __all__ = [
     "LLMUnavailableError",
     "NotFoundError",
     "RetrievalOutageError",
-    "TrustRAGError",
     "UnsupportedFormatError",
     "VectorStoreError",
     "create_access_token",

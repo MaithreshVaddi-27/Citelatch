@@ -134,7 +134,7 @@ export default function (data) {
   check(metrics, {
     'metrics returns 200': (r) => r.status === 200,
     'metrics exposes http counters': (r) =>
-      (r.body || '').includes('trustrag_http_requests_total'),
+      (r.body || '').includes('citelatch_http_requests_total'),
   })
 
   // Phase 10: analyses list read path (no LLM — list only, no pipeline run).

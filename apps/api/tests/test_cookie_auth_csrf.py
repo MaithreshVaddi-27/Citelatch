@@ -75,25 +75,25 @@ def cookie_client(monkeypatch):
 def test_login_sets_httponly_access_and_csrf_cookies(cookie_client):
     client, response = cookie_client
     set_cookie = "; ".join(response.headers.get_list("set-cookie"))
-    assert "trustrag_access=" in set_cookie
-    assert "trustrag_csrf=" in set_cookie
-    access = response.cookies.get("trustrag_access")
+    assert "citelatch_access=" in set_cookie
+    assert "citelatch_csrf=" in set_cookie
+    access = response.cookies.get("citelatch_access")
     assert access and access == response.json()["access_token"]
     # Access cookie must be HttpOnly (JS cannot read it); CSRF cookie must
     # NOT be HttpOnly (JS reads it to echo the header).
     access_line = next(
         line
         for line in response.headers.get_list("set-cookie")
-        if line.startswith("trustrag_access=")
+        if line.startswith("citelatch_access=")
     )
     csrf_line = next(
         line
         for line in response.headers.get_list("set-cookie")
-        if line.startswith("trustrag_csrf=")
+        if line.startswith("citelatch_csrf=")
     )
     assert "HttpOnly" in access_line
     assert "HttpOnly" not in csrf_line
-    assert client.cookies.get("trustrag_access") == access
+    assert client.cookies.get("citelatch_access") == access
 
 
 def test_me_authenticates_via_cookie_without_bearer(cookie_client):
@@ -112,12 +112,12 @@ def test_cookie_mutation_without_csrf_header_is_403(cookie_client):
 
 def test_cookie_mutation_with_csrf_header_succeeds_and_clears_cookies(cookie_client):
     client, _ = cookie_client
-    csrf = client.cookies.get("trustrag_csrf")
+    csrf = client.cookies.get("citelatch_csrf")
     assert csrf
     response = client.post("/api/v1/auth/logout", headers={"x-csrf-token": csrf})
     assert response.status_code == 204, response.text
     set_cookie = "; ".join(response.headers.get_list("set-cookie"))
-    assert "trustrag_access=" in set_cookie
+    assert "citelatch_access=" in set_cookie
 
 
 def test_bearer_mutation_is_csrf_exempt(cookie_client):

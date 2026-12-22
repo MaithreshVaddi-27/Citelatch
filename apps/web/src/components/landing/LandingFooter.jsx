@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { TrustRagEmblem } from '@/components/shared/TrustRagLogo'
+import { CiteLatchEmblem } from '@/components/shared/CiteLatchLogo'
 import { FOOTER } from './data/footer'
 
 /**
@@ -15,7 +15,7 @@ export default function LandingFooter() {
         <div className="lx-footer__grid">
           <div className="lx-footer__brand">
             <div className="flex items-center gap-3">
-              <TrustRagEmblem size={28} />
+              <CiteLatchEmblem size={28} />
               <span className="lx-nav__wordmark">CiteLatch</span>
             </div>
             <p className="lx-footer__tagline">{FOOTER.tagline}</p>

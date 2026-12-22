@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
-import { TrustRagEmblem } from '@/components/shared/TrustRagLogo'
+import { CiteLatchEmblem } from '@/components/shared/CiteLatchLogo'
 import { NAV_LINKS } from './data/nav'
 
 /**
@@ -75,7 +75,7 @@ export default function LandingNavbar() {
       <header className="lx-nav" data-scrolled={scrolled}>
         <div className="lx-container lx-nav__inner">
           <Link to="/" className="lx-nav__brand" aria-label="CiteLatch home">
-            <TrustRagEmblem size={30} />
+            <CiteLatchEmblem size={30} />
             <span className="lx-nav__wordmark">CiteLatch</span>
           </Link>
 

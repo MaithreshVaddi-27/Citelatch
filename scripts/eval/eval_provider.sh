@@ -114,7 +114,7 @@ fi
 
 exec "$PY" "$ROOT_DIR/scripts/eval/run_baseline_eval.py" \
   --out-dir "$OUT_DIR" \
-  --config-name "trustrag_baseline_${PROVIDER}" \
+  --config-name "citelatch_baseline_${PROVIDER}" \
   --description "Frozen baseline (baseline_v1) on ${PROVIDER}: ${EFFECTIVE_MODEL:-server default}" \
   "${EXTRA_ARGS[@]}" \
   "$@"

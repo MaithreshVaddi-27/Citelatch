@@ -8,7 +8,7 @@ export function smokeAccount(suite, retry) {
   const run = GITHUB_RUN_ID && `${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}`
   return {
     email: `${suite}-${run || randomUUID()}@example.com`,
-    password: 'TrustRagE2E!2026',
+    password: 'CiteLatchE2E!2026',
     existing: Boolean(run && retry),
   }
 }

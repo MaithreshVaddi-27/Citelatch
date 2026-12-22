@@ -24,8 +24,8 @@ oauth2_scheme = OAuth2PasswordBearer(
 # Session cookies (httpOnly cookie auth — see app/api/csrf.py). The access
 # cookie carries the same JWT the Bearer header does; Bearer remains fully
 # supported for API clients, tests, and service tokens.
-ACCESS_COOKIE = "trustrag_access"
-CSRF_COOKIE = "trustrag_csrf"
+ACCESS_COOKIE = "citelatch_access"
+CSRF_COOKIE = "citelatch_csrf"
 CSRF_HEADER = "x-csrf-token"
 
 

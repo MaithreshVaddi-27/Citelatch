@@ -64,7 +64,7 @@ _SEARCH_INPUT_SCHEMA: dict = {
 # Standard MCP Tool Definitions
 MCP_TOOLS: list[dict[str, Any]] = [
     {
-        "name": "trustrag_search",
+        "name": "citelatch_search",
         "description": (
             "Retrieve grounded evidence chunks from a CiteLatch Knowledge Base "
             "using hybrid dense+sparse search with RRF."
@@ -83,7 +83,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "trustrag_verify_claim",
+        "name": "citelatch_verify_claim",
         "description": (
             "Audit and verify factual assertions against evidence chunks "
             "(Supported, Contradicted, or Neutral)."
@@ -106,7 +106,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "trustrag_list_kbs",
+        "name": "citelatch_list_kbs",
         "description": "List all active CiteLatch knowledge bases and their collection schemas.",
         "inputSchema": {
             "type": "object",
@@ -191,13 +191,13 @@ def _require_service_token(arguments: dict[str, Any], *, _internal: bool = False
 # fail closed for unscoped legacy tokens; read tools keep legacy compat.
 TOOL_PERMISSIONS: dict[str, str | None] = {
     "tavily_search": "web:search",
-    "trustrag_search": "search:read",
-    "trustrag_verify_claim": "verify:execute",
-    "trustrag_list_kbs": "search:read",
+    "citelatch_search": "search:read",
+    "citelatch_verify_claim": "verify:execute",
+    "citelatch_list_kbs": "search:read",
     "local_llm_chat": "llm:chat",
     "local_llm_status": None,
 }
-_SPEND_TOOLS = {"tavily_search", "trustrag_verify_claim", "local_llm_chat"}
+_SPEND_TOOLS = {"tavily_search", "citelatch_verify_claim", "local_llm_chat"}
 
 
 def _enforce_tool_permission(
@@ -280,7 +280,7 @@ async def handle_tool_call(
         count = _clamp_results(arguments.get("max_results", 5))
         res = await search_service_mod.tavily_search(arguments["query"], max_results=count)
         return {"content": [{"type": "text", "text": json.dumps(res, indent=2)}]}
-    if tool_name == "trustrag_search":
+    if tool_name == "citelatch_search":
         _payload = _require_service_token(arguments, _internal=_internal)
         await _check_service_token_not_revoked(_payload, _internal=_internal)
         _enforce_tool_permission(_payload, tool_name, _internal=_internal)
@@ -299,12 +299,12 @@ async def handle_tool_call(
                 query=query, kb_id=kb_id, top_k_override=top_k
             )
         except RetrievalOutageError as exc:
-            logger.error("trustrag_search outage", error=str(exc))
+            logger.error("citelatch_search outage", error=str(exc))
             return {
                 "content": [
                     {
                         "type": "text",
-                        "text": f"trustrag_search unavailable (retrieval outage): {exc}",
+                        "text": f"citelatch_search unavailable (retrieval outage): {exc}",
                     }
                 ]
             }
@@ -320,7 +320,7 @@ async def handle_tool_call(
         ]
         return {"content": [{"type": "text", "text": json.dumps(results, indent=2)}]}
 
-    elif tool_name == "trustrag_verify_claim":
+    elif tool_name == "citelatch_verify_claim":
         payload = _require_service_token(arguments, _internal=_internal)
         await _check_service_token_not_revoked(payload, _internal=_internal)
         _enforce_tool_permission(payload, tool_name, _internal=_internal)
@@ -332,7 +332,7 @@ async def handle_tool_call(
         verdicts = await batch_verify_claims_nli(claims=claims, chunks=fake_chunks)
         return {"content": [{"type": "text", "text": json.dumps(verdicts, indent=2)}]}
 
-    elif tool_name == "trustrag_list_kbs":
+    elif tool_name == "citelatch_list_kbs":
         _payload = _require_service_token(arguments, _internal=_internal)
         await _check_service_token_not_revoked(_payload, _internal=_internal)
         _enforce_tool_permission(_payload, tool_name, _internal=_internal)

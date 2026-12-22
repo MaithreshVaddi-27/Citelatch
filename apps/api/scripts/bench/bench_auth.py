@@ -27,7 +27,7 @@ __all__ = ["credentials_path", "register_or_login"]
 _CRED_FILE = Path(
     os.environ.get(
         "BENCH_CRED_FILE",
-        str(Path(tempfile.gettempdir()) / "trustrag_bench_creds.json"),
+        str(Path(tempfile.gettempdir()) / "citelatch_bench_creds.json"),
     )
 )
 

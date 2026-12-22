@@ -6,7 +6,7 @@ any request, including cross-site forged ones. Bearer-authenticated
 requests carry no ambient credential and are exempt (a cross-origin page
 cannot set the Authorization header without a CORS preflight that already
 fails). For cookie-authenticated state-changing requests we require the
-double-submit pair: the non-HttpOnly ``trustrag_csrf`` cookie (readable by
+double-submit pair: the non-HttpOnly ``citelatch_csrf`` cookie (readable by
 our own JS) echoed back in the ``x-csrf-token`` header.
 
 Login/register are exempt: there is no session to ride yet, and the

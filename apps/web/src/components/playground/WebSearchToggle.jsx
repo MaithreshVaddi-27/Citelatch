@@ -59,7 +59,7 @@ export function WebSearchToggle({ enableWebSearch, setEnableWebSearch, loading, 
             </div>
             <div className="lx-deflist__row">
               <dt className="lx-deflist__key">Active MCP tools</dt>
-              <dd className="lx-deflist__value">tavily_search · trustrag_verify_claim</dd>
+              <dd className="lx-deflist__value">tavily_search · citelatch_verify_claim</dd>
             </div>
           </dl>
 

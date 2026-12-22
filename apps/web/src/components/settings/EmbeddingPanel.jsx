@@ -12,8 +12,8 @@ import { Layers, Sparkles } from 'lucide-react'
  * description of one particular deployment, presented as a reading.
  */
 const TOOLS = [
-  { name: 'trustrag_search', role: 'Hybrid RRF search' },
-  { name: 'trustrag_verify_claim', role: 'NLI verification' },
+  { name: 'citelatch_search', role: 'Hybrid RRF search' },
+  { name: 'citelatch_verify_claim', role: 'NLI verification' },
   { name: 'tavily_search', role: 'AI web grounding' },
   { name: 'local_llm_chat', role: 'Ollama / llama.cpp MCP' },
 ]

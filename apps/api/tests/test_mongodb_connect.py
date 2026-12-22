@@ -77,7 +77,7 @@ def test_valid_uri_passes_validation(monkeypatch):
     """The pre-flight check must not reject a legitimate URI."""
     for uri in (
         "mongodb://localhost:27017",
-        "mongodb://localhost:27017/trustrag",
+        "mongodb://localhost:27017/citelatch",
         "mongodb://user:pass@host.example.com:27017/db?replicaSet=rs0",
     ):
         monkeypatch.setenv("MONGODB_URI", uri)

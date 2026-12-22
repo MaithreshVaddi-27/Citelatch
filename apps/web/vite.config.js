@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
         // (Cloudflare Pages + VITE_API_URL). Bake the real origin into
         // connect-src so cross-origin production calls are not blocked and
         // localhost is never shipped to production.
-        name: 'trustrag-csp-api-origin',
+        name: 'citelatch-csp-api-origin',
         apply: 'build',
         closeBundle() {
           const file = path.resolve(__dirname, 'dist/_headers')

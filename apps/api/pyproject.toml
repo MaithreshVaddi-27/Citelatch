@@ -1,5 +1,5 @@
 [project]
-name = "trustrag-api"
+name = "citelatch-api"
 version = "0.1.0"
 description = "CiteLatch — AI Reliability Workbench backend"
 # readme intentionally omitted: README.md lives at the repo root,

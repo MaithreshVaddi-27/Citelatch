@@ -57,14 +57,14 @@ fi
 # mirrors this path — keep the two in step.
 SCRATCH_BASE="${TMPDIR:-/tmp}"
 if [ ! -d "$SCRATCH_BASE" ] || [ ! -w "$SCRATCH_BASE" ]; then
-  SCRATCH_BASE="$(mktemp -d 2>/dev/null || echo "$HOME/.trustrag-tmp")"
+  SCRATCH_BASE="$(mktemp -d 2>/dev/null || echo "$HOME/.citelatch-tmp")"
 fi
 SCRATCH_WORKER="${USER:-$(id -un 2>/dev/null || echo shared)}"
-SCRATCH="$SCRATCH_BASE/trustrag-$SCRATCH_WORKER"
+SCRATCH="$SCRATCH_BASE/citelatch-$SCRATCH_WORKER"
 mkdir -p "$SCRATCH"
 MONGODB_DIR="${MONGODB_DIR:-$SCRATCH/mongodata}"
-API_LOG="$SCRATCH/trustrag_api.log"
-API_PID_FILE="$SCRATCH/trustrag_api.pid"
+API_LOG="$SCRATCH/citelatch_api.log"
+API_PID_FILE="$SCRATCH/citelatch_api.pid"
 
 # start_daemon <logfile> <command...>
 # Runs the command detached: its own session, no controlling terminal, stdout

@@ -126,7 +126,7 @@ async def test_mcp_search_rejects_wrong_bound_kb():
     )
     with pytest.raises(AuthenticationError, match="not authorized"):
         await handle_tool_call(
-            "trustrag_search",
+            "citelatch_search",
             {
                 "kb_id": "64ee39d09c6292376e191982",
                 "query": "q",
@@ -153,7 +153,7 @@ async def test_mcp_search_rejects_foreign_bound_user():
     ):
         with pytest.raises(AuthenticationError, match="not authorized"):
             await handle_tool_call(
-                "trustrag_search",
+                "citelatch_search",
                 {
                     "kb_id": "64ee39d09c6292376e191981",
                     "query": "q",
@@ -174,7 +174,7 @@ async def test_mcp_search_unbound_token_proceeds():
         AsyncMock(return_value=[{"chunk_id": "c1", "text": "t", "rrf_score": 0.03}]),
     ):
         res = await handle_tool_call(
-            "trustrag_search",
+            "citelatch_search",
             {"kb_id": "64ee39d09c6292376e191981", "query": "q", "service_token": token},
         )
         assert res["content"][0]["text"].find("c1") != -1
@@ -209,7 +209,7 @@ async def test_mcp_list_kbs_scoped_to_bound_user():
             return _Cursor([])
 
     with patch("app.mcp.server.get_collection", return_value=_Coll()):
-        res = await handle_tool_call("trustrag_list_kbs", {"service_token": token})
+        res = await handle_tool_call("citelatch_list_kbs", {"service_token": token})
         assert res["content"] is not None
     assert "user_id" in seen["filter"]
 

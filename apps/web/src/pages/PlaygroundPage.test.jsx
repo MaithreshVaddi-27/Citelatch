@@ -138,7 +138,7 @@ describe('PlaygroundPage engine selection', () => {
     renderPage()
 
     await waitFor(() => {
-      const raw = localStorage.getItem('trustrag.playground.engine')
+      const raw = localStorage.getItem('citelatch.playground.engine')
       expect(raw).toBeTruthy()
       // The provider advertises exactly one model. The selected model must be
       // that one — a model the provider does not offer is rejected by the
@@ -186,7 +186,7 @@ describe('PlaygroundPage engine selection', () => {
     renderPage()
 
     await waitFor(() => {
-      const raw = localStorage.getItem('trustrag.playground.engine')
+      const raw = localStorage.getItem('citelatch.playground.engine')
       expect(raw).toBeTruthy()
       expect(JSON.parse(raw).model).toBe('org/Picked-Model-GGUF:Q4_K_M')
     })

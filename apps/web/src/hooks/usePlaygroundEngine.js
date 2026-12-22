@@ -4,7 +4,7 @@ import { modelService } from '@/services/api'
 
 function readPlaygroundEngine() {
   try {
-    const raw = localStorage.getItem('trustrag.playground.engine')
+    const raw = localStorage.getItem('citelatch.playground.engine')
     return raw ? JSON.parse(raw) : null
   } catch {
     return null
@@ -21,10 +21,10 @@ export function usePlaygroundEngine() {
 
   useEffect(() => {
     const sync = () => setPlaygroundEngine(readPlaygroundEngine())
-    window.addEventListener('trustrag:engine-change', sync)
+    window.addEventListener('citelatch:engine-change', sync)
     window.addEventListener('storage', sync)
     return () => {
-      window.removeEventListener('trustrag:engine-change', sync)
+      window.removeEventListener('citelatch:engine-change', sync)
       window.removeEventListener('storage', sync)
     }
   }, [])

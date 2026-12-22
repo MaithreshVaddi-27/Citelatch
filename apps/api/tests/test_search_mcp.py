@@ -321,7 +321,7 @@ async def test_mcp_list_kbs_enforces_bound_kb_id():
             return _Cur()
 
     with patch("app.mcp.server.get_collection", return_value=_Coll()):
-        res = await handle_tool_call("trustrag_list_kbs", {"service_token": token})
+        res = await handle_tool_call("citelatch_list_kbs", {"service_token": token})
 
     assert seen_filters[0]["_id"] == ObjectId(kb_id)
     parsed = json.loads(res["content"][0]["text"])
@@ -343,12 +343,12 @@ async def test_mcp_rejects_revoked_service_token():
         patch("app.mcp.server.get_collection", return_value=revoked_coll),
     ):
         with pytest.raises(AuthenticationError, match="revoked"):
-            await handle_tool_call("trustrag_list_kbs", {"service_token": token})
+            await handle_tool_call("citelatch_list_kbs", {"service_token": token})
 
 
 @pytest.mark.asyncio
 async def test_mcp_verify_claim_truncates_oversized_claims():
-    """Claim strings in trustrag_verify_claim must be bounded against DoS."""
+    """Claim strings in citelatch_verify_claim must be bounded against DoS."""
     from app.security.security import create_service_token
 
     token = create_service_token("worker", permissions=["verify:execute"])
@@ -360,7 +360,7 @@ async def test_mcp_verify_claim_truncates_oversized_claims():
 
     with patch("app.mcp.server.batch_verify_claims_nli", side_effect=_fake_batch):
         await handle_tool_call(
-            "trustrag_verify_claim",
+            "citelatch_verify_claim",
             {"claims": ["x" * 10000], "evidence_texts": ["ev"], "service_token": token},
         )
     assert len(captured["claims"][0]) == 2000
@@ -399,6 +399,6 @@ async def test_mcp_search_token_cannot_verify_claims():
     token = create_service_token("worker", permissions=["search:read"])
     with pytest.raises(AuthenticationError, match="verify:execute"):
         await handle_tool_call(
-            "trustrag_verify_claim",
+            "citelatch_verify_claim",
             {"claims": ["x"], "evidence_texts": ["y"], "service_token": token},
         )

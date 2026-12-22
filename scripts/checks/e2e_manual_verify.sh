@@ -35,10 +35,10 @@ trap cleanup EXIT
 
 echo "── 1. Boot stack ──────────────────────────"
 ( cd apps/api && "$VENV_PY" -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --log-level warning \
-    > "$SCRATCH/trustrag_api.log" 2>&1 ) &
+    > "$SCRATCH/citelatch_api.log" 2>&1 ) &
 API_PID=$!
 
-( cd apps/web && npx vite --port 5173 --strictPort > "$SCRATCH/trustrag_vite.log" 2>&1 ) &
+( cd apps/web && npx vite --port 5173 --strictPort > "$SCRATCH/citelatch_vite.log" 2>&1 ) &
 WEB_PID=$!
 
 for i in $(seq 1 40); do
@@ -56,7 +56,7 @@ curl -sf http://localhost:5173/ >/dev/null 2>&1 \
   && ok "Vite serving on :5173" || bad "Vite failed to start"
 
 echo "── 2. Auth flow ───────────────────────────"
-EMAIL="e2e-$(date +%s)@trustrag.dev"
+EMAIL="e2e-$(date +%s)@citelatch.dev"
 REG=$(curl -s -X POST http://127.0.0.1:8000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d "{\"email\":\"$EMAIL\",\"password\":\"Str0ng!Passphrase2026\",\"full_name\":\"E2E\"}")
@@ -82,9 +82,9 @@ KB=$(curl -s -X POST http://127.0.0.1:8000/api/v1/knowledge-bases \
 KB_ID=$(echo "$KB" | "$VENV_PY" -c "import sys,json;print(json.load(sys.stdin).get('id',''))" 2>/dev/null)
 [ -n "$KB_ID" ] && ok "KB created: $KB_ID" || bad "KB create: $KB"
 
-printf 'CiteLatch verification pipeline splits answers into atomic claims and checks each against retrieved evidence using natural language inference. Sources are audited with SHA-256 hashes. The system self-heals with bounded recovery attempts or safely abstains.' > "$SCRATCH/trustrag_e2e_doc.md"
+printf 'CiteLatch verification pipeline splits answers into atomic claims and checks each against retrieved evidence using natural language inference. Sources are audited with SHA-256 hashes. The system self-heals with bounded recovery attempts or safely abstains.' > "$SCRATCH/citelatch_e2e_doc.md"
 DOC=$(curl -s -X POST "http://127.0.0.1:8000/api/v1/knowledge-bases/$KB_ID/documents" \
-  -H "Authorization: Bearer $TOKEN" -F "file=@$SCRATCH/trustrag_e2e_doc.md")
+  -H "Authorization: Bearer $TOKEN" -F "file=@$SCRATCH/citelatch_e2e_doc.md")
 DOC_ID=$(echo "$DOC" | "$VENV_PY" -c "import sys,json;print(json.load(sys.stdin).get('id',''))" 2>/dev/null)
 [ -n "$DOC_ID" ] && ok "document ingested: $DOC_ID" || bad "ingest: $DOC"
 
@@ -127,7 +127,7 @@ if [ -n "$FINAL" ] && [ "$FINAL" != "failed" ]; then
 fi
 
 echo "── 5. Ownership / authz ───────────────────"
-OTHER_EMAIL="e2e-other-$(date +%s)@trustrag.dev"
+OTHER_EMAIL="e2e-other-$(date +%s)@citelatch.dev"
 curl -s -X POST http://127.0.0.1:8000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d "{\"email\":\"$OTHER_EMAIL\",\"password\":\"Str0ng!Passphrase2026\",\"full_name\":\"Other\"}" >/dev/null

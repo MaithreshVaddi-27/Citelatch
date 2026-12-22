@@ -68,7 +68,7 @@ def _scratch_dir() -> Path:
     """Per-user scratch dir — mirrors start_local_services.sh exactly."""
     base = os.environ.get("TMPDIR") or tempfile.gettempdir()
     user = os.environ.get("USER") or getpass.getuser()
-    return Path(base) / f"trustrag-{user}"
+    return Path(base) / f"citelatch-{user}"
 
 
 def _cmdline(pid: int) -> str:

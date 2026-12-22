@@ -1,11 +1,11 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# TRUSTRAG API — Multi-stage Dockerfile
+# CITELATCH API — Multi-stage Dockerfile
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 1 (builder): install dependencies in a venv using uv for reproducible builds
 # Stage 2 (runtime): copy only the venv + source, no build tools
 #
 # Security:
-#   - Runs as non-root user (trustrag)
+#   - Runs as non-root user (citelatch)
 #   - No dev tools in the runtime image
 #   - Secrets injected via environment at runtime — never baked into image
 #   - Dependencies locked via uv.lock for reproducible builds
@@ -56,8 +56,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
-RUN groupadd --gid 1001 trustrag && \
-    useradd --uid 1001 --gid 1001 --no-create-home trustrag
+RUN groupadd --gid 1001 citelatch && \
+    useradd --uid 1001 --gid 1001 --no-create-home citelatch
 
 # Copy venv from builder
 COPY --from=builder /opt/venv /opt/venv
@@ -65,12 +65,12 @@ ENV VIRTUAL_ENV=/opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Copy application source
-COPY --chown=trustrag:trustrag app/ ./app/
-COPY --chown=trustrag:trustrag config/ ./config/
+COPY --chown=citelatch:citelatch app/ ./app/
+COPY --chown=citelatch:citelatch config/ ./config/
 
 # Give the non-root user a writable HOME, model cache, and local Qdrant dir so HF
 # caches, read-only .model_cache mounts, or embedded QDRANT_URL=local work cleanly.
-RUN mkdir -p /app/.model_cache /app/data/qdrant && chown -R trustrag:trustrag /app
+RUN mkdir -p /app/.model_cache /app/data/qdrant && chown -R citelatch:citelatch /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HOME=/app \
@@ -81,7 +81,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     WEB_CONCURRENCY=1
 
 # Drop to non-root
-USER trustrag
+USER citelatch
 
 # Probe storage readiness, not the always-200 liveness endpoint.
 # Allow for MongoDB startup retries (app/persistence/mongodb).

@@ -17,6 +17,6 @@ The [launcher](../../../scripts/README.md) supports `serve --only backend --skip
 
 ## Accounts and outputs
 
-The [benchmark login helper](bench/bench_auth.py) reuses an account to avoid repeated registration. By default it caches credentials in `trustrag_bench_creds.json` under the system temporary directory. `BENCH_CRED_FILE` changes the path. Keep that file private.
+The [benchmark login helper](bench/bench_auth.py) reuses an account to avoid repeated registration. By default it caches credentials in `citelatch_bench_creds.json` under the system temporary directory. `BENCH_CRED_FILE` changes the path. Keep that file private.
 
 Choose a fresh output path for each run. Inspect artifacts for credentials, identifiers and document text before sharing. Use the [27-question baseline](../../../docs/evaluation/methodology.md) for comparisons with the current application report.

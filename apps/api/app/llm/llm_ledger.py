@@ -74,7 +74,7 @@ class LLMCallLedger:
         }
 
 
-_LEDGER: ContextVar[LLMCallLedger | None] = ContextVar("trustrag_llm_ledger", default=None)
+_LEDGER: ContextVar[LLMCallLedger | None] = ContextVar("citelatch_llm_ledger", default=None)
 
 
 def begin_analysis(provider: str | None = None) -> Token:

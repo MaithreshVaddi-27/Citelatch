@@ -314,7 +314,7 @@ jobs:
         env:
           JWT_SECRET: test-secret-minimum-32-chars-long-padding
           MONGODB_URI: mongodb://127.0.0.1:27017
-          MONGODB_DATABASE: trustrag_e2e
+          MONGODB_DATABASE: citelatch_e2e
           QDRANT_URL: local
           APP_ENV: development
           CORS_ORIGINS: http://localhost:5173
@@ -409,7 +409,7 @@ jobs:
           file: apps/api/Dockerfile
           target: runtime
           load: true
-          tags: trustrag-api:test
+          tags: citelatch-api:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -421,7 +421,7 @@ jobs:
         # (pip-audit --strict, npm audit, Bandit).
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: trustrag-api:test
+          image-ref: citelatch-api:test
           format: sarif
           output: apps/api/trivy-results.sarif
           ignore-unfixed: true
@@ -481,7 +481,7 @@ jobs:
           cat > .env <<EOF
           JWT_SECRET=$jwt_secret
           MONGODB_URI=mongodb://host.docker.internal:27017
-          MONGODB_DATABASE=trustrag_compose_smoke
+          MONGODB_DATABASE=citelatch_compose_smoke
           QDRANT_URL=http://qdrant:6333
           QDRANT_API_KEY=$qdrant_key
           APP_ENV=development

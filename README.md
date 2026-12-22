@@ -209,6 +209,8 @@ apps/api/.venv/bin/python scripts/serve.py status
 .\apps\api\.venv\Scripts\python.exe scripts\serve.py status
 ```
 
+To manage **one** local model server separately and reduce RAM usage, use `scripts/serve.py llm status`, `llm start <ollama|mlx|llamacpp|llama-app> --detach` (`--replace` stops other managed LLM servers first) and `llm stop <provider>`. See [scripts](scripts/README.md#local-model-servers-one-at-a-time-for-low-ram).
+
 Open the [workbench](http://localhost:5173) and check [API readiness](http://localhost:8000/api/v1/health/ready). To stop the services started by the launcher, repeat the last command with `stop` in place of `status`. To stop inference separately, choose **Quit** in Llama App or press **Ctrl+C** in the standalone server terminal.
 
 | Symptom | What to check |
@@ -238,11 +240,11 @@ Start with the private root `.env`. Shell variables override matching entries. R
 | Setting | Local setup |
 |---|---|
 | `JWT_SECRET`, `MONGODB_URI` | Required. Generate a random secret of at least 32 characters and use a reachable MongoDB instance. |
-| `MONGODB_DATABASE`, `QDRANT_URL` | The template uses `trustrag_db` and `local` for persistent embedded vectors. Embedded mode needs no Qdrant port. |
+| `MONGODB_DATABASE`, `QDRANT_URL` | The template uses `citelatch_db` and `local` for persistent embedded vectors. Embedded mode needs no Qdrant port. |
 | `CORS_ORIGINS` | The template allows the Vite origin `http://localhost:5173`. |
 | `AI_PROVIDER` | Set `llama_cpp` for Llama App or standalone llama.cpp. Leave unset for platform selection. |
 | `RERANKER_ENABLED` | Off by default. Set to `true` to add cross-encoder reranking after retrieval. Embeddings always use ONNX. |
-| `TRUSTRAG_TRACING` | External tracing is off by default. |
+| `CITELATCH_TRACING` | External tracing is off by default. |
 
 See the [API environment template](.env.example) and [browser configuration](apps/web/.env.example). Keep provider credentials in the private root `.env`.
 

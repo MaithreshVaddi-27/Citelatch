@@ -9,7 +9,7 @@ Raw stack traces must NEVER reach the client.
 from __future__ import annotations
 
 
-class TrustRAGError(Exception):
+class CiteLatchError(Exception):
     """Base exception for all CiteLatch domain errors."""
 
     def __init__(self, message: str, *, detail: str | None = None) -> None:
@@ -21,36 +21,36 @@ class TrustRAGError(Exception):
 # ─── Configuration ────────────────────────────────────────────────────────────
 
 
-class ConfigurationError(TrustRAGError):
+class ConfigurationError(CiteLatchError):
     """Raised when models.yaml or settings are invalid or inconsistent."""
 
 
 # ─── Authentication & Authorization ───────────────────────────────────────────
 
 
-class AuthenticationError(TrustRAGError):
+class AuthenticationError(CiteLatchError):
     """Raised when credentials are invalid or missing."""
 
 
-class AuthorizationError(TrustRAGError):
+class AuthorizationError(CiteLatchError):
     """Raised when the authenticated user lacks permission for a resource."""
 
 
 # ─── Resource ─────────────────────────────────────────────────────────────────
 
 
-class NotFoundError(TrustRAGError):
+class NotFoundError(CiteLatchError):
     """Raised when a requested resource does not exist."""
 
 
-class ConflictError(TrustRAGError):
+class ConflictError(CiteLatchError):
     """Raised on duplicate resource creation (e.g., duplicate username)."""
 
 
 # ─── Knowledge Base & Documents ───────────────────────────────────────────────
 
 
-class IngestionError(TrustRAGError):
+class IngestionError(CiteLatchError):
     """Raised when document ingestion fails at any pipeline stage."""
 
 
@@ -65,7 +65,7 @@ class FileTooLargeError(IngestionError):
 # ─── AI / Retrieval ───────────────────────────────────────────────────────────
 
 
-class RetrievalOutageError(TrustRAGError):
+class RetrievalOutageError(CiteLatchError):
     """
     Raised when the retrieval infrastructure itself is unavailable.
 
@@ -76,7 +76,7 @@ class RetrievalOutageError(TrustRAGError):
     """
 
 
-class GenerationError(TrustRAGError):
+class GenerationError(CiteLatchError):
     """Raised when LLM generation fails."""
 
 
@@ -87,11 +87,11 @@ class LLMUnavailableError(GenerationError):
 # ─── Infrastructure ───────────────────────────────────────────────────────────
 
 
-class DatabaseError(TrustRAGError):
+class DatabaseError(CiteLatchError):
     """Raised for MongoDB operation failures."""
 
 
-class VectorStoreError(TrustRAGError):
+class VectorStoreError(CiteLatchError):
     """Raised for Qdrant operation failures."""
 
 
@@ -105,5 +105,5 @@ class AnalysisNotFoundError(NotFoundError):
 # ─── Validation ───────────────────────────────────────────────────────────────
 
 
-class InputValidationError(TrustRAGError):
+class InputValidationError(CiteLatchError):
     """Raised when API input fails domain-level validation beyond Pydantic."""

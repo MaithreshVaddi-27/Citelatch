@@ -229,7 +229,7 @@ async def internal_status(
     Requires admin:status:read permission.
     """
     return {
-        "service": "trustrag-api",
+        "service": "citelatch-api",
         "status": "operational",
         "models": registry_status(),
     }

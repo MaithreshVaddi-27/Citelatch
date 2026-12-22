@@ -58,7 +58,7 @@ api.interceptors.request.use((config) => {
   if (sameOrigin && !['get', 'head', 'options'].includes(method)) {
     const csrfCookie = document.cookie
       .split('; ')
-      .find((row) => row.startsWith('trustrag_csrf='))
+      .find((row) => row.startsWith('citelatch_csrf='))
     if (csrfCookie) {
       config.headers['x-csrf-token'] = decodeURIComponent(csrfCookie.split('=')[1])
     }

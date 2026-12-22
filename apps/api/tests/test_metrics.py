@@ -38,9 +38,9 @@ def test_http_counters_and_render():
     metrics.record_http_request("GET", "/api/v1/health", 200, 12.5)
     metrics.record_http_request("GET", "/api/v1/health", 200, 7.5)
     out = metrics.render_prometheus()
-    assert "trustrag_http_requests_total" in out
+    assert "citelatch_http_requests_total" in out
     assert 'method="GET"' in out
-    assert "trustrag_http_request_duration_ms_count" in out
+    assert "citelatch_http_request_duration_ms_count" in out
     snap = metrics.snapshot()
     assert snap["http_requests"][("GET", "/api/v1/health", "200")] == 2
     assert snap["http_duration_ms_count"][("GET", "/api/v1/health")] == 2
@@ -63,11 +63,11 @@ def test_analysis_and_claim_counters():
     metrics.record_tokens_estimated(500)
     metrics.record_budget_rejection("max_input_tokens")
     out = metrics.render_prometheus()
-    assert "trustrag_analyses_created_total 2" in out
+    assert "citelatch_analyses_created_total 2" in out
     assert 'status="completed"' in out
     assert 'strategy="query_rewrite"' in out
     assert 'verdict="SUPPORTED"' in out
-    assert "trustrag_tokens_estimated_total 500" in out
+    assert "citelatch_tokens_estimated_total 500" in out
     assert 'reason="max_input_tokens"' in out
 
 
@@ -75,7 +75,7 @@ def test_metrics_endpoint_public_exposition():
     metrics.record_http_request("GET", "/api/v1/health", 200, 1.0)
     resp = client.get("/api/v1/metrics")
     assert resp.status_code == 200
-    assert "trustrag_http_requests_total" in resp.text
+    assert "citelatch_http_requests_total" in resp.text
     assert "text/plain" in resp.headers.get("content-type", "")
 
 
@@ -248,4 +248,4 @@ def test_production_gates_docs_openapi_and_anonymous_metrics(monkeypatch):
     )
     ok = prod_client.get("/api/v1/metrics", headers={"X-Metrics-Token": "prom-secret-123"})
     assert ok.status_code == 200
-    assert "trustrag_http_requests_total" in ok.text
+    assert "citelatch_http_requests_total" in ok.text

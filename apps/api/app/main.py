@@ -57,6 +57,7 @@ from app.security.exceptions import (
     AnalysisNotFoundError,
     AuthenticationError,
     AuthorizationError,
+    CiteLatchError,
     ConfigurationError,
     ConflictError,
     DatabaseError,
@@ -65,7 +66,6 @@ from app.security.exceptions import (
     InputValidationError,
     LLMUnavailableError,
     NotFoundError,
-    TrustRAGError,
     UnsupportedFormatError,
     VectorStoreError,
 )
@@ -144,7 +144,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Offline loading is only forced when weights and tokenizer are both cached —
     # a fresh machine must be allowed to download the tokenizer once.
     # Default OFF, but never clobber an operator's explicit opt-in:
-    # init_tracing() also requires TRUSTRAG_TRACING + a LangSmith key, and
+    # init_tracing() also requires CITELATCH_TRACING + a LangSmith key, and
     # an unconditional overwrite here made tracing impossible to enable.
     os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
     # Low-RAM / inference-speed guards (production default, all platforms):
@@ -445,8 +445,8 @@ def _register_exception_handlers(app: FastAPI) -> None:
             "Vector store unavailable. Please try again.",
         )
 
-    @app.exception_handler(TrustRAGError)
-    async def trustrag_error_handler(request: Request, exc: TrustRAGError) -> JSONResponse:
+    @app.exception_handler(CiteLatchError)
+    async def citelatch_error_handler(request: Request, exc: CiteLatchError) -> JSONResponse:
         logger.error("Unhandled domain error", error=exc.message, exc_info=True)
         return _error_response(
             status.HTTP_500_INTERNAL_SERVER_ERROR,

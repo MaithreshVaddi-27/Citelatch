@@ -135,8 +135,8 @@ class Settings(BaseSettings):
     jwt_expiry_minutes: int = 60
     # Session cookies: None = secure iff production (see cookie_is_secure).
     cookie_secure: bool | None = None
-    jwt_issuer: str = "trustrag-api"
-    jwt_audience: str = "trustrag-client"
+    jwt_issuer: str = "citelatch-api"
+    jwt_audience: str = "citelatch-client"
     cors_origins: str = "http://localhost:5173"
     login_max_attempts: int = 5
     login_lockout_seconds: int = 900  # 15 min
@@ -228,7 +228,7 @@ class Settings(BaseSettings):
 
     # ── MongoDB Atlas ──────────────────────────────────────────────────────────
     mongodb_uri: str
-    mongodb_database: str = "trustrag_db"
+    mongodb_database: str = "citelatch_db"
 
     # ── Qdrant ─────────────────────────────────────────────────────────────────
     qdrant_url: str = "http://localhost:6333"

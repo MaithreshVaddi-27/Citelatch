@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { TrustRagEmblem } from '@/components/shared/TrustRagLogo'
+import { CiteLatchEmblem } from '@/components/shared/CiteLatchLogo'
 import VerificationSeal from '@/components/landing/VerificationSeal'
 
 /**
@@ -22,7 +22,7 @@ export default function AuthLayout({ children, title, subtitle }) {
 
         <div className="lx-auth__brand lx-enter">
           <Link to="/" aria-label="CiteLatch home">
-            <TrustRagEmblem size={52} />
+            <CiteLatchEmblem size={52} />
           </Link>
           <div>
             <p className="lx-auth__wordmark">CiteLatch</p>

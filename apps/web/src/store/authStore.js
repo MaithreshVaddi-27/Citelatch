@@ -1,7 +1,7 @@
 /**
  * Auth store — minimal global state for the current user session.
  *
- * The durable session credential is the httpOnly `trustrag_access` cookie
+ * The durable session credential is the httpOnly `citelatch_access` cookie
  * (set by the API on login; JS cannot read or steal it). The access JWT
  * returned by login is kept in MEMORY only — never localStorage — so an
  * XSS payload cannot exfiltrate a reusable token. After a reload the
@@ -12,8 +12,8 @@
 
 import { useState, useCallback, useEffect } from 'react'
 
-const TOKEN_KEY = 'trustrag_token' // legacy (pre-cookie) — purged on init
-const USER_KEY  = 'trustrag_user'
+const TOKEN_KEY = 'citelatch_token' // legacy (pre-cookie) — purged on init
+const USER_KEY  = 'citelatch_user'
 
 /**
  * Decode a JWT payload without verifying its signature.

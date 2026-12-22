@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Zap, Menu, Cpu, Layers, RefreshCw } from 'lucide-react'
-import { TrustRagEmblem } from '@/components/shared/TrustRagLogo'
+import { CiteLatchEmblem } from '@/components/shared/CiteLatchLogo'
 import { shortModelId, providerShortLabel } from '@/lib/modelLabels'
 import { usePlaygroundEngine } from '@/hooks/usePlaygroundEngine'
 import { AccountMenu } from './AccountMenu'
@@ -47,7 +47,7 @@ export function Navbar({ isOnline, recheck, setIsMobileOpen }) {
             so a single fixed label cannot satisfy it. Letting the wordmark
             supply the name keeps the link named at every width. */}
         <Link to="/dashboard" className="lx-topbar__brand">
-          <TrustRagEmblem size={28} />
+          <CiteLatchEmblem size={28} />
           <span className="lx-topbar__wordmark">CiteLatch</span>
           <span className="lx-topbar__meta">Reliability workbench</span>
         </Link>

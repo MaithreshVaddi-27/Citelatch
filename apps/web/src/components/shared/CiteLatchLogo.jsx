@@ -15,7 +15,7 @@ import { clsx } from 'clsx'
  * The mark carries its own boundary; no frame/glow variants exist.
  */
 
-export const TrustRagEmblem = memo(function TrustRagEmblem({
+export const CiteLatchEmblem = memo(function CiteLatchEmblem({
   size = 32,
   className = '',
   title,
