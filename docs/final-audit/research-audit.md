@@ -2,7 +2,7 @@
 
 **Manuscript:** `docs/research-paper/main.tex`  
 **Compiled PDF:** `docs/research-paper/CiteLatch_Research_Paper.pdf`  
-**Verdict:** Honest, well-scoped *research draft* — **NOT** yet validated for journal submission.
+**Verdict:** Honest, well-scoped research draft. **Not** yet validated for journal submission.
 
 ## Quantitative Cross-Check Against Retained Artifacts
 
@@ -26,10 +26,10 @@ Every key statistic reported in `docs/research-paper/main.tex` matches its retai
 
 ## Weaknesses & Submission Blockers
 
-1. **P0 — No paired, blinded human evaluation (`Q7`).** Annotators are not engaged and κ is unmeasured. The historical annotation kit uses a single response slot and cannot adjudicate paired runs.
-2. **P0 — Formal collection on hold (`D-017`/`D-028`).** The central retry study covers only `n=27` (7 retried questions) on a single 3B model with same-weight self-verification and fixed execution order.
-3. **P0 — Target journal undecided (`Q1`).** No owner ratification recorded.
-4. **P1 — Local-only raw data.** `experiments/data/` and raw ASQA/paired WikiContradict response JSONLs are absent from this clone; full independent replay is not possible from the Git snapshot alone.
-5. **P1 — Mirror provenance & licensing.** FEVER (`copenlu/fever_gold_evidence`) and TimeQA (`hugosousa/TimeQA`) use unverified mirrors. RGB repo license is `NOASSERTION` (treat as non-commercial-restricted).
-6. **P1 — Bibliographic & camera-ready check.** Live DOI/anthology URL verification was not run in this offline environment. The `main.tex` snapshot link points to `997d29b`, which should be updated when a final submission release commit is frozen.
-7. **P2 — Legacy figures directory.** `docs/research-paper/figs/` holds Dec 12 figures from the superseded manuscript draft; keep archived to avoid confusion with the current inline TikZ diagram.
+1. **P0: No paired, blinded human evaluation (`Q7`).** Annotators are not engaged and κ is unmeasured. The historical annotation kit uses a single response slot and cannot adjudicate paired runs.
+2. **P0: Formal collection on hold (`D-017`/`D-028`).** The central retry study covers only `n=27` (7 retried questions) on a single 3B model with same-weight self-verification and fixed execution order.
+3. **P0: Target journal undecided (`Q1`).** No owner ratification recorded.
+4. **P1: Local-only raw data.** `experiments/data/` and raw ASQA/paired WikiContradict response JSONLs are absent from this clone; full independent replay is not possible from the Git snapshot alone.
+5. **P1: Mirror provenance & licensing.** FEVER (`copenlu/fever_gold_evidence`) and TimeQA (`hugosousa/TimeQA`) use unverified mirrors. RGB repo license is `NOASSERTION` (treat as non-commercial-restricted).
+6. **P1: Bibliographic & camera-ready check.** Live DOI/anthology URL verification was not run in this offline environment. The `main.tex` snapshot link points to `997d29b`, which should be updated when a final submission release commit is frozen.
+7. **P2: Legacy figures directory.** `docs/research-paper/figs/` holds Dec 12 figures from the superseded manuscript draft; keep archived to avoid confusion with the current inline TikZ diagram.

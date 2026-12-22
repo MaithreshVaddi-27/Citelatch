@@ -1,13 +1,13 @@
 # Remaining Issues & Owner Decisions
 
-## P0 — Research & Submission Blockers (Owner / Study Required)
+## P0: Research & Submission Blockers (Owner / Study Required)
 
-- **Q1 — Target journal undecided:** Confirm exact venue, publisher, ISSN, Scopus status, article type, page limit, template, and anonymization requirements before adapting `main.tex`.
-- **Q7 — Paired blinded human evaluation missing:** Design and run blinded, randomized two-slot annotation with an explicit insufficient-evidence option, measure inter-annotator agreement (κ), and define adjudication rules.
+- **Q1 (Target journal undecided):** Confirm exact venue, publisher, ISSN, Scopus status, article type, page limit, template, and anonymization requirements before adapting `main.tex`.
+- **Q7 (Paired blinded human evaluation missing):** Design and run blinded, randomized two-slot annotation with an explicit insufficient-evidence option, measure inter-annotator agreement (κ), and define adjudication rules.
 - **Formal collection on hold (`D-017`/`D-028`):** The retry pilot is `n=27` on one local 3B model with same-weight self-verification and fixed execution order. Run counterbalanced, multi-model, independent-verifier evaluation before claiming effectiveness or equivalence.
-- **Q8 — PR & `main` branch protection:** Decide whether to protect `main` and open a PR from `feature/citelatch-rebrand`.
+- **Q8 (PR & `main` branch protection):** Decide whether to protect `main` and open a PR from `feature/citelatch-rebrand`.
 
-## P1 — Verification & Provenance Gaps
+## P1: Verification & Provenance Gaps
 
 - **Raw datasets & local-only records:** `experiments/data/` and raw ASQA / paired WikiContradict response JSONLs are absent from this clone. Replaying those pilots requires the original workstation archive or license-cleared regeneration.
 - **Mirror provenance:** Verify official sources/licenses for FEVER (`copenlu/fever_gold_evidence`), TimeQA (`hugosousa/TimeQA`), and RGB (`NOASSERTION` license — do not redistribute raw).
@@ -16,7 +16,7 @@
 - **Live hardware test outside sandbox:** Re-run `pytest apps/api/tests/test_hardware.py::test_get_optimal_torch_device` outside the macOS sandbox (where Metal GPU is accessible).
 - **Citation markers in baseline:** Investigate why no explicit segment markers survived in the 27-query MLX baseline run documented on Dec 18, leaving citation correctness unscored.
 
-## P2 / P3 — Optional / Deferred
+## P2 / P3: Optional / Deferred
 
 - **17 untracked handoff/review files:** Owner decision to commit or archive locally.
 - **`experiments/scripts/` Ruff debt (99 errors):** Outside CI lint scope; fix only when scoped with tests.
