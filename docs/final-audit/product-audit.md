@@ -12,7 +12,7 @@
 ## Verified Findings & Resolutions
 
 1. **Stale editable install path (FIXED):** `apps/api/.venv` still pointed to `/Users/maithresh/Documents/Dev-Eng/Projects/TrustRAG/apps/api/` after the repository rename. Refreshed via `uv sync --frozen --python 3.12 --extra dev --extra local-models --extra cloud --reinstall-package trustrag-api --offline` and cleared stale `__pycache__`.
-2. **Public rebrand metadata (FIXED):** Updated `apps/web/public/.well-known/ard.json` URNs, `apps/web/public/manifest.json`, `apps/web/index.html`, and renamed `apps/web/public/trustrag-icon.svg` → `citelatch-icon.svg`. Technical identifiers (`MONGODB_DATABASE=trustrag_db`, `TRUSTRAG_TRACING`, package names `trustrag-api` / `trustrag-web`) were intentionally preserved to avoid breaking changes.
+2. **Full CiteLatch rename (FIXED):** Updated `apps/web/public/.well-known/ard.json` URNs, `apps/web/public/manifest.json`, `apps/web/index.html`, and renamed `trustrag-icon.svg` to `citelatch-icon.svg`. Commit `bae8d51` renamed the database default (`citelatch_db`), JWT issuer/audience, cookies, Prometheus metrics, MCP tools, Docker/CI identifiers, and package names (`citelatch-api` / `citelatch-web`), keeping backward-compatible env fallbacks for `TRUSTRAG_TRACING`, `TRUSTRAG_TIER`, `TRUSTRAG_STATE_DIR`, and `TRUSTRAG_PYTHON`.
 3. **Sandbox hardware test (`test_get_optimal_torch_device`):** Fails inside the macOS sandbox because Metal GPU access is blocked (`torch` reports `cpu` while the torch-free profile reports Darwin arm64 `mps`). The test itself is intentionally strict and was **not** weakened. Re-verify outside the sandbox on Apple Silicon.
 
 ## Operational Caveats Carried Forward

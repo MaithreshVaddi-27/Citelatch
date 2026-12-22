@@ -19,7 +19,7 @@ Obsidian substrate, Chrome Silver as the voice, and Laser Crimson exactly once â
 | `brand-board.html` Â· `brand-board.png` | Usage board (dark) |
 
 In the product the mark is rendered by
-`apps/web/src/components/shared/TrustRagLogo.jsx` (`TrustRagEmblem`). Web icons live in
+`apps/web/src/components/shared/CiteLatchLogo.jsx` (`CiteLatchEmblem`). Web icons live in
 `apps/web/public/icons/` and are wired through `index.html` and `public/manifest.json`.
 
 ## Colour

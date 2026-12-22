@@ -9,7 +9,7 @@ Follow the [setup for your shell](../../README.md#1-prepare-the-project) to crea
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `MONGODB_URI` | Yes | MongoDB Atlas or local connection string |
-| `MONGODB_DATABASE` | No | Database name (default: `trustrag_db`) |
+| `MONGODB_DATABASE` | No | Database name (default: `citelatch_db`) |
 | `QDRANT_URL` | No | The template sets `local` for embedded storage. Without an override, the native API expects `http://localhost:6333`. |
 | `QDRANT_API_KEY` | Production or authenticated server | Required on production startup and for servers that require authentication |
 | `JWT_SECRET` | Yes | Min 32-char random secret |

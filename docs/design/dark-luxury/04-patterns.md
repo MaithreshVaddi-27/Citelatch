@@ -28,7 +28,7 @@ Every route follows the same frame.
   clip the footer.
 - The content area scrolls; the shell does not.
 - The sidebar collapses to 72px and the preference persists in
-  `localStorage` under `trustrag_sidebar_collapsed`.
+  `localStorage` under `citelatch_sidebar_collapsed`.
 - `⌘B` / `Ctrl+B` toggles it, and the shortcut is shown as a keycap.
 - Below 768px the sidebar is replaced by `.lx-app-drawer`, a full-height
   sheet that slides from the left along a single path, traps focus on

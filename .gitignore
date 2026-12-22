@@ -294,6 +294,7 @@ experiments/results/_cache/
 # Default outputs from apps/api/scripts/{bench,eval,verify} when launched from either
 # working directory. Keep reviewed docs/engineering/benchmark-results/ visible.
 trustrag_bench_creds.json
+citelatch_bench_creds.json
 /bench_results.json
 /bench_api_results.json
 /quality_results.json
@@ -310,6 +311,7 @@ trustrag_bench_creds.json
 # serve.py keeps PIDs and logs in the OS temp dir, but honour an explicit
 # in-repo override used by local debugging.
 .trustrag-serve/
+.citelatch-serve/
 
 # ─── k6 / load-test raw output ────────────────────────────────────────────────
 load-test/*.har

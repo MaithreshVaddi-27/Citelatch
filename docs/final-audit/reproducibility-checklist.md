@@ -4,7 +4,7 @@
 
 - [x] Python `>=3.11,<3.13` locked via `apps/api/uv.lock` (`uv sync --project apps/api --frozen --python 3.12 --extra dev --extra local-models`).
 - [x] Node.js `>=22` locked via `apps/web/package-lock.json` (`npm --prefix apps/web ci`).
-- [x] Editable `trustrag-api` install refreshed to `Citelatch/apps/api` (previously pointed to `TrustRAG/apps/api`).
+- [x] Editable `citelatch-api` install refreshed to `Citelatch/apps/api` (previously `trustrag-api` pointing to `TrustRAG/apps/api`).
 - [x] Optional cloud egress (`gemini`, `tavily`) isolated behind `--extra cloud`.
 - [x] Local configuration and ports centralized in `apps/api/config/models.yaml` (`1.33`) and `config/ports.yaml`.
 

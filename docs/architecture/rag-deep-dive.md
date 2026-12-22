@@ -654,9 +654,9 @@ MCP is the Model Context Protocol, a standard way for an AI application to expos
 
 `app/mcp/server.py` defines tools including:
 
-- `trustrag_search`: hybrid-capable KB retrieval;
-- `trustrag_verify_claim`: classify claims against supplied evidence;
-- `trustrag_list_kbs`: list visible knowledge bases;
+- `citelatch_search`: hybrid-capable KB retrieval;
+- `citelatch_verify_claim`: classify claims against supplied evidence;
+- `citelatch_list_kbs`: list visible knowledge bases;
 - `tavily_search`;
 - `local_llm_chat`; and
 - `local_llm_status`.

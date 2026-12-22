@@ -4,7 +4,7 @@ Use this procedure when a deployment fails verification. It describes a drill. R
 
 ## Preconditions
 
-- A release is deployed as an immutable image tag (for example `trustrag-api:1.2.3`).
+- A release is deployed as an immutable image tag (for example `citelatch-api:1.2.3`).
 - The previous known-good tag is recorded in the deployment log.
 - Database migrations are expand-only or have a tested contract-down path.
 - The model cache volume is independent of the image, so rolling back code does
