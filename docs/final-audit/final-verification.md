@@ -2,31 +2,36 @@
 
 **Date:** 2026-12-22  
 **Branch:** `feature/citelatch-rebrand`  
-**HEAD:** `c90994d8d025c2d47509dd403ee44473e6924385`  
-**No commits, pushes, or releases were made.**
+**HEAD:** `bae8d51` (`Rename database, cookies, metrics, MCP tools and packages to CiteLatch`)  
+**Previous checkpoint:** `ad1194c` (`Finish public rebrand, add audit package and per-provider LLM launcher`)
 
-## Command Results
+## Verification Results
 
 | Check | Status | Actual Output |
 |---|---|---|
-| `uv sync --frozen --python 3.12 --extra dev --extra local-models --extra cloud --reinstall-package trustrag-api --offline` | **PASS** | Rebuilt editable install pointing to `Citelatch/apps/api`; restored optional `cloud` packages from cache. |
-| `apps/api/.venv/bin/python -m ruff check apps/api/app apps/api/tests apps/api/scripts scripts` | **PASS** | `All checks passed!` |
-| `apps/api/.venv/bin/python -m ruff format --check apps/api/app apps/api/tests apps/api/scripts scripts` | **PASS** | `238 files already formatted` |
-| `bash scripts/checks/typecheck_ratchet.sh` | **PASS** | `Success: no issues found in 133 source files` (`mypy errors: 0`, ceiling `0`) |
-| `apps/api/.venv/bin/python scripts/checks/apply_ports.py --check` | **PASS** | Exit 0 (no drift) |
-| `apps/api/.venv/bin/python -m pytest apps/api/tests -q` (baseline) | **1 sandbox fail / 1,168 pass** | `84.08%` coverage (floor `78%`), 9 warnings. Only failure: `test_hardware.py::test_get_optimal_torch_device` (`torch` reports `cpu` inside sandbox while profile detects Darwin arm64 `mps`). Re-verify outside sandbox. |
-| `npm --prefix apps/web test -- --run` | **PASS** | `26 passed (26)` files, `134 passed (134)` tests (4.80 s) |
-| `npm --prefix apps/web run lint` | **PASS** | `--max-warnings 0` clean |
-| `npm --prefix apps/web run check:tokens` | **PASS** | `Palette drift check: 14 chart values match the token layer` |
-| `npm --prefix apps/web run build` | **PASS** | Built cleanly in `1.81 s` with `citelatch-icon.svg` and updated `ard.json` / `manifest.json` |
-| Local markdown link scan (`docs/**/*.md`) | **PASS** | `153` files scanned, `0` broken local links (after writing this file) |
-| Tracked secret-pattern scan | **PASS** | `0` matches |
+| `uv sync --frozen --python 3.12 --extra dev --extra local-models --extra cloud --reinstall-package trustrag-api --offline` | **PASS** | Editable install refreshed to `Citelatch/apps/api` with `cloud` extra preserved. |
+| `scripts/serve.py doctor` | **PASS** | All 8 prerequisite rows `PASS` (ports, `.env`, venv, npm, web deps, dev proxy, ONNX models, `mongod`). |
+| `scripts/serve.py llm status` | **PASS** | Lists `ollama` (`11434`), `llamacpp / llama-app` (`9931`), and `mlx` (`8080`) cleanly. |
+| `ruff check apps/api/app apps/api/tests apps/api/scripts scripts` | **PASS** | `All checks passed!` |
+| `ruff format --check apps/api/app apps/api/tests apps/api/scripts scripts` | **PASS** | `238 files already formatted` |
+| `bash scripts/checks/typecheck_ratchet.sh` | **PASS** | `0` errors across `133` source files (ceiling `0`). |
+| `scripts/checks/apply_ports.py --check` | **PASS** | Exit 0 (no drift). |
+| `pytest apps/api/tests -q` (sandbox) | **1 sandbox fail / 1,175 pass** | `84.06%` coverage (floor `78%`), 9 warnings. Only failure: `test_hardware.py::test_get_optimal_torch_device` (Metal blocked inside sandbox). |
+| `pytest apps/api/tests/test_hardware.py::test_get_optimal_torch_device` (outside sandbox) | **PASS** | `1 passed in 1.66s` (confirming **1,176 / 1,176** backend tests pass on this Mac). |
+| `npm --prefix apps/web test -- --run` | **PASS** | `citelatch-web@0.1.0`: `26 passed (26)` files, `134 passed (134)` tests. |
+| `npm --prefix apps/web run lint` | **PASS** | `--max-warnings 0` clean. |
+| `npm --prefix apps/web run check:tokens` | **PASS** | `14` chart values match token layer. |
+| `npm --prefix apps/web run build` | **PASS** | Built cleanly in `1.93 s` (`dist/citelatch-icon.svg` present, `trustrag-icon.svg` absent). |
+| Local markdown link scan (`docs/**/*.md`) | **PASS** | `153` files scanned, `0` broken local links. |
+| Local `.env` check | **PASS** | `MONGODB_DATABASE=citelatch_db`, commented `MODEL_CACHE_DIR` and `LANGCHAIN_PROJECT` updated to CiteLatch. |
+| Stock AI-slop word scan (core docs & landing copy) | **PASS** | 0 matches; `docs/final-audit/README.md` em-dashes reduced from 10 to 0. |
+| Tracked secret-pattern scan | **PASS** | `0` matches. |
 
-## Final Acceptance Verdicts
+## Separate Acceptance Verdicts
 
 | Gate | Verdict | Rationale |
 |---|---|---|
-| **PRODUCT READY** | **CONDITIONALLY READY** | All lint, type, build, and frontend tests pass; 1,168/1,169 backend tests pass (single failure is sandbox Metal blocking). Live-stack E2E walkthrough remains recommended before tagging a release. |
-| **REPOSITORY CLEAN** | **CONDITIONALLY READY** | 0 broken links across 153 docs, public rebrand metadata updated, safe local scratch removed, live reranker hardlink preserved. 17 pre-existing untracked handoff/review files and new `docs/final-audit/` remain uncommitted for owner review. |
-| **RESEARCH VALIDATED** | **NOT READY** | Numbers match artifacts verbatim and claims are honest, but `n=27` retry pilot, same-weight self-verification, missing raw data in clone, and unverified mirrors prevent validation. |
+| **PRODUCT READY** | **CONDITIONALLY READY** | All 1,176 backend tests and 134 frontend tests pass on this Mac, plus lint, mypy, port-sync, token-drift, and build. Re-run a live browser walkthrough before tagging a release. |
+| **REPOSITORY CLEAN** | **CONDITIONALLY READY** | Active code, public metadata, and `.env` use CiteLatch. 0 broken links across 153 docs. 17 pre-existing untracked handoff/review files remain untouched. |
+| **RESEARCH VALIDATED** | **NOT READY** | Numbers match artifacts verbatim and claims are honest, but `n=27` retry pilot, same-weight verifier, missing raw data in clone, and unverified mirrors prevent validation. |
 | **JOURNAL SUBMISSION READY** | **NOT READY** | Undecided journal (`Q1`), missing paired blinded human evaluation (`Q7`), and formal collection on hold (`D-017`/`D-028`). |
