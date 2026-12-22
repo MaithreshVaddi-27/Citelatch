@@ -48,10 +48,13 @@ jobs:
         run: |
           uv export --frozen --no-dev --no-emit-project --no-hashes \
             --format requirements-txt --output-file /tmp/requirements-locked.txt
+          # CVE-2026-137940 (pillow 13.0.0): ImageMath DIV_I/MOD_I overflow with -1 divisor on
+          # crafted TIFFs; ImageMath is unused in app/ and pillow 13.1.0 is not yet on PyPI.
           pip-audit --requirement /tmp/requirements-locked.txt \
-            --ignore-vuln PYSEC-2026-1325 --strict --format json --output pip-audit-report.json || true
+            --ignore-vuln PYSEC-2026-1325 --ignore-vuln CVE-2026-137940 \
+            --strict --format json --output pip-audit-report.json || true
           pip-audit --requirement /tmp/requirements-locked.txt \
-            --ignore-vuln PYSEC-2026-1325 --strict
+            --ignore-vuln PYSEC-2026-1325 --ignore-vuln CVE-2026-137940 --strict
 
       - name: Upload audit report
         if: always()
