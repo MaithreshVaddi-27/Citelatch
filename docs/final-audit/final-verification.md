@@ -26,6 +26,11 @@
 | Local `.env` check | **PASS** | `MONGODB_DATABASE=citelatch_db`, commented `MODEL_CACHE_DIR` and `LANGCHAIN_PROJECT` updated to CiteLatch. |
 | Stock AI-slop word scan (core docs & landing copy) | **PASS** | 0 matches; `docs/final-audit/README.md` em-dashes reduced from 10 to 0. |
 | Tracked secret-pattern scan | **PASS** | `0` matches. |
+| Live provider check: Ollama (`:11434`) | **PASS** | Started via `serve.py llm start ollama --detach`; listed 3 models (`phi3.5:latest`, `granite4.2:3b`, `gemma3:1b`); stopped cleanly. |
+| Live provider check: MLX (`:8080`) | **PASS** | Started via `serve.py llm start mlx --detach`; returned 4 models; stopped cleanly. |
+| Live provider check: Llama App (`:9931`) | **PASS** | `http://localhost:9931/v1/models` returned 4 GGUF models (`LFM2.5-1.2B`, `LFM2.5-2.6B`, `Qwen3-1.7B`, `SmolLM3-3B`). |
+| Live provider check: Gemini (`gemini-3.5-flash-lite`) | **PASS** | `POST /api/v1/models/gemini/check` returned `HTTP 200` (`"status": "accessible"`). Metadata only. |
+| Author email correction (`main.tex` + PDF) | **PASS** | Updated Srishanth's email to `Srishanthsriramula4@gmail.com` and rebuilt `CiteLatch_Research_Paper.pdf`. |
 
 ## Separate Acceptance Verdicts
 
