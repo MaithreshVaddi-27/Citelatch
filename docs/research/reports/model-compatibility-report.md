@@ -29,7 +29,7 @@
 
 | Component | Configured Identifier | Runtime | Measured Behavior | Classification |
 |---|---|---|---|---|
-| **Dense Embedding** | `BAAI/bge-small-en-v1.5` | ONNX Runtime (`CPUExecutionProvider`, `bge-small-en-v1.5.onnx`) | Direct embed succeeded in `1.3 s`; Qdrant local store collections verified at **384 dimensions (`Cosine`)** in [meta.json](../../../apps/api/data/qdrant/meta.json#L1). | **WORKING** |
+| **Dense Embedding** | `BAAI/bge-small-en-v1.5` | ONNX Runtime (`CPUExecutionProvider`, `bge-small-en-v1.5.onnx`) | Direct embed succeeded in `1.3 s`; Qdrant local store collections verified at **384 dimensions (`Cosine`)** in local Qdrant state (`apps/api/data/qdrant/meta.json`, gitignored). | **WORKING** |
 | **Sparse Vector** | BM25 / IDF (`k1: 1.2`, `b: 0.75`, `avg_len: 128`) | Local sparse encoder + Qdrant `"sparse-text"` (`modifier: "idf"`) | Co-indexed with 384-d dense vectors per Qdrant collection; hybrid RRF fusion (`fusion_top_k: 20`). | **WORKING** |
 | **Cross-Encoder Reranker** | `cross-encoder/ms-marco-MiniLM-L-6-v2` | ONNX Runtime (`reranker-ms-marco-MiniLM-L-6-v2_int8.onnx`) | Direct scoring test scored relevant `+6.50` vs irrelevant `-11.13` in `0.1 s`. However, disabled by config (`enabled: false`), causing all live queries to return `rerank_score: null`. | **WORKING (Disabled in Config)** |
 

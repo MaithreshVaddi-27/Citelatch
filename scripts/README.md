@@ -13,6 +13,21 @@ Run commands from the repository root after [installation](../README.md#installa
 
 Use `--only backend` or `--only frontend` on `serve` to run one side. Use `--skip-deps` to leave both MongoDB and Ollama under your control. [serve.ps1](serve.ps1) forwards commands to the Python launcher on Windows.
 
+## Local model servers (one at a time for low RAM)
+
+On 8 GB machines, start the app stack with `--skip-ollama` and manage **one** local model server separately:
+
+| Command | Behavior |
+|---|---|
+| `python scripts/serve.py llm status` | Show `ollama` (11434), `llamacpp / llama-app` (9931) and `mlx` (8080) status and PIDs. Warns if more than one is running. |
+| `python scripts/serve.py llm start mlx --detach` | Start `mlx_lm.server` on Apple Silicon (`--model` and `--port` optional). |
+| `python scripts/serve.py llm start ollama --replace --detach` | Stop any launcher-managed other LLM server first, then start `ollama serve`. |
+| `python scripts/serve.py llm start llamacpp --model path/to/model.gguf --detach` | Start standalone `llama-server` directly (or omit `--model` on macOS/Linux to use the router script). |
+| `python scripts/serve.py llm start llama-app` | Check port 9931 and launch Llama App on macOS (or print launch guidance on other OSes). |
+| `python scripts/serve.py llm stop mlx` | Stop only the named launcher-managed model server; leaves API, UI and MongoDB running. |
+
+`llm start` refuses to launch a second local model server if another is already up. Pass `--replace` to swap cleanly or `--allow-multiple` only if you have enough memory.
+
 ## Models
 
 - `python scripts/setup/bootstrap.py --verify` checks the local ONNX exports offline. For first use, `python scripts/setup/bootstrap.py --skip-discovery` prepares both weights without saving a provider snapshot. The first export needs the `local-models` dependencies and network access. `--force` rebuilds the exports.

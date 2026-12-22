@@ -1,6 +1,6 @@
 {
   "$schema": "https://agenticresourcediscovery.org/schema/v1/ard.json",
-  "identifier": "urn:air:trustrag.local:workbench:trustrag",
+  "identifier": "urn:air:citelatch.local:workbench:citelatch",
   "name": "CiteLatch",
   "displayName": "CiteLatch",
   "description": "Ask questions about indexed documents and review the evidence and claim checks behind each answer.",
@@ -9,7 +9,7 @@
   "license": "MIT",
   "entries": [
     {
-      "identifier": "urn:air:trustrag.local:workbench:api",
+      "identifier": "urn:air:citelatch.local:workbench:api",
       "displayName": "CiteLatch API readiness",
       "description": "Public storage readiness check for same-origin deployments. Returns HTTP 503 when MongoDB or Qdrant is unavailable.",
       "type": "application/json",

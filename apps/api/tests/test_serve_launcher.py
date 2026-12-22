@@ -239,3 +239,130 @@ def test_doctor_accepts_external_mongo_without_ollama(tmp_path, monkeypatch):
     assert serve.cmd_doctor(serve.DEFAULT_PORTS) == 0
     monkeypatch.setattr(serve, "probe", lambda *_: False)
     assert serve.cmd_doctor(serve.DEFAULT_PORTS) == 1
+
+
+def test_default_ports_include_all_local_llms() -> None:
+    ports = serve.load_ports()
+    assert ports["ollama"] == 11434
+    assert ports["llamacpp"] == 9931
+    assert ports["mlx"] == 8080
+
+
+def test_llm_status_warns_when_multiple_servers_up(capsys, monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setattr(serve, "probe", lambda svc, _ports: svc in ("ollama", "mlx"))
+    assert serve.cmd_llm_status(serve.DEFAULT_PORTS) == 0
+    out = capsys.readouterr().out
+    assert "ollama" in out and "mlx" in out and "llamacpp / llama-app" in out
+    assert "WARNING: multiple local model servers running" in out
+
+
+def test_llm_start_refuses_second_server_without_replace(
+    capsys, monkeypatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setattr(serve, "probe", lambda svc, _ports: svc == "mlx")
+    ns = serve.argparse.Namespace(
+        provider="ollama",
+        model=None,
+        port=None,
+        detach=True,
+        replace=False,
+        allow_multiple=False,
+    )
+    assert serve.cmd_llm_start(ns, serve.DEFAULT_PORTS) == 1
+    err = capsys.readouterr().err
+    assert "REFUSING to start 'ollama'" in err
+    assert "mlx" in err
+
+
+def test_llm_start_replace_stops_other_managed_server(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    serve.write_state({"mlx": {"pid": 555}, "backend": {"pid": 111}})
+    stopped: list[int] = []
+    started: list[tuple[str, list[str]]] = []
+
+    up = {"mlx": True, "ollama": False}
+    monkeypatch.setattr(serve, "probe", lambda svc, _ports: up.get(svc, False))
+    monkeypatch.setattr(serve, "alive", lambda pid: pid in (555, 111))
+
+    def fake_terminate(pid: int) -> None:
+        stopped.append(pid)
+        if pid == 555:
+            up["mlx"] = False
+
+    def fake_start(name: str, cmd: list[str], _cwd: Path, state: dict) -> bool:
+        started.append((name, cmd))
+        state[name] = {"pid": 777}
+        serve.write_state(state)
+        return True
+
+    monkeypatch.setattr(serve, "terminate", fake_terminate)
+    monkeypatch.setattr(serve, "start_service", fake_start)
+    monkeypatch.setattr(serve, "wait_for", lambda *_a, **_kw: True)
+    monkeypatch.setattr(
+        serve.shutil, "which", lambda name: "/usr/bin/ollama" if name == "ollama" else None
+    )
+
+    ns = serve.argparse.Namespace(
+        provider="ollama",
+        model=None,
+        port=None,
+        detach=True,
+        replace=True,
+        allow_multiple=False,
+    )
+    assert serve.cmd_llm_start(ns, serve.DEFAULT_PORTS) == 0
+    assert stopped == [555]
+    assert started == [("ollama", ["/usr/bin/ollama", "serve"])]
+    final_state = serve.read_state()
+    assert "mlx" not in final_state
+    assert final_state["backend"]["pid"] == 111
+    assert final_state["ollama"]["pid"] == 777
+
+
+def test_llm_stop_preserves_app_services(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    serve.write_state({"mlx": {"pid": 555}, "backend": {"pid": 111}, "frontend": {"pid": 222}})
+    stopped: list[int] = []
+    monkeypatch.setattr(serve, "alive", lambda pid: pid in (555, 111, 222))
+    monkeypatch.setattr(serve, "terminate", lambda pid: stopped.append(pid))
+
+    assert serve.cmd_llm_stop("mlx") == 0
+    assert stopped == [555]
+    remaining = serve.read_state()
+    assert "mlx" not in remaining
+    assert remaining["backend"]["pid"] == 111
+    assert remaining["frontend"]["pid"] == 222
+
+
+def test_llm_start_llama_app_detects_running_port(capsys, monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("TRUSTRAG_STATE_DIR", str(tmp_path))
+    monkeypatch.setattr(serve, "probe", lambda svc, _ports: svc == "llamacpp")
+    ns = serve.argparse.Namespace(
+        provider="llama-app",
+        model=None,
+        port=None,
+        detach=False,
+        replace=False,
+        allow_multiple=False,
+    )
+    assert serve.cmd_llm_start(ns, serve.DEFAULT_PORTS) == 0
+    assert "llamacpp is already UP" in capsys.readouterr().out
+
+
+def test_build_llm_command_llamacpp_with_model_path(monkeypatch) -> None:
+    monkeypatch.setattr(
+        serve.shutil,
+        "which",
+        lambda name: "/usr/bin/llama-server" if name == "llama-server" else None,
+    )
+    built = serve._build_llm_command(
+        "llamacpp", serve.DEFAULT_PORTS, model="/tmp/demo.gguf", port=9940
+    )
+    assert built is not None
+    cmd, _cwd, label = built
+    assert label == "llamacpp"
+    assert cmd[:4] == ["/usr/bin/llama-server", "--model", "/tmp/demo.gguf", "--alias"]
+    assert "--port" in cmd and "9940" in cmd
+    assert "--parallel" in cmd and "1" in cmd
