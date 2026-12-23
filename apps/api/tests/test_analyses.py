@@ -68,8 +68,8 @@ def setup_dependency_override(mock_user_doc):
     ("system", "machine", "expected_provider", "expected_model"),
     [
         ("Darwin", "arm64", "mlx", "mlx-community/Llama-3.2-3B-Instruct-4bit"),
-        ("Windows", "AMD64", "llama_cpp", "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"),
-        ("Linux", "x86_64", "llama_cpp", "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"),
+        ("Windows", "AMD64", "ollama", "granite4.2:3b"),
+        ("Linux", "x86_64", "ollama", "granite4.2:3b"),
     ],
 )
 @patch("app.services.analysis_service.run_analysis_pipeline", AsyncMock())

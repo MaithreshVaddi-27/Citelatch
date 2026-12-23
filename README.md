@@ -266,13 +266,13 @@ A successful access check cannot confirm generation quota or access to a differe
 
 ## Supported LLM Providers
 
-With the provider unset, the API selects **MLX** on native Apple Silicon macOS and the **llama_cpp** provider elsewhere. Run only one local inference server at a time on shared-memory hosts.
+With the provider unset, the API selects **MLX** on native Apple Silicon macOS and **Ollama** elsewhere. Run only one local inference server at a time on shared-memory hosts.
 
 | Provider | Default / Supported Models | Port | Notes |
 |----------|----------------------------|------|-------|
 | **mlx** | `mlx-community/Llama-3.2-3B-Instruct-4bit` (default), `mlx-community/Qwen3.5-2B-MLX-4bit` | `8080` | Apple Silicon only. The Qwen checks used Llama 3.2 3B as verifier. |
-| **Llama App / llama.cpp** (`llama_cpp`) | Discovery prefers SmolLM3 3B, then LFM2.5 2.6B, under the Q4_K_M aliases in `models.yaml`. The configured fallback is LFM2.5 1.2B. | `9931` | Default outside Apple Silicon. Use `LLAMACPP_MODEL` to pin the exact served model ID. |
-| **ollama** | `granite4.2:3b` when discovered, `gemma3:1b` fallback | `11434` | Set `AI_PROVIDER=ollama`. The `qwen3:1.7b` model requires `DEEP_REASONING_MODE=true`. |
+| **ollama** | `granite4.2:3b` (default), `gemma3:1b` (1B fallback) | `11434` | Default outside Apple Silicon. The `qwen3:1.7b` model requires `DEEP_REASONING_MODE=true`. |
+| **Llama App / llama.cpp** (`llama_cpp`) | Discovery prefers SmolLM3 3B, then LFM2.5 2.6B, under the Q4_K_M aliases in `models.yaml`. The configured fallback is LFM2.5 1.2B. | `9931` | Set `AI_PROVIDER=llama_cpp`. Use `LLAMACPP_MODEL` to pin the exact served model ID. |
 | **gemini** | `gemini-3.5-flash-lite` (interactive default), `gemini-4-hydrogen` | — | Opt-in (`[cloud]` extra + `GEMINI_API_KEY`). Set `GEMINI_MODEL` to override the default. |
 
 Explicit requests and provider-specific model settings take precedence over discovery. A single discovered local model can serve as the default. Model availability and access vary by host and account.

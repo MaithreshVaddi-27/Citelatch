@@ -91,7 +91,7 @@ def test_model_registry_local_providers(monkeypatch):
 
     ollama_llm = get_llm("ollama")
     assert isinstance(ollama_llm, ChatOllamaClient)
-    assert ollama_llm.model == "gemma3:1b"
+    assert ollama_llm.model == "granite4.2:3b"
 
     llamacpp_llm = get_llm("llama_cpp")
     assert isinstance(llamacpp_llm, ChatLlamaCppClient)

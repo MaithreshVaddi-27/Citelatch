@@ -82,7 +82,7 @@ class ModelConfig:
             return provider or "ollama"
         if platform.system() == "Darwin" and platform.machine() == "arm64":
             return "mlx"
-        return "llama_cpp"
+        return "ollama"
 
     # ── LLM ─────────────────────────────────────────────────────────────────
     @property

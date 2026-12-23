@@ -3,7 +3,7 @@ CiteLatch — Production Modes & Configuration Hardening Tests.
 
 Validates the two serving profiles and operational guardrails:
 1. Default Production Mode:
-   - Linux defaults to llama.cpp with LFM2.5 for generation and verification.
+   - Linux defaults to ollama with granite4.2:3b for generation and verification.
    - Hybrid dense (BGE ONNX) + sparse (BM25) retrieval with RRF.
    - ONNX reranker disabled by default (no overhead when not beneficial).
    - RERANKER_ENABLED env override support.
@@ -40,14 +40,14 @@ class TestDefaultProductionModeConfig:
 
     def test_linux_default_production_settings(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("app.config.model_config.platform.system", lambda: "Linux")
-        for name in ("AI_PROVIDER", "LLM_PROVIDER", "LLAMACPP_MODEL", "LLAMA_CPP_MODEL"):
+        for name in ("AI_PROVIDER", "LLM_PROVIDER", "OLLAMA_MODEL"):
             monkeypatch.setenv(name, "")
         cfg = get_model_config()
-        expected_model = "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"
-        assert cfg.llm_provider == "llama_cpp"
+        expected_model = "granite4.2:3b"
+        assert cfg.llm_provider == "ollama"
         assert cfg.llm_model == expected_model
-        assert cfg.llm_model_for("llama_cpp") == expected_model
-        assert cfg.verification_provider == "llama_cpp"
+        assert cfg.llm_model_for("ollama") == expected_model
+        assert cfg.verification_provider == "ollama"
         assert cfg.verification_model == expected_model
 
         # Reranker is disabled by default
@@ -131,13 +131,15 @@ class TestDeepReasoningModeGating:
         )
         assert request.llm_model == "qwen3:1.7b"
 
-    def test_ollama_request_without_model_uses_gemma(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_ollama_request_without_model_uses_default_ollama_model(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         from app.api.v1.schemas.analysis import AnalysisCreate
 
         monkeypatch.setenv("OLLAMA_MODEL", "")
         monkeypatch.setattr(
             "app.llm.local_llm.get_discovered_llms",
-            lambda provider: frozenset(["gemma3:1b"]) if provider == "ollama" else frozenset(),
+            lambda provider: frozenset(["granite4.2:3b"]) if provider == "ollama" else frozenset(),
         )
 
         request = AnalysisCreate(
@@ -147,7 +149,7 @@ class TestDeepReasoningModeGating:
         )
         assert request.llm_provider == "ollama"
         cfg = get_model_config()
-        assert cfg.llm_model_for("ollama") == "gemma3:1b"
+        assert cfg.llm_model_for("ollama") == "granite4.2:3b"
         assert cfg.deep_reasoning_mode is False
 
 

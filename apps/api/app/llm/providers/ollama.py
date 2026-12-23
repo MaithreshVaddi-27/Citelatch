@@ -47,7 +47,7 @@ class ChatOllamaClient(BaseChatModel):
     """Lightweight, ultra-fast client for local Ollama instances."""
 
     base_url: str = Field(default="http://localhost:11434")
-    model: str = Field(default="gemma3:1b")
+    model: str = Field(default="granite4.2:3b")
     temperature: float = Field(default=0.0)  # matches models.yaml llm.temperature
     top_p: float = Field(default=0.9)
     timeout: float = Field(default=120.0)

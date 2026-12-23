@@ -177,10 +177,10 @@ class TestModelConfig:
         ("system", "machine", "provider", "model"),
         [
             ("Darwin", "arm64", "mlx", "mlx-community/Llama-3.2-3B-Instruct-4bit"),
-            ("Darwin", "x86_64", "llama_cpp", "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"),
-            ("Windows", "AMD64", "llama_cpp", "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"),
-            ("Linux", "aarch64", "llama_cpp", "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"),
-            ("Linux", "x86_64", "llama_cpp", "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"),
+            ("Darwin", "x86_64", "ollama", "granite4.2:3b"),
+            ("Windows", "AMD64", "ollama", "granite4.2:3b"),
+            ("Linux", "aarch64", "ollama", "granite4.2:3b"),
+            ("Linux", "x86_64", "ollama", "granite4.2:3b"),
         ],
     )
     def test_shipped_provider_and_model_defaults(
