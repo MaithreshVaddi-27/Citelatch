@@ -55,6 +55,20 @@ def test_short_or_empty_answers_are_not_degenerate(value):
     assert svc._looks_like_scaffold_echo(value) is False
 
 
+def test_response_and_craft_xml_tags_are_stripped():
+    """Small models may wrap replies in <response> or <craft> tags."""
+    from app.rag.generation.context import strip_scaffold_tags
+
+    raw = (
+        "<response>\nAntherina is a monotypic genus, meaning it has only one species.\n</response>"
+    )
+    assert (
+        strip_scaffold_tags(raw)
+        == "Antherina is a monotypic genus, meaning it has only one species."
+    )
+    assert strip_scaffold_tags("<craft>Grounded fact.</craft>") == "Grounded fact."
+
+
 # ── The persist path ──────────────────────────────────────────────────────────
 
 

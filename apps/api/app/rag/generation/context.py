@@ -248,7 +248,8 @@ _SCAFFOLD_TAG_RE = re.compile(
     re.IGNORECASE,
 )
 _SCAFFOLD_XML_RE = re.compile(
-    r"</?(?:Query|Context|Premise|Role|Action|Format|Tone|Loop)[^>]*>", re.IGNORECASE
+    r"</?(?:Query|Context|Premise|Role|Action|Format|Tone|Loop|Response|Craft)[^>]*>",
+    re.IGNORECASE,
 )
 
 

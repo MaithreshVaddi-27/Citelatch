@@ -15,7 +15,7 @@
 - **Snapshot SHA update:** Update `docs/research-paper/main.tex` data-availability link from `997d29b` to the frozen submission commit once created.
 - **Live hardware test outside sandbox:** Re-run `pytest apps/api/tests/test_hardware.py::test_get_optimal_torch_device` outside the macOS sandbox (where Metal GPU is accessible).
 - **Citation markers in baseline:** Investigate why no explicit segment markers survived in the 27-query MLX baseline run documented on Dec 18, leaving citation correctness unscored.
-- **MLX `Llama-3.2-3B-Instruct-4bit` scaffold-echo abstentions on WikiContradict:** In the Dec 23 `n=10` live pilot (`config_version: 1.34`), MLX hit `GENERATION_DEGENERATE` on `7/10` items (vs `1/10` for Ollama `granite4.2:3b`) and leaked `<response>...</response>` tags on `q=59`. Inspect `_looks_like_scaffold_echo()` and the MLX grounding prompt/stop tokens before scaling WikiContradict runs.
+- **MLX `Llama-3.2-3B-Instruct-4bit` scaffold-echo abstentions on WikiContradict:** In the Dec 23 `n=10` live pilot (`config_version: 1.34`), MLX hit `GENERATION_DEGENERATE` on `7/10` items (vs `1/10` for Ollama `granite4.2:3b`). Direct raw-output repro on `q=28` confirmed this is a **true echo** of the full `<craft>...</craft>` XML block from `GROUNDING_SYSTEM_PROMPT_SMALL` (not a guard false positive). `<response>`/`<craft>` tag stripping is now fixed in `strip_scaffold_tags()`; consider testing a plain-text (non-XML) small-model prompt variant before scaling WikiContradict runs.
 
 ## P2 / P3: Optional / Deferred
 
