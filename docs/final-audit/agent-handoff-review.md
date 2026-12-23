@@ -35,7 +35,13 @@ Most of the **engineering** stages described in those prompts (`R01`, `R02`, `R0
 | `docs/agent-handoff/codex-prompts/R10-final-release-gate.md` | 2.6 KB / 15 | 1 | Largely covered by `docs/final-audit/final-verification.md`; final release gate waits on CI and owner sign-off. | **ARCHIVE (keep local)** |
 | `docs/engineering/manual-ui-review-2026-12-17.md` | 12.1 KB / 98 | 2 | High-value bug/repro record (Harbor Bikes handbook, refusal verdict and wrong-condition shipping cases). | **KEEP (strong candidate to commit as evidence)** |
 
-*No untracked files were deleted or moved because `docs/agent-handoff/codex-initial-review.md` and `docs/final-audit/` reference them.*
+## Disposition Executed (2026-12-23)
+
+- **Removed (untracked, superseded planning/prompt files):** `48h-execution-plan.md`, `HANDOVER-TO-CODEX.md`, `document-inventory.md`, `recovery-baseline.md`, `unresolved-decisions.md`, `codex-prompts/P00-handoff-verification-UPDATED.md`, and `codex-prompts/R01`–`R10`.
+- **Removed (tracked, preserved in Git history):** `codex-prompts/P00`–`P11` and `codex-prompt-index.md`.
+- **Removed (temporary build output):** `docs/research-paper/build/` and `.DS_Store` files.
+- **Committed as evidence:** `docs/engineering/manual-ui-review-2026-12-17.md` (Harbor Bikes handbook repro + refusal/wrong-condition findings).
+- **Kept untouched:** All research datasets, experiment results, `decision-log.md`, `execution-log.md`, `r03`–`r07` reports, and historical audit records.
 
 ## Key Gaps Found in Tracked Handoff Files
 

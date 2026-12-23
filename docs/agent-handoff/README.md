@@ -29,7 +29,7 @@ The sections below describe the December 13 audit at `ec7311a`. Treat test count
 
 | Need | Read |
 |---|---|
-| Original execution sequence | `codex-context.md` → `implementation-roadmap.md` → `codex-prompts/P00-*.md` in order |
+| Original execution sequence | `codex-context.md` → `implementation-roadmap.md` (prompt templates removed after execution; preserved in Git history) |
 | What was verified vs stale | `previous-audit-verification.md` |
 | Full system trace | `complete-technical-audit.md` (detail: `../research-readiness/deep-technical-audit.md`) |
 | Novelty / literature | `research-novelty-and-publication-audit.md` (detail: `../research-readiness/research-novelty-assessment.md`) |
@@ -39,7 +39,7 @@ The sections below describe the December 13 audit at `ec7311a`. Treat test count
 
 ## Document map
 
-`repository-baseline.md` · `previous-audit-verification.md` · `complete-technical-audit.md` · `research-novelty-and-publication-audit.md` · `evaluation-system-audit.md` · `repository-cleanup-manifest.md` · `architecture-and-improvement-plan.md` · `benchmark-and-experiment-design.md` · `implementation-roadmap.md` · `journal-target-assessment.md` · `open-questions-and-decisions.md` · `codex-context.md` · `codex-prompt-index.md` · `risk-register.md` · `acceptance-criteria.md` · `execution-log.md` · `decision-log.md` · `codex-prompts/P00–P11`
+`repository-baseline.md` · `previous-audit-verification.md` · `complete-technical-audit.md` · `research-novelty-and-publication-audit.md` · `evaluation-system-audit.md` · `repository-cleanup-manifest.md` · `architecture-and-improvement-plan.md` · `benchmark-and-experiment-design.md` · `implementation-roadmap.md` · `journal-target-assessment.md` · `open-questions-and-decisions.md` · `codex-context.md` · `risk-register.md` · `acceptance-criteria.md` · `execution-log.md` · `decision-log.md`
 
 Research evidence stays in `docs/research-readiness/` (linked, not duplicated). Fresh 2026-12-13 addendum: `../research-readiness/REAUDIT-ADDENDUM-2026-12-13.md`.
 

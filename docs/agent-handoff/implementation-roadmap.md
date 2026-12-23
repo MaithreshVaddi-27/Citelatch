@@ -1,6 +1,6 @@
 # Implementation roadmap P00–P11 — 2026-12-13
 
-> Dependency-ordered. Each stage has its own Codex prompt (`codex-prompts/`). **Do not combine stages.** Model: **Astra** = research-critical/architecture/security decisions; **Sol** = narrow low-risk execution under Astra review.
+> Dependency-ordered historical roadmap. Executed prompt templates were removed during final cleanup and remain in Git history. **Do not combine stages.** Model: **Astra** = research-critical/architecture/security decisions; **Sol** = narrow low-risk execution under Astra review.
 
 | ID | Priority | Stage | Model | Depends on | Acceptance (short) |
 |---|---|---|---|---|---|

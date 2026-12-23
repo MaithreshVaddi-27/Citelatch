@@ -27,7 +27,7 @@ Use the [application baseline](evaluation/methodology.md) for the 27-question fi
 
 ## Research and handoff
 
-Start with the [handoff](agent-handoff/README.md), [decisions](agent-handoff/decision-log.md) and [execution history](agent-handoff/execution-log.md). For the research protocol, read the [experiment matrix](agent-handoff/r04-experiment-matrix.md), [experiment guide](../experiments/README.md) and [research index](research/README.md).
+Start with the [final audit](final-audit/README.md) for current verification results and open decisions. The [handoff](agent-handoff/README.md), [decision log](agent-handoff/decision-log.md) and [execution log](agent-handoff/execution-log.md) preserve earlier milestones. For the research protocol, read the [experiment matrix](agent-handoff/r04-experiment-matrix.md), [experiment guide](../experiments/README.md) and [research index](research/README.md).
 
 The [journal manuscript draft](research-paper/CiteLatch_Research_Paper.pdf) studies retry budgets and abstention. See the [source](research-paper/main.tex) and [evidence and submission checklist](research-paper/REMAINING_WORK.md).
 

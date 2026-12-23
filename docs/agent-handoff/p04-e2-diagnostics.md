@@ -58,7 +58,7 @@ The [preflight](../../experiments/results/e2-local-p04-ec7311a/preflight.json), 
 
 ## P05 readiness and draft claim updates
 
-The [formal design](../research-readiness/benchmark-and-experiment-design.md) requires 400 ASQA items or a frozen subset of at least 300 for E6. This pilot has 120 and uses the generator for verification. The [P05 stop condition](codex-prompts/P05-ablations-statistics.md) applies to missing formal P04 evidence. A complete local feasibility pilot cannot close G3 or G5.
+The [formal design](../research-readiness/benchmark-and-experiment-design.md) requires 400 ASQA items or a frozen subset of at least 300 for E6. This pilot has 120 and uses the generator for verification. The P05 stop condition (preserved in Git history under `codex-prompts/P05-ablations-statistics.md`) applies to missing formal P04 evidence. A complete local feasibility pilot cannot close G3 or G5.
 
 - **C1 / H1.** Report same-model delivery behavior only. The refused cases lack independent judgments. No comparative factuality claim.
 - **C4.** Describe the measured intervention as recovery-node visits. The fixture produced zero, zero and one extra generations at caps zero, one and two. The [presets](../../experiments/scripts/run_experiment.py) for zero and one also turn fused verification on relative to T-Full-local. The proposed contrast would change two factors. Hold verification mode fixed and verify actual exposure before collecting any new data.
