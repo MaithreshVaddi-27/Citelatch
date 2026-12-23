@@ -224,7 +224,7 @@ async def _index_parsed_chunks(
         # 3. Load embedding model (cached) — single models.yaml model.
         embed_model = get_embedding_model()
 
-        # Zero-Cost Contextual Prefixing (Anthropic SOTA pattern):
+        # Zero-cost contextual prefixing:
         # Prepend document filename and zone to resolve chunk ambiguity without extra LLM cost
         contextual_texts = [
             f"[{doc_filename} | {c.get('zone', 'body').upper()}] {c['text']}" for c in chunks
