@@ -271,7 +271,7 @@ With the provider unset, the API selects **MLX** on native Apple Silicon macOS a
 | Provider | Default / Supported Models | Port | Notes |
 |----------|----------------------------|------|-------|
 | **mlx** | `mlx-community/Llama-3.2-3B-Instruct-4bit` (default), `mlx-community/Qwen3.5-2B-MLX-4bit` | `8080` | Apple Silicon only. The Qwen checks used Llama 3.2 3B as verifier. |
-| **Llama App / llama.cpp** (`llama_cpp`) | Discovery prefers LFM2.5 2.6B, then SmolLM3 3B, under the Q4_K_M aliases in `models.yaml`. The configured fallback is LFM2.5 1.2B. | `9931` | Default outside Apple Silicon. Use `LLAMACPP_MODEL` to pin the exact served model ID. |
+| **Llama App / llama.cpp** (`llama_cpp`) | Discovery prefers SmolLM3 3B, then LFM2.5 2.6B, under the Q4_K_M aliases in `models.yaml`. The configured fallback is LFM2.5 1.2B. | `9931` | Default outside Apple Silicon. Use `LLAMACPP_MODEL` to pin the exact served model ID. |
 | **ollama** | `granite4.2:3b` when discovered, `gemma3:1b` fallback | `11434` | Set `AI_PROVIDER=ollama`. The `qwen3:1.7b` model requires `DEEP_REASONING_MODE=true`. |
 | **gemini** | `gemini-3.5-flash-lite` (interactive default), `gemini-4-hydrogen` | — | Opt-in (`[cloud]` extra + `GEMINI_API_KEY`). Set `GEMINI_MODEL` to override the default. |
 
@@ -358,7 +358,7 @@ For type checking, run `bash scripts/checks/typecheck_ratchet.sh` on macOS or Li
 
 Follow the [baseline procedure](docs/evaluation/methodology.md) with all seven fixture files in a fresh knowledge base. The runner checks uploaded hashes and versions before the 27 questions. Raw reports stay local in `docs/evaluation/results/`.
 
-In the [December 18 runs](docs/engineering/backend-model-readiness-2026-12-18.md), MLX Llama matched 20 of 27 expected answer or abstention outcomes. Recall@8 was 95.8% across 24 eligible queries. Seven answerable questions ended in abstention. Neither metric measures factual accuracy, and citation correctness was unscored.
+In the [December 18 runs](docs/engineering/backend-model-readiness-2026-12-18.md), MLX Llama matched 20 of 27 expected answer or abstention outcomes (Recall@8 95.8%, citation correctness unscored). In the [December 23 three-way check](docs/final-audit/final-verification.md) at config 1.33, Ollama `granite4.2:3b` matched 22 of 27 (3/3 expected abstentions, citation correctness 0.7632, median 13.8 s), Llama App `SmolLM3-3B-GGUF:Q4_K_M` matched 20 of 27 (2/3 expected abstentions, citation correctness 1.0000, median 10.7 s), and MLX `Llama-3.2-3B-Instruct-4bit` matched 17 of 27 (3/3 expected abstentions, unscored citations, median 6.1 s). None of these metrics measure human-judged factual accuracy.
 
 ---
 
