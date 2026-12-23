@@ -4,7 +4,7 @@
 **Branch:** `feature/citelatch-rebrand`  
 **Config version:** `1.33` (`apps/api/config/models.yaml`)
 
-This folder holds the final audit of CiteLatch. Older reports in `docs/agent-handoff/`, `docs/research-readiness/`, and `docs/research/` remain untouched for history.
+This folder holds the final audit of CiteLatch. Historical reports live in [docs/archive/](../archive/README.md) (`agent-handoff/`, `research-readiness/`, and `research/`), preserved untouched for provenance.
 
 ## Status at a glance
 

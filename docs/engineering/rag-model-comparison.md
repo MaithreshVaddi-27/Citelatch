@@ -213,4 +213,4 @@ was measured (interrupted + stopped); **not** claiming production-readiness,
 real-document RAG quality, variance/significance, or top-3 beyond **measured**;
 `qwen3` **not rankable**; **all servers stopped**. Real `gemma3:1b` default
 **unchanged**. See [`backend-changelog-and-recommendations.md`](backend-changelog-and-recommendations.md)
-and [`../research-readiness/PROVIDER_COMPARISON_REPORT.md`](../research-readiness/PROVIDER_COMPARISON_REPORT.md).
+and [`../research-readiness/PROVIDER_COMPARISON_REPORT.md`](../archive/research-readiness/PROVIDER_COMPARISON_REPORT.md).

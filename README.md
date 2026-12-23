@@ -299,7 +299,7 @@ Mean reliability includes completed answers with valid scores. Abstentions are c
    > The North Street office opens at 09:00 on weekdays and closes at 17:00.
 
 3. In **Playground**, select that knowledge base and a running model. Leave web search off. Ask “When does the North Street office open on weekdays?” Check that the answer says 09:00 and that the evidence contains the sentence above.
-4. Ask “What is the office postal code?” The document gives no postal code. A refusal or `ABSTAINED` is appropriate. If a run invents a code, save its trace for diagnosis. See the [release audit](docs/agent-handoff/r07-release-manifest.md).
+4. Ask “What is the office postal code?” The document gives no postal code. A refusal or `ABSTAINED` is appropriate. If a run invents a code, save its trace for diagnosis. See the [release audit](docs/archive/agent-handoff/r07-release-manifest.md).
 
 ### End-to-end via API
 
@@ -370,6 +370,6 @@ See [private reporting](SECURITY.md), [security controls](docs/security/security
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md) or [contributor guide](CONTRIBUTING.md). For release planning, read the [roadmap](docs/roadmap.md) and [research decisions](docs/agent-handoff/decision-log.md).
+Start with the [documentation index](docs/README.md) or [contributor guide](CONTRIBUTING.md). For release planning, read the [roadmap](docs/roadmap.md) and [research decisions](docs/archive/agent-handoff/decision-log.md).
 
 The [research draft](docs/research-paper/CiteLatch_Research_Paper.pdf) examines when retries change the decision to answer. The [evidence checklist](docs/research-paper/REMAINING_WORK.md) describes the limits of the pilots and the work needed before submission.

@@ -34,6 +34,9 @@
 | Live URL check (`docs/research-paper/main.tex`) | **PASS** | All **15/15 URLs** (14 references + GitHub snapshot) returned `HTTP 200 OK` on 2026-12-23. |
 | Paired human eval protocol (`Q7`) | **DRAFTED** | Ready-to-run two-slot blinded rubric added at [human-eval-protocol.md](human-eval-protocol.md); zero labels collected yet. |
 | Agent handoff review | **PASS** | Cataloged and cleaned obsolete prompts in [agent-handoff-review.md](agent-handoff-review.md); `manual-ui-review-2026-12-17.md` committed as evidence. |
+| Docs archive reorganization | **PASS** | Moved `agent-handoff/`, `research-readiness/`, and `research/` into [docs/archive/](../archive/README.md); updated 218 links across 43 files (`0` broken links across 132 markdown files). |
+| Live 3-question RAG check (Harbor Bikes, 2026-12-23) | **PASS (4/4)** | **MLX `Llama-3.2-3B-Instruct-4bit`:** 3/3, median `5.13s` (best overall on Mac). **Ollama `granite4.2:3b`:** 3/3, median `5.09s` (best cross-platform local). **Gemini `gemini-3.5-flash-lite`:** 3/3, median `8.05s` (best zero-RAM cloud). **Llama App `LFM2.5-2.6B-GGUF:Q4_K_M`:** 3/3, median `29.72s`. |
+| Frozen 27-query `baseline_v1.jsonl` (MLX Llama 3.2 3B, 2026-12-23) | **RECORDED** | `Recall@8 = 0.9583` (`Hit@8 = 1.0000`, `MRR = 0.9722` across 24 eligible queries), `3/3` expected abstentions, `14 completed / 13 abstained`, outcome match `17/27 (0.6296)`, `citation_correctness = null`, `terminal_p50 = 6.14s`, `terminal_p95 = 23.56s`. |
 
 ## Separate Acceptance Verdicts
 

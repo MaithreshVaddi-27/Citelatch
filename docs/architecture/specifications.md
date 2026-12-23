@@ -523,7 +523,7 @@ Verification may combine:
 
 - deterministic checks;
 - semantic/NLI verification;
-- provider-based structured verification. **Codex · R02 · 2026-12-16.** The verification node falls back to the generator when no separate model is provided. See [the fallback](../../apps/api/app/rag/agent/graph/nodes/verification.py#L152) and [synthetic routing evidence](../agent-handoff/p04-routing-readiness.md). Distinct routing alone says nothing about verifier accuracy.
+- provider-based structured verification. **Codex · R02 · 2026-12-16.** The verification node falls back to the generator when no separate model is provided. See [the fallback](../../apps/api/app/rag/agent/graph/nodes/verification.py#L152) and [synthetic routing evidence](../archive/agent-handoff/p04-routing-readiness.md). Distinct routing alone says nothing about verifier accuracy.
 
 No single LLM judgment is ground truth.
 

@@ -8,7 +8,7 @@ New here? [Install CiteLatch](../README.md#installation), [start the workbench](
 |---|---|
 | Pick a model for my machine | [Provider choices](../README.md#supported-llm-providers) and [model settings](architecture/production-config-guide.md) |
 | Fix a startup or connection problem | [Troubleshooting](deployment/onboarding-troubleshooting.md) and [Gemini access](deployment/onboarding-troubleshooting.md#gemini-access) |
-| Interpret activity and reliability | [Dashboard](../README.md#read-the-dashboard) and [release audit](agent-handoff/r07-release-manifest.md) |
+| Interpret activity and reliability | [Dashboard](../README.md#read-the-dashboard) and [release audit](archive/agent-handoff/r07-release-manifest.md) |
 | Understand memory use and response time | [Performance guide](deployment/performance-guide.md) and [measured provider checks](engineering/backend-model-readiness-2026-12-18.md) |
 | Configure a deployment | [Environment and Compose](deployment/README.md), [deployment checklist](deployment/deployment-guide.md) and [rollback procedure](deployment/deployment-runbook.md) |
 | Review a trust boundary | [Security controls](security/security-controls.md), [threat model](security/threat-model.md) and [private reporting](../SECURITY.md) |
@@ -25,10 +25,10 @@ New here? [Install CiteLatch](../README.md#installation), [start the workbench](
 
 Use the [application baseline](evaluation/methodology.md) for the 27-question fixture. The [separate API harness](../apps/api/scripts/eval/README.md) uses 33 probes and different scoring. Read the [December 18 results](engineering/backend-model-readiness-2026-12-18.md) alongside the [reviewed data](engineering/benchmark-results/backend-2026-12-18.json). Retrieving a source, answering a question and citing it correctly are separate outcomes.
 
-## Research and handoff
+## Research and archive
 
-Start with the [final audit](final-audit/README.md) for current verification results and open decisions. The [handoff](agent-handoff/README.md), [decision log](agent-handoff/decision-log.md) and [execution log](agent-handoff/execution-log.md) preserve earlier milestones. For the research protocol, read the [experiment matrix](agent-handoff/r04-experiment-matrix.md), [experiment guide](../experiments/README.md) and [research index](research/README.md).
+Start with the [final audit](final-audit/README.md) for current verification results, live provider checks, and open decisions. Historical multi-revision reports, logs, and pilot notes live in the [archive](archive/README.md): [agent handoff](archive/agent-handoff/README.md), [research readiness](archive/research-readiness/), and [initial research audits](archive/research/README.md). For active research protocols, read the [experiment matrix](archive/agent-handoff/r04-experiment-matrix.md) and [experiment guide](../experiments/README.md).
 
 The [journal manuscript draft](research-paper/CiteLatch_Research_Paper.pdf) studies retry budgets and abstention. See the [source](research-paper/main.tex) and [evidence and submission checklist](research-paper/REMAINING_WORK.md).
 
-The [readiness audits](research-readiness/) and dated reports reflect earlier revisions. Some source datasets and pilot records are private. A link in an old report can refer to a file absent from a fresh clone. Keep the original record intact and cite its revision when using its numbers.
+Some source datasets and pilot records remain private or local-only. Keep archived records intact and cite their revision when quoting older numbers.

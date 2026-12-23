@@ -2,9 +2,9 @@
 
 For a quick application regression, use the [27-question fixture](../docs/evaluation/methodology.md). This directory covers separate research datasets, scripts and retained measurements.
 
-Start with the [experiment matrix](../docs/agent-handoff/r04-experiment-matrix.md) and [decision log](../docs/agent-handoff/decision-log.md). Formal collection remains on hold. Use new output paths for approved analyses and keep original records, failed attempts and dataset manifests unchanged. A fresh checkout excludes the raw dataset directory and some live pilot records.
+Start with the [experiment matrix](../docs/archive/agent-handoff/r04-experiment-matrix.md) and [decision log](../docs/archive/agent-handoff/decision-log.md). Formal collection remains on hold. Use new output paths for approved analyses and keep original records, failed attempts and dataset manifests unchanged. A fresh checkout excludes the raw dataset directory and some live pilot records.
 
-The [offline RAGTruth analysis](../docs/agent-handoff/r05-experiment-report.md) reports results under the original score direction. The [paired WikiContradict pilot](../docs/agent-handoff/p04-e4-paired-pilot.md) and the earlier unpaired pilot used different protocols. Report them separately.
+The [offline RAGTruth analysis](../docs/archive/agent-handoff/r05-experiment-report.md) reports results under the original score direction. The [paired WikiContradict pilot](../docs/archive/agent-handoff/p04-e4-paired-pilot.md) and the earlier unpaired pilot used different protocols. Report them separately.
 
 ## Local scoped run safeguards
 
@@ -14,7 +14,7 @@ Export `MLX_MODEL` for generation and a distinct cached `MLX_VERIFICATION_MODEL`
 
 E2, E3 and paired E4 require one fully indexed document per question with a matching SHA-256. Each E4 arm uses the same knowledge bases. Pass `--arm B2` or `--arm T-Full` to `e4_wikicontradict_live.py` with the corresponding server preset and separate output paths. Omitting the flag retains the historical unpaired mode. The E4 sequencer now runs both arms. New lexical checks strip citation markers. Report mentions only on completed answers and include abstentions in delivery counts.
 
-The [D-028 input freeze](../docs/agent-handoff/p04-e2-input-freeze.md) supersedes D-024 for ASQA. Development draws up to 120 retain the original behavior. Larger ASQA draws exclude all 135 questions from two pilots. The 400-question draw must match the [approved indices](results/e2-preparation-20261215/approved-indices.json). ELI5 is unchanged. Use `e2_scoped_preparation.py` for offline preparation of both datasets. The scoped live runner handles ASQA only. Formal collection remains deferred.
+The [D-028 input freeze](../docs/archive/agent-handoff/p04-e2-input-freeze.md) supersedes D-024 for ASQA. Development draws up to 120 retain the original behavior. Larger ASQA draws exclude all 135 questions from two pilots. The 400-question draw must match the [approved indices](results/e2-preparation-20261215/approved-indices.json). ELI5 is unchanged. Use `e2_scoped_preparation.py` for offline preparation of both datasets. The scoped live runner handles ASQA only. Formal collection remains deferred.
 
 ## Layout
 

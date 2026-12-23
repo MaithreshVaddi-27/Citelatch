@@ -54,7 +54,7 @@ In new `recovery_runs` records, `diagnosis_type` explains the failure. Compare `
 
 - Follow the [contributor checks](../CONTRIBUTING.md) and [deployment checklist](deployment/deployment-guide.md). Test both questions in the [walkthrough](../README.md#via-the-playground-ui) with the selected provider.
 - Use [baseline methodology](evaluation/methodology.md) for application regressions. A terminal status match cannot establish factual accuracy.
-- Before making research claims, resolve the [owner decisions](agent-handoff/decision-log.md) and follow the [paired evaluation plan](agent-handoff/r04-experiment-matrix.md). Human evaluation and publication remain open.
+- Before making research claims, resolve the [owner decisions](archive/agent-handoff/decision-log.md) and follow the [paired evaluation plan](archive/agent-handoff/r04-experiment-matrix.md). Human evaluation and publication remain open.
 
 <details>
 <summary>Historical delivery log through November 2026</summary>
