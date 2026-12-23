@@ -37,6 +37,8 @@
 | Docs archive reorganization | **PASS** | Moved `agent-handoff/`, `research-readiness/`, and `research/` into [docs/archive/](../archive/README.md); updated 218 links across 43 files (`0` broken links across 132 markdown files). |
 | Live 3-question RAG check (Harbor Bikes, 2026-12-23, 8 models) | **COMPLETE** | **Defaults kept/set:** MLX `Llama-3.2-3B-Instruct-4bit` (3/3, `5.13s`), Ollama `granite4.2:3b` (3/3, `5.09s`), Llama App `SmolLM3-3B-GGUF:Q4_K_M` (3/3, `9.74s` — promoted ahead of `LFM2.5-2.6B`), Gemini `gemini-3.5-flash-lite` (3/3, `8.05s`). **2nd-best checks:** MLX `Qwen3.5-2B-MLX-4bit` (3/3, `8.74s`), Llama App `LFM2.5-2.6B-GGUF:Q4_K_M` (3/3, `29.72s`), Gemini `gemini-4-hydrogen` (2/3, Q3 failed provider error, `13.16s`), Ollama `phi3.5:latest` (2/3, Q3 abstained, `29.76s`). |
 | Frozen 27-query `baseline_v1.jsonl` (MLX Llama 3.2 3B, 2026-12-23) | **RECORDED** | `Recall@8 = 0.9583` (`Hit@8 = 1.0000`, `MRR = 0.9722` across 24 eligible queries), `3/3` expected abstentions, `14 completed / 13 abstained`, outcome match `17/27 (0.6296)`, `citation_correctness = null`, `terminal_p50 = 6.14s`, `terminal_p95 = 23.56s`. |
+| Frozen 27-query `baseline_v1.jsonl` (Ollama `granite4.2:3b`, 2026-12-23) | **RECORDED** | Same KB and `Recall@8 = 0.9583` (`Hit@8 = 1.0000`, `MRR = 0.9722`), `3/3` expected abstentions, outcome match **`22/27 (0.8148)`** (+18.5 pp over MLX), **`citation_correctness = 0.7632`** (vs `null` on MLX), `terminal_p50 = 13.81s`. |
+| Offline RAGTruth bootstrap (`bootstrap.py`, 2026-12-23) | **PASS** | Bit-for-bit reproduced `AUROC = 0.293603`, 95% CI `[0.276687, 0.310844]`, `bootstrap_sd = 0.008632`. |
 
 ## Separate Acceptance Verdicts
 
