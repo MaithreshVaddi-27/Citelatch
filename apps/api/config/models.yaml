@@ -49,9 +49,9 @@ llm:
       - granite4.2:3b
       - granite4.2:3b-q4_K_M
     llama_cpp:
-      - LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M
-      - second-state/SmolLM3-3B-GGUF:Q4_K_M
       - ggml-org/SmolLM3-3B-GGUF:Q4_K_M
+      - second-state/SmolLM3-3B-GGUF:Q4_K_M
+      - LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M
 
   # Other examples (actual models are discovered at runtime):
   #   ollama (`ollama list`):
