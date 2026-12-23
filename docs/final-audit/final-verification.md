@@ -30,7 +30,10 @@
 | Live provider check: MLX (`:8080`) | **PASS** | Started via `serve.py llm start mlx --detach`; returned 4 models; stopped cleanly. |
 | Live provider check: Llama App (`:9931`) | **PASS** | `http://localhost:9931/v1/models` returned 4 GGUF models (`LFM2.5-1.2B`, `LFM2.5-2.6B`, `Qwen3-1.7B`, `SmolLM3-3B`). |
 | Live provider check: Gemini (`gemini-3.5-flash-lite`) | **PASS** | `POST /api/v1/models/gemini/check` returned `HTTP 200` (`"status": "accessible"`). Metadata only. |
-| Author email correction (`main.tex` + PDF) | **PASS** | Updated Srishanth's email to `Srishanthsriramula4@gmail.com` and rebuilt `CiteLatch_Research_Paper.pdf`. |
+| Author email correction (`main.tex` + PDF) | **PASS** | Updated Srishanth's email to `Srishanthsriramula4@gmail.com` and rebuilt `CiteLatch_Research_Paper.pdf` (7 pages, humanized prose). |
+| GitHub Actions `Security` (`51110680012` on `e686d2a`) | **PASS** | `completed | success` after upgrading `transformers 5.27.1`, `npm audit fix` (0 vulns), and documenting `CVE-2026-137940` (`ImageMath` unused). |
+| GitHub Actions `CI` (`51110680153` on `e686d2a`) | **PARTIAL** | All 10 executed jobs passed (`Backend — Lint`, `Backend — Tests`, `Backend — Config Validation`, `Cross-Platform Smoke (windows-latest)`, `Frontend — Lint & Tests`, `Frontend — Build`, `Docker — Build API Image`, `Docker — Compose Config + API Boot`, `E2E + Load — Playwright & k6`, `CI Gate`). `Cross-Platform Smoke (macos-latest)` was `cancelled` (runner cancellation, not a test failure). |
+| Agent handoff review | **PASS** | Cataloged all 17 untracked files and tracked handoff gaps in [agent-handoff-review.md](agent-handoff-review.md). |
 
 ## Separate Acceptance Verdicts
 

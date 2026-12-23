@@ -26,4 +26,5 @@ This folder holds the final audit of CiteLatch. Older reports in `docs/agent-han
 - [remaining-issues.md](remaining-issues.md): Open owner decisions, research blockers, and deferred items.
 - [reproducibility-checklist.md](reproducibility-checklist.md): Environment, hashes, and reproduction boundaries.
 - [journal-readiness.md](journal-readiness.md): Journal scope, checklist, and submission gaps.
-- [final-verification.md](final-verification.md): Final verification results after the rename and `.env` update.
+- [final-verification.md](final-verification.md): Final verification results after the rename, security fixes, and CI checks.
+- [agent-handoff-review.md](agent-handoff-review.md): Review of all 17 untracked handoff/review files and gaps in the tracked handoff pack.
