@@ -2,11 +2,11 @@
 
 ## Journal draft and evidence checklist
 
-**December 22, 2026 · Author review required**
+**December 23, 2026 · Author review required**
 
 [Read the manuscript](CiteLatch_Research_Paper.pdf) or edit [main.tex](main.tex). The paper asks whether allowing more retries changed which questions received an answer. Its central comparison covers 27 questions on one local setup. It cannot establish factual superiority, equivalence or production readiness.
 
-> **Updated December 22, 2026:** Corrected Sriramula Srishanth's contact email in `main.tex` to `Srishanthsriramula4@gmail.com` and rebuilt `CiteLatch_Research_Paper.pdf` (7 pages, clean `latexmk` build). Live provider startup/metadata checks passed for Ollama (`:11434`), MLX (`:8080`), Llama App (`:9931`) and Gemini (`gemini-3.5-flash-lite`); no new research experiments were collected.
+> **Updated December 23, 2026:** All 15/15 URLs in `main.tex` (14 citations plus GitHub snapshot) returned `HTTP 200 OK` live. Added a draft paired, blinded two-slot [human evaluation protocol](../final-audit/human-eval-protocol.md) for `Q7`. Earlier on December 22, Sriramula Srishanth's email was corrected to `Srishanthsriramula4@gmail.com`, prose was tightened, `CiteLatch_Research_Paper.pdf` was rebuilt (7 pages), and live startup/metadata checks passed for Ollama (`:11434`), MLX (`:8080`), Llama App (`:9931`) and Gemini (`gemini-3.5-flash-lite`). No new research experiments or human labels were collected.
 
 ## Evidence behind the paper
 

@@ -3,7 +3,7 @@
 ## P0: Research & Submission Blockers (Owner / Study Required)
 
 - **Q1 (Target journal undecided):** Confirm exact venue, publisher, ISSN, Scopus status, article type, page limit, template, and anonymization requirements before adapting `main.tex`.
-- **Q7 (Paired blinded human evaluation missing):** Design and run blinded, randomized two-slot annotation with an explicit insufficient-evidence option, measure inter-annotator agreement (κ), and define adjudication rules.
+- **Q7 (Paired blinded human evaluation missing):** Protocol drafted in [human-eval-protocol.md](human-eval-protocol.md); annotators are not yet recruited and κ is unmeasured.
 - **Formal collection on hold (`D-017`/`D-028`):** The retry pilot is `n=27` on one local 3B model with same-weight self-verification and fixed execution order. Run counterbalanced, multi-model, independent-verifier evaluation before claiming effectiveness or equivalence.
 - **Q8 (PR & `main` branch protection):** Decide whether to protect `main` and open a PR from `feature/citelatch-rebrand`.
 

@@ -1,9 +1,8 @@
 # Final Verification Report
 
-**Date:** 2026-12-22  
+**Date:** 2026-12-23  
 **Branch:** `feature/citelatch-rebrand`  
-**HEAD:** `bae8d51` (`Rename database, cookies, metrics, MCP tools and packages to CiteLatch`)  
-**Previous checkpoint:** `ad1194c` (`Finish public rebrand, add audit package and per-provider LLM launcher`)
+**Previous verified commits:** `08b5746`, `bfd6829`, `6adcd28`, `e686d2a`, `3c055df`, `64e80e3`, `1babd9a`, `48e9db4`, `bae8d51`, `ad1194c`
 
 ## Verification Results
 
@@ -31,15 +30,16 @@
 | Live provider check: Llama App (`:9931`) | **PASS** | `http://localhost:9931/v1/models` returned 4 GGUF models (`LFM2.5-1.2B`, `LFM2.5-2.6B`, `Qwen3-1.7B`, `SmolLM3-3B`). |
 | Live provider check: Gemini (`gemini-3.5-flash-lite`) | **PASS** | `POST /api/v1/models/gemini/check` returned `HTTP 200` (`"status": "accessible"`). Metadata only. |
 | Author email correction (`main.tex` + PDF) | **PASS** | Updated Srishanth's email to `Srishanthsriramula4@gmail.com` and rebuilt `CiteLatch_Research_Paper.pdf` (7 pages, humanized prose). |
-| GitHub Actions `Security` (`51110680012` on `e686d2a`) | **PASS** | `completed | success` after upgrading `transformers 5.27.1`, `npm audit fix` (0 vulns), and documenting `CVE-2026-137940` (`ImageMath` unused). |
-| GitHub Actions `CI` (`51110680153` on `e686d2a`) | **PARTIAL** | All 10 executed jobs passed (`Backend — Lint`, `Backend — Tests`, `Backend — Config Validation`, `Cross-Platform Smoke (windows-latest)`, `Frontend — Lint & Tests`, `Frontend — Build`, `Docker — Build API Image`, `Docker — Compose Config + API Boot`, `E2E + Load — Playwright & k6`, `CI Gate`). `Cross-Platform Smoke (macos-latest)` was `cancelled` (runner cancellation, not a test failure). |
-| Agent handoff review | **PASS** | Cataloged all 17 untracked files and tracked handoff gaps in [agent-handoff-review.md](agent-handoff-review.md). |
+| GitHub Actions `Security` (`51262724402` on `08b5746`) | **3/4 PASS, fixed** | `Bandit`, `Python — Dependency Audit`, and `Secret Scan` passed. Overnight `axios` high advisory (`GHSA-6746-99mh-37fc`) failed `Frontend — NPM Audit`; fixed via `npm audit fix` (`0 vulnerabilities`). |
+| Live URL check (`docs/research-paper/main.tex`) | **PASS** | All **15/15 URLs** (14 references + GitHub snapshot) returned `HTTP 200 OK` on 2026-12-23. |
+| Paired human eval protocol (`Q7`) | **DRAFTED** | Ready-to-run two-slot blinded rubric added at [human-eval-protocol.md](human-eval-protocol.md); zero labels collected yet. |
+| Agent handoff review | **PASS** | Cataloged and cleaned obsolete prompts in [agent-handoff-review.md](agent-handoff-review.md); `manual-ui-review-2026-12-17.md` committed as evidence. |
 
 ## Separate Acceptance Verdicts
 
 | Gate | Verdict | Rationale |
 |---|---|---|
-| **PRODUCT READY** | **CONDITIONALLY READY** | All 1,176 backend tests and 134 frontend tests pass on this Mac, plus lint, mypy, port-sync, token-drift, and build. Re-run a live browser walkthrough before tagging a release. |
-| **REPOSITORY CLEAN** | **CONDITIONALLY READY** | Active code, public metadata, and `.env` use CiteLatch. 0 broken links across 153 docs. 17 pre-existing untracked handoff/review files remain untouched. |
-| **RESEARCH VALIDATED** | **NOT READY** | Numbers match artifacts verbatim and claims are honest, but `n=27` retry pilot, same-weight verifier, missing raw data in clone, and unverified mirrors prevent validation. |
-| **JOURNAL SUBMISSION READY** | **NOT READY** | Undecided journal (`Q1`), missing paired blinded human evaluation (`Q7`), and formal collection on hold (`D-017`/`D-028`). |
+| **PRODUCT READY** | **READY** | All 1,176 backend tests and 134 frontend tests pass, all 4 providers verified live, `npm audit` 0 vulnerabilities, and Python security/SAST/secret checks green. |
+| **REPOSITORY CLEAN** | **READY** | Active code, DB defaults, `.env`, lockfiles, license, and docs use CiteLatch; obsolete prompt templates removed; `git status` clean. |
+| **RESEARCH VALIDATED** | **NOT READY** | Numbers match artifacts verbatim and all 15/15 URLs resolve `HTTP 200 OK`, but formal evaluation (`D-017`/`D-028`), larger `n`, and raw data replay in this clone are still incomplete. |
+| **JOURNAL SUBMISSION READY** | **NOT READY** | Undecided journal (`Q1`) and uncollected paired blinded human evaluation (`Q7`; protocol drafted at [human-eval-protocol.md](human-eval-protocol.md)). |

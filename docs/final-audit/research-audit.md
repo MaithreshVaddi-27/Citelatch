@@ -31,5 +31,5 @@ Every key statistic reported in `docs/research-paper/main.tex` matches its retai
 3. **P0: Target journal undecided (`Q1`).** No owner ratification recorded.
 4. **P1: Local-only raw data.** `experiments/data/` and raw ASQA/paired WikiContradict response JSONLs are absent from this clone; full independent replay is not possible from the Git snapshot alone.
 5. **P1: Mirror provenance & licensing.** FEVER (`copenlu/fever_gold_evidence`) and TimeQA (`hugosousa/TimeQA`) use unverified mirrors. RGB repo license is `NOASSERTION` (treat as non-commercial-restricted).
-6. **P1: Bibliographic & camera-ready check.** Live DOI/anthology URL verification was not run in this offline environment. The `main.tex` snapshot link points to `997d29b`, which should be updated when a final submission release commit is frozen.
+6. **P1: Snapshot commit freeze.** All **15/15 URLs** in `main.tex` (14 citations + repository snapshot) returned **`HTTP 200 OK`** live on 2026-12-23. The snapshot link still points to historical commit `997d29b`; update it once a final submission release commit is frozen.
 7. **P2: Legacy figures directory.** `docs/research-paper/figs/` holds Dec 12 figures from the superseded manuscript draft; keep archived to avoid confusion with the current inline TikZ diagram.

@@ -15,7 +15,7 @@ This draft is transparent, statistically careful with the data it has, and free 
 | Paired blinded human evaluation (`Q7`) | **FAIL** | Not designed/executed; no annotators or κ yet. |
 | Sufficient experimental power & controls | **FAIL** | Retry pilot is `n=27` (7 retried); formal `E2`/`E3`/`E6` collection on hold (`D-017`/`D-028`). |
 | Complete reproducible data package | **PARTIAL** | Summaries and bootstrap code exist; raw `experiments/data/` and pilot JSONLs are local-only. |
-| Live bibliographic / DOI verification | **PENDING** | Verify all 14 references against live anthology/publisher pages before submission. |
+| Live URL reachability (all 15 links in `main.tex`) | **PASS** | Verified `HTTP 200 OK` on 2026-12-23 (14 references + GitHub snapshot link). Check venue-specific DOI formatting after `Q1`. |
 | Author metadata, ethics, funding, AI disclosure | **PENDING** | Author sign-off required per `docs/research-paper/REMAINING_WORK.md`. |
 | Clean submission release commit | **PENDING** | Update `main.tex` snapshot URL once a clean release revision is frozen. |
 
