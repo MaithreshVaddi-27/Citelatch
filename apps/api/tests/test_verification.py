@@ -1490,7 +1490,7 @@ def test_mlx_small_models_get_plain_prompt_and_others_keep_xml():
     assert ollama_small == GROUNDING_SYSTEM_PROMPT_SMALL
     assert "<craft" not in mlx_small.lower()
     assert "<premise>" not in mlx_small.lower()
-    assert "[Segment N]" in mlx_small and "ABSTAIN" in mlx_small
+    assert "[Segment 1]" in mlx_small and "ABSTAIN" in mlx_small
 
 
 def test_small_models_skip_fused_decompose_verify():

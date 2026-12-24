@@ -31,7 +31,8 @@ runtime:
   # 1.36: also use plain-text small-model system prompt for llama_cpp (echoes 5->2, leaks 5->0).
   # 1.37: revert llama_cpp to compact XML (baseline_v1 dropped 20/27 cit 1.0 -> 16/27 cit 0.5); keep plain-text for MLX (17/27 -> 21/27).
   # 1.38: lower default max_recovery_attempts 2 -> 1 (cuts p95 tail latency ~93.6s -> 22.3s; 0 discordant outcomes in retry pilot).
-  config_version: "1.38"
+  # 1.39: explicit end-of-sentence [Segment 1] rule in MLX plain prompt (0/10 -> 9/10 cited, 0 echoes, 0 XML leaks).
+  config_version: "1.39"
 
 # ─── LLM ──────────────────────────────────────────────────────────────────────
 llm:

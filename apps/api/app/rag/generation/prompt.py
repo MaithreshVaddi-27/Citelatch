@@ -171,7 +171,7 @@ GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN = (
     "Correct false premises with cited facts.\n"
     "If evidence is missing or conflicts are unresolved, output only ABSTAIN.\n"
     "Keep the subject, dates, conditions and units.\n"
-    "Cite each fact with [Segment N], replacing N with its segment number.\n"
+    "End every factual sentence with [Segment 1] (or the matching segment number).\n"
     "Write direct, complete sentences with no XML tags, headers, or preamble.\n"
 )
 
