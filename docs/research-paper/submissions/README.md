@@ -1,6 +1,6 @@
 # CiteLatch Submission Packages
 
-Separate, venue-tailored drafts prepared from the verified project state at commit **`42e97e8`** (`feature/citelatch-rebrand`, `config_version: 1.36`). All quantitative results match retained artifacts verbatim. Nothing has been fabricated: items needing owner confirmation are marked `[AUTHOR TO CONFIRM]` or `[PENDING]`.
+Separate, venue-tailored drafts prepared from the verified project state at commit **`490021a`** (`feature/citelatch-rebrand`, `config_version: 1.36`). All quantitative results match retained artifacts verbatim. Nothing has been fabricated: items needing owner confirmation are marked `[AUTHOR TO CONFIRM]` or `[PENDING]`.
 
 | Venue | Source | Rendered PDF | Format / Template | Best For | Extra Work Before Upload |
 |---|---|---|---|---|---|
@@ -22,6 +22,6 @@ Affiliation: *Department of Computer Science and Engineering, Keshav Memorial In
 ## Pre-Submission Checklist (All Venues)
 
 1. Verify current scope, indexing, APC/waiver policy, and official LaTeX/Markdown template on the publisher's site.
-2. Freeze a clean release commit/tag (e.g., `v1.0.0`) on GitHub and replace commit `42e97e8` where noted.
+2. Freeze a clean release commit/tag (e.g., `v1.0.0`) on GitHub and replace commit `490021a` where noted.
 3. Confirm ORCIDs, funding, competing interests, CRediT roles, ethics/IRB note, and AI-assistance disclosure.
 4. Keep the historical manuscript [CiteLatch_Research_Paper.pdf](../CiteLatch_Research_Paper.pdf) and [main.tex](../main.tex) untouched until a target venue is formally ratified (`Q1`).
