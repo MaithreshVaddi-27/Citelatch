@@ -2,12 +2,12 @@
 
 Separate, venue-tailored drafts prepared from the verified project state at commit **`42e97e8`** (`feature/citelatch-rebrand`, `config_version: 1.36`). All quantitative results match retained artifacts verbatim. Nothing has been fabricated: items needing owner confirmation are marked `[AUTHOR TO CONFIRM]` or `[PENDING]`.
 
-| Venue | Directory | Format / Template | Best For | Extra Work Before Upload |
-|---|---|---|---|---|
-| **SoftwareX** *(Elsevier)* | [softwarex/](softwarex/softwarex_draft.tex) | LaTeX structured SoftwareX draft + metadata table | Fastest honest journal fit (artifact-first) | Confirm `[AUTHOR TO CONFIRM]` fields, tag `v1.0.0`, compile with Elsevier `cas-sc`/`elsarticle` class |
-| **JOSS** *(Open Journals)* | [joss/](joss/paper.md) | Official JOSS `paper.md` + `paper.bib` | **$0 APC**, public GitHub software review | Add real ORCIDs, tag `v1.0.0`, ensure Zenodo archive DOI (if requested at acceptance) |
-| **PeerJ Computer Science** | [peerj-cs/](peerj-cs/peerj_cs_guide_and_declarations.md) | Full manuscript checklist + declarations | Empirical paper welcoming null/negative findings (`p=1.0`) | Collect `Q7` paired blinded human eval + counterbalanced `v1.36` `n=30+` run |
-| **IEEE Access** | [ieee-access/](ieee-access/ieee_access_draft.tex) | `IEEEtran` journal LaTeX draft | Broad systems/AI journal (check APC/indexing) | Collect `Q7` + scaled `v1.36` eval, insert official `ieeeaccess.cls` and author photos/bios |
+| Venue | Source | Rendered PDF | Format / Template | Best For | Extra Work Before Upload |
+|---|---|---|---|---|---|
+| **SoftwareX** *(Elsevier)* | [softwarex_draft.tex](softwarex/softwarex_draft.tex) | [CiteLatch_SoftwareX_Draft.pdf](softwarex/CiteLatch_SoftwareX_Draft.pdf) | LaTeX structured SoftwareX draft + metadata table | Fastest honest journal fit (artifact-first) | Confirm `[AUTHOR TO CONFIRM]` fields, tag `v1.0.0`, compile with Elsevier `cas-sc`/`elsarticle` class |
+| **JOSS** *(Open Journals)* | [paper.md](joss/paper.md) · [paper.bib](joss/paper.bib) | [CiteLatch_JOSS_Draft.pdf](joss/CiteLatch_JOSS_Draft.pdf) | Official JOSS `paper.md` + `paper.bib` | **$0 APC**, public GitHub software review | Add real ORCIDs, tag `v1.0.0`, ensure Zenodo archive DOI (if requested at acceptance) |
+| **PeerJ Computer Science** | [peerj_cs_guide_and_declarations.md](peerj-cs/peerj_cs_guide_and_declarations.md) | [CiteLatch_PeerJ_CS_Guide.pdf](peerj-cs/CiteLatch_PeerJ_CS_Guide.pdf) | Full manuscript checklist + declarations | Empirical paper welcoming null/negative findings (`p=1.0`) | Collect `Q7` paired blinded human eval + counterbalanced `v1.36` `n=30+` run |
+| **IEEE Access** | [ieee_access_draft.tex](ieee-access/ieee_access_draft.tex) | [CiteLatch_IEEE_Access_Draft.pdf](ieee-access/CiteLatch_IEEE_Access_Draft.pdf) | `IEEEtran` journal LaTeX draft | Broad systems/AI journal (check APC/indexing) | Collect `Q7` + scaled `v1.36` eval, insert official `ieeeaccess.cls` and author photos/bios |
 
 ## Authors & Affiliations (from `main.tex`)
 

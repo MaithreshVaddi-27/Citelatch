@@ -9,7 +9,7 @@
 - [x] Core manuscript quantitative values match retained JSON artifacts verbatim.
 - [x] All 15/15 URLs in `main.tex` returned `HTTP 200 OK` (2026-12-23).
 - [x] Product & code reproducible (`CI 11/11`, `Security` green, `1,176` backend tests).
-- [ ] **`Q7` Paired blinded human evaluation** *(recommended before empirical submission)* — use [../../../final-audit/human-eval-protocol.md](../../../final-audit/human-eval-protocol.md) with 2+ independent annotators and report Cohen's/Fleiss's κ.
+- [ ] **`Q7` Paired blinded human evaluation** *(recommended before empirical submission)* — use [../../../final-audit/human-eval-protocol.md](../../../final-audit/human-eval-protocol.md) with 2+ independent annotators and report Cohen's/Fleiss's $\kappa$.
 - [ ] **Counterbalanced `v1.36` evaluation** (`n=30+` WikiContradict + ASQA across Ollama `granite4.2:3b`, MLX `Llama-3.2-3B-Instruct-4bit`, and Gemini `gemini-3.5-flash-lite` with an independent verifier).
 - [ ] Update snapshot URL in `main.tex` from `997d29b` to your frozen release commit/tag.
 
