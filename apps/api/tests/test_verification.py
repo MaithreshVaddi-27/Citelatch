@@ -1475,6 +1475,22 @@ def test_small_models_get_compact_generation_prompt():
             assert tag in prompt
 
 
+def test_mlx_small_models_get_plain_prompt():
+    from app.rag.generation.prompt import (
+        GROUNDING_SYSTEM_PROMPT_SMALL,
+        GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN,
+        _grounding_prompt,
+    )
+
+    mlx_small = _grounding_prompt("mlx", "mlx-community/Llama-3.2-3B-Instruct-4bit")
+    ollama_small = _grounding_prompt("ollama", "granite4.2:3b")
+    assert mlx_small == GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN
+    assert ollama_small == GROUNDING_SYSTEM_PROMPT_SMALL
+    assert "<craft" not in mlx_small.lower()
+    assert "<premise>" not in mlx_small.lower()
+    assert "[Segment N]" in mlx_small and "ABSTAIN" in mlx_small
+
+
 def test_small_models_skip_fused_decompose_verify():
     """The fused call must both generate and judge in one JSON — too hard at ≤3B."""
     from app.rag.verification.verifier import _is_small
