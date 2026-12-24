@@ -1,5 +1,5 @@
 ---
-title: 'CiteLatch: A Local-First Workbench for Claim-Level Verification and Selective Abstention in RAG'
+title: 'CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation'
 tags:
   - Python
   - React
