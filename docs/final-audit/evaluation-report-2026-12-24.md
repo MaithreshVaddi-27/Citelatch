@@ -1,6 +1,6 @@
 # CiteLatch Updated Multi-Dataset Evaluation Report (2026-12-24)
 
-**Config version:** `1.35` (non-Apple-Silicon `auto` default: Ollama `granite4.2:3b`; Apple Silicon `auto` default: MLX `mlx-community/Llama-3.2-3B-Instruct-4bit` with plain-text system prompt + `<premise>`/`<query>` user fence)  
+**Config version:** `1.36` (non-Apple-Silicon `auto` default: Ollama `granite4.2:3b` on XML sys; Apple Silicon `auto` default: MLX `mlx-community/Llama-3.2-3B-Instruct-4bit` and `llama_cpp` `SmolLM3-3B-GGUF:Q4_K_M` on plain-text sys + `<premise>`/`<query>` user fence; Gemini on full XML sys)  
 **Branch:** `feature/citelatch-rebrand`  
 **Honesty status:** `RESEARCH VALIDATED = NOT READY` · `JOURNAL SUBMISSION READY = NOT READY` (`Q1` target journal and `Q7` paired blinded human evaluation still pending; formal `D-017`/`D-028` collection remains on hold).
 
@@ -32,7 +32,9 @@ Same `merged_context` KBs per item; lexical-mention proxy only (not human adjudi
 
 **Prompt A/B verification (`n=10`, raw direct calls, `scratch/prompt_ab/`):**
 - On **MLX `Llama-3.2-3B-Instruct-4bit`**, switching from `A` (XML sys + XML user) to `B` (plain sys + XML user) reduced echoes **`7 → 0`**, XML leaks **`8 → 0`**, raised clean answers **`1 → 10`**, and reduced median latency **`6.81s → 1.53s`**. Variant `C` (plain user) still had `3/10` echoes.
-- On **Ollama `granite4.2:3b`**, switching from `A` to `B` dropped inline `[Segment N]` citations from **`5/10 → 0/10`** and answer mentions **`3/10 → 0/10`**. Keeping `A` for Ollama and using `B` for MLX (`v1.35`) avoids that regression.
+- On **Ollama `granite4.2:3b`**, switching from `A` to `B` dropped inline `[Segment N]` citations from **`5/10 → 0/10`** and answer mentions **`3/10 → 0/10`**. Keeping `A` for Ollama avoids that regression.
+- On **Llama App / `llama_cpp` `SmolLM3-3B-GGUF:Q4_K_M`**, switching from `A` to `B` reduced echoes **`5 → 2`**, XML leaks **`5 → 0`**, raised abstentions **`0 → 2`** and clean answers **`5 → 6`**, and improved median latency **`4.04s → 3.09s`** (trade-off: inline citations `3/5 → 1/6`). Adopted `B` in `v1.36`.
+- On **Gemini `gemini-3.5-flash-lite`**, the **Full** XML prompt achieved **`0` echoes, `0` XML leaks, `2` abstentions, `8/10` clean answers, `7/8` cited, median `1.43s`** (plain `B` hit `3` burst API errors, `4` clean, `3/4` cited). Kept Full XML.
 
 ### 1.3 Paired Delivery Pilots (Historical Retained Evidence)
 

@@ -179,14 +179,15 @@ GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN = (
 def _grounding_prompt(provider: str | None, model: str | None) -> str:
     """Full CRAFT prompt for capable models, compact variant for ≤3B.
 
-    MLX 3B models (e.g. Llama-3.2-3B-Instruct-4bit) echo XML system prompts
-    under greedy decoding, so MLX small models use the plain-text variant while
-    keeping the <premise>/<query> user fence.
+    MLX and llama.cpp 3B models (e.g. Llama-3.2-3B-Instruct-4bit,
+    SmolLM3-3B-GGUF) echo XML system prompts under greedy decoding, so they use
+    the plain-text variant while keeping the <premise>/<query> user fence.
+    Ollama (granite4.2:3b) keeps the XML variant where citations are higher.
     """
     from app.llm.local_llm import is_small_model
 
     if is_small_model(model, provider):
-        if (provider or "").lower() == "mlx":
+        if (provider or "").lower() in ("mlx", "llama_cpp", "llamacpp"):
             return GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN
         return GROUNDING_SYSTEM_PROMPT_SMALL
     return GROUNDING_SYSTEM_PROMPT
