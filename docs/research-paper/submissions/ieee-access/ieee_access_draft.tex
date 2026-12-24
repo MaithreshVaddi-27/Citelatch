@@ -1,0 +1,81 @@
+% CiteLatch — IEEE Access (IEEEtran) Draft Skeleton
+% Replace \documentclass[journal]{IEEEtran} with the official IEEE Access class
+% (`ieeeaccess.cls`) and add author photos/biographies when uploading to IEEE Author Portal.
+% Prepared from verified commit 42e97e8 (config_version 1.36).
+
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation}
+
+\author{Vaddi~Maithresh, Pandem~Varun~Sai, Sutrave~Aakash, Sriramula~Srishanth, and~Challa~Sundeep~Babu%
+\thanks{All authors are with the Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India. Corresponding author: Challa Sundeep Babu (e-mail: sundeepchallakmit@gmail.com).}}
+
+\maketitle
+
+\begin{abstract}
+A retrieval-augmented generation (RAG) system that verifies claims before responding can retry multiple times and still withhold its answer. To quantify how often retries alter the delivery decision, we paired 27 policy questions across three runs of a quantized 3B local RAG system allowing zero, one, or two retries. Every run delivered 20 answers and withheld seven; all 21 additional drafts occurred on those same seven questions without changing any outcome (exact McNemar $p=1.0$). Mean time to decision rose by 19.21\,s from zero to two retries, though latency drift on non-retried queries limits causal interpretation. Separate pilots on ASQA ($n=120$) and WikiContradict ($n=30$) measured delivered coverage at 69.2\% and 73.3\% versus 97.5\% and 100\% for a reranked baseline. We also release the complete local-first CiteLatch workbench (\texttt{config 1.36}, 1,176 backend tests, 134 frontend tests, CI 11/11 passing) and report a four-provider prompt-echo A/B diagnostic showing that plain-text system prompting reduced MLX \texttt{Llama-3.2-3B-Instruct-4bit} degenerate echoes from 7/10 to 2/10 on WikiContradict. Judging factual correctness still requires blinded paired human evaluation (\emph{pending}).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Retrieval-augmented generation, selective abstention, claim verification, local language models, provenance, reproducible evaluation.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{R}{etrieval-augmented} generation grounds language models in external documents, yet fluency alone does not guarantee factual support. When a verification layer rejects drafts before delivery, evaluation restricted to delivered answers introduces selection bias. This paper studies that mechanism inside CiteLatch, a local-first RAG workbench executing hybrid retrieval, grounded generation, claim decomposition, NLI verification, SHA-256 provenance auditing, and bounded recovery on consumer hardware. CiteLatch is independent of Ge et al.'s metadata-governed \emph{TrustRAG}; archived internal runs reflect the earlier project name.
+
+\section{System Architecture and Configuration (\texttt{v1.36})}
+The pipeline uses torch-free ONNX Runtime embeddings (\texttt{BAAI/bge-small-en-v1.5}), embedded or remote Qdrant vector storage, MongoDB 7+ persistence, FastAPI/LangGraph orchestration, a React 18 workbench, and an MCP stdio server. By default, \texttt{auto} selects MLX (\texttt{mlx-community/Llama-3.2-3B-Instruct-4bit}) on native Apple Silicon macOS and Ollama (\texttt{granite4.2:3b}) elsewhere, with explicit support for \texttt{llama.cpp}/Llama App (\texttt{ggml-org/SmolLM3-3B-GGUF:Q4\_K\_M}) and opt-in Gemini (\texttt{gemini-3.5-flash-lite}). Security controls include HTTP-only cookie JWT auth, CSRF protection, strict CSP headers, and tenant-scoped queries.
+
+\section{Experimental Results}
+\begin{table}[t]
+\caption{Frozen 27-Query Baseline (\texttt{baseline\_v1.jsonl}, Same Retrieval: Recall@8 = 0.9583, MRR = 0.9722)}
+\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Match & Abstain & Cit. Corr. & p50 (s) \\
+\midrule
+Ollama \texttt{granite4.2:3b} & 22/27 & 3/3 & 0.7632 & 13.81 \\
+Llama App \texttt{SmolLM3-3B} & 20/27 & 2/3 & 1.0000 & 10.75 \\
+MLX \texttt{Llama-3.2-3B} & 17/27 & 3/3 & n/a & 6.14 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Paired Delivery and Verification Pilots (Retained Artifacts)}
+\centering
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Study & Metric & Result \\
+\midrule
+Retry pilot ($n=27$, v1.31) & Delivered & 20/27 (74.1\%), $p=1.0$ \\
+ASQA ($n=120$, v1.30) & T-Full vs B2 & 69.2\% vs 97.5\% \\
+WikiContradict ($n=30$) & T-Full vs B2 & 73.3\% vs 100.0\% \\
+RAGTruth bootstrap (19,999 sents) & AUROC & 0.2936 [0.277, 0.311] \\
+FEVER verifier ($n=100$) & Matched & 68/79 checked \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On a 10-item WikiContradict live pilot (\texttt{seed=42}), routing MLX \texttt{Llama-3.2-3B-Instruct-4bit} from an XML system prompt (\texttt{v1.34}) to a plain-text system prompt with preserved \texttt{<premise>}/\texttt{<query>} user fences (\texttt{v1.35}) reduced \texttt{GENERATION\_DEGENERATE} echoes from 7/10 to 2/10, raised completions from 2/10 to 6/10, removed XML leakage (0/10), and reduced median latency from 18.19\,s to 11.17\,s. On Ollama \texttt{granite4.2:3b}, XML remained superior (5/10 vs 0/10 inline citations in raw A/B testing).
+
+\section{Limitations and Required Work for Full Empirical Claim}
+\begin{itemize}
+  \item \textbf{Pending human evaluation (\texttt{Q7}):} Paired blinded annotation of delivered and withheld answers is drafted in the repository but not yet collected.
+  \item \textbf{Order confound and verifier coupling:} The retry pilot used fixed execution order and same-weight self-verification ($n=27$).
+  \item \textbf{Local-only raw pilot logs:} ASQA and paired WikiContradict raw JSONLs are excluded from Git.
+\end{itemize}
+
+\section{Declarations and Data Availability}
+\textbf{Code and data:} \url{https://github.com/MaithreshVaddi-27/Citelatch/tree/42e97e8}.\\
+\textbf{Funding / Conflicts / CRediT / AI Disclosure:} \textit{[AUTHOR TO CONFIRM prior to submission.]}
+
+\section*{Acknowledgment}
+\textit{[AUTHOR TO CONFIRM acknowledgments.]}
+
+\end{document}

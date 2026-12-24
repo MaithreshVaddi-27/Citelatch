@@ -1,0 +1,94 @@
+% CiteLatch — SoftwareX (Elsevier) Draft Manuscript
+% Swap \documentclass{article} for Elsevier's official elsarticle class upon upload:
+%   \documentclass[preprint,12pt]{elsarticle}
+% Prepared from verified commit 42e97e8 (config_version 1.36).
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{amsmath}
+
+\title{CiteLatch: A Local-First Workbench for Claim-Level Verification and Selective Abstention in Retrieval-Augmented Generation}
+
+\author{
+Vaddi Maithresh$^{1}$, Pandem Varun Sai$^{1}$, Sutrave Aakash$^{1}$,\\
+Sriramula Srishanth$^{1}$, and Challa Sundeep Babu$^{1,*}$\\[4pt]
+\small $^{1}$Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India\\
+\small $^{*}$Corresponding author: \texttt{sundeepchallakmit@gmail.com}
+}
+\date{December 24, 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Metadata}
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}lp{10.5cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Value} \\
+\midrule
+Current code version & v1.0.0-rc (\texttt{config\_version: 1.36}) \textit{[AUTHOR TO CONFIRM release tag]} \\
+Permanent link to code/repository & \url{https://github.com/MaithreshVaddi-27/Citelatch/tree/42e97e8} \\
+Permanent link to reproducible capsule & \textit{[PENDING Zenodo archive DOI upon release]} \\
+Legal Code License & MIT License \\
+Code versioning system used & Git (GitHub) \\
+Software code languages, tools, and services & Python 3.11--3.12 (FastAPI, LangGraph, ONNX Runtime), JavaScript/React 18 (Vite 6, Tailwind CSS 3), MongoDB 7+, Qdrant (embedded/server) \\
+Compilation requirements, operating environments & macOS (Apple Silicon / MLX), Linux, Windows 11; Node.js 22+, \texttt{uv}, optional Ollama / llama.cpp / Gemini (\texttt{[cloud]} extra) \\
+If available, link to developer documentation & \url{https://github.com/MaithreshVaddi-27/Citelatch/blob/42e97e8/README.md} \\
+Support email for questions & \texttt{sundeepchallakmit@gmail.com} \\
+\bottomrule
+\end{tabular}
+\caption{CiteLatch code metadata (SoftwareX format).}
+\end{table}
+
+\begin{abstract}
+CiteLatch is an open-source, local-first retrieval-augmented generation (RAG) workbench that decomposes generated answers into individual claims, verifies each claim against SHA-256-tracked evidence passages, and can retry or selectively abstain when support is weak. Unlike cloud-only RAG demos, CiteLatch runs embeddings (ONNX BGE-small), vector storage (embedded Qdrant), and quantized 3B language models locally via MLX, Ollama, or llama.cpp, with optional opt-in Gemini support. The software ships with an automated FastAPI/React interface, an MCP stdio server, 1,176 backend tests (84.12\% coverage), 134 frontend tests, CI across Linux/macOS/Windows, and reproducible evaluation scripts that separate delivery coverage from factual accuracy.
+\end{abstract}
+
+\noindent\textbf{Keywords:} retrieval-augmented generation, selective abstention, claim verification, local LLM, reproducibility
+
+\section{Motivation and significance}
+Fluent language-model answers often mask unsupported or conflicting claims. Evaluating such systems is further complicated when verification filters out difficult questions: two systems answering different subsets of the same corpus cannot be compared purely on delivered-answer accuracy. CiteLatch addresses both engineering and measurement needs in a single local-first tool. It gives practitioners transparent access to retrieved passages, claim-level NLI checks, SHA-256 provenance digests, bounded retry traces, and explicit abstentions—without requiring cloud API keys or sending private documents off the host.
+
+\section{Software description}
+\subsection{Software architecture}
+CiteLatch consists of: (1) a FastAPI backend orchestrating a LangGraph pipeline (\emph{Query $\rightarrow$ Route $\rightarrow$ Hybrid Retrieve $\rightarrow$ Grounded Generate $\rightarrow$ Decompose $\rightarrow$ Verify $\rightarrow$ Audit $\rightarrow$ Recover / Abstain}), (2) a torch-free ONNX Runtime embedding and optional cross-encoder reranking layer (\texttt{BAAI/bge-small-en-v1.5}), (3) embedded or remote Qdrant vector storage paired with MongoDB 7+ for runs, claims, conflicts, and SHA-256 evidence records, (4) a React 18/Vite 6 workbench exposing Playground, Knowledge Bases, Evidence Vault, Claim Inspector, Conflicts, Dashboard, and Settings views, and (5) a standard-I/O Model Context Protocol (MCP) server exposing read-only search and verification tools.
+
+\subsection{Key functionalities}
+\begin{itemize}
+  \item \textbf{Local-first multi-provider inference:} Automatic selection of MLX (\texttt{mlx-community/Llama-3.2-3B-Instruct-4bit}) on native Apple Silicon macOS and Ollama (\texttt{granite4.2:3b}) elsewhere, plus explicit support for Llama App / \texttt{llama.cpp} (\texttt{ggml-org/SmolLM3-3B-GGUF:Q4\_K\_M}) and opt-in Gemini (\texttt{gemini-3.5-flash-lite}).
+  \item \textbf{Per-server RAM-safe launcher:} \texttt{scripts/serve.py llm \{status,start,stop\}} runs a single local model server at a time on constrained 8\,GB hosts.
+  \item \textbf{Provider-calibrated small-model prompting (\texttt{config 1.36}):} Routes MLX and \texttt{llama.cpp} small models to a plain-text system prompt (preserving the \texttt{<premise>}/\texttt{<query>} XML user fence), reducing prompt-echo abstentions on WikiContradict while retaining XML prompts for Ollama and Gemini where inline citation rates were higher.
+  \item \textbf{Security and observability:} HTTP-only cookie JWT authentication with CSRF protection on cookie-authenticated writes, tenant-scoped queries, strict CSP/security headers, Prometheus metrics, and structured run traces.
+\end{itemize}
+
+\section{Illustrative examples}
+On a 27-query versioned policy fixture (\texttt{baseline\_v1.jsonl}, same KB and retrieval with \texttt{Recall@8 = 0.9583}, \texttt{MRR = 0.9722}), CiteLatch produced repeatable per-provider comparisons on an 8\,GB Apple M2: Ollama \texttt{granite4.2:3b} matched 22/27 expected outcomes (3/3 expected abstentions, citation correctness 0.7632, median 13.81\,s); Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} matched 20/27 (2/3 abstentions, citation correctness 1.0, median 10.75\,s); and MLX \texttt{Llama-3.2-3B-Instruct-4bit} matched 17/27 (3/3 abstentions, median 6.14\,s). On a 10-item WikiContradict pilot (\texttt{seed=42}), switching MLX from XML (\texttt{v1.34}) to plain-text system prompting (\texttt{v1.35}) cut \texttt{GENERATION\_DEGENERATE} echoes from 7/10 to 2/10, raised completions from 2/10 to 6/10, eliminated XML tag leakage (0/10), and lowered median latency from 18.19\,s to 11.17\,s.
+
+In an earlier 27-query retry pilot (\texttt{config 1.31}), increasing the retry limit from 0 to 2 added 21 drafts on the same seven withheld questions without changing which 20 questions were delivered (exact $p=1.0$). Paired delivery pilots on ASQA ($n=120$) and WikiContradict ($n=30$) recorded delivery rates of 69.2\% and 73.3\% versus 97.5\% and 100\% for a reranked baseline, highlighting the need to audit withheld cases separately from delivered accuracy.
+
+\section{Impact}
+CiteLatch provides researchers and practitioners with a self-contained testbed for auditing selective abstention, retry budgets, citation integrity, and local-model failure modes (such as prompt-scaffolding echo and truncation) without paid APIs. Automated CI (11/11 jobs passing), dependency/SAST/secret scanning, and reproducible scripts lower the barrier to inspecting why a RAG pipeline declined or altered an answer.
+
+\section{Conclusions}
+CiteLatch demonstrates a reproducible, local-first architecture for claim-level verification and selective abstention in RAG. Ongoing work focuses on independent multi-model verification, scaled counterbalanced evaluations, and blinded paired human annotation (protocol drafted in the repository).
+
+\section*{CRediT authorship contribution statement}
+\textit{[AUTHOR TO CONFIRM exact CRediT roles for Vaddi Maithresh, Pandem Varun Sai, Sutrave Aakash, Sriramula Srishanth, and Challa Sundeep Babu.]}
+
+\section*{Declaration of competing interest}
+\textit{[AUTHOR TO CONFIRM: The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.]}
+
+\section*{Funding}
+\textit{[AUTHOR TO CONFIRM funding statement or grant numbers.]}
+
+\section*{Declaration of generative AI and AI-assisted technologies}
+\textit{[AUTHOR TO CONFIRM exact AI-assistance disclosure statement per Elsevier policy.]}
+
+\section*{Data availability}
+Code, fixture files, summary JSONs, and evaluation scripts are available at \url{https://github.com/MaithreshVaddi-27/Citelatch/tree/42e97e8}. Raw ASQA and paired WikiContradict response files remain local-only due to original dataset/workstation constraints. External benchmarks retain their upstream licenses (MIT for ALCE, RAGTruth, HaluEval-QA, and WikiContradict).
+
+\end{document}
