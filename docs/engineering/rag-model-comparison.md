@@ -1,6 +1,6 @@
-# TRUSTRAG — Local RAG Model Comparison (evidence-backed, honest)
+# CiteLatch — Local RAG Model Comparison (evidence-backed, honest)
 
-> Last verified: 2026-11-29 · branch `feature/trustrag-refined`
+> Last verified: 2026-11-29 · historical branch `feature/trustrag-refined` (rebranded to CiteLatch)
 > **No fabrication. No `apps/api` change. No new dependency. Nothing parallel.**
 > Every number below is read verbatim from a saved per-run artifact in
 > `docs/engineering/evals/`. Previously-unverified items are labeled
