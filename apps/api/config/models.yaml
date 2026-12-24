@@ -29,7 +29,8 @@ runtime:
   # 1.34: default provider outside Apple Silicon is ollama; default model is granite4.2:3b.
   # 1.35: plain-text small-model system prompt for MLX (fixes <craft> echo; keeps XML user fence).
   # 1.36: also use plain-text small-model system prompt for llama_cpp (echoes 5->2, leaks 5->0).
-  config_version: "1.36"
+  # 1.37: revert llama_cpp to compact XML (baseline_v1 dropped 20/27 cit 1.0 -> 16/27 cit 0.5); keep plain-text for MLX (17/27 -> 21/27).
+  config_version: "1.37"
 
 # ─── LLM ──────────────────────────────────────────────────────────────────────
 llm:

@@ -1,6 +1,6 @@
 # CiteLatch Updated Multi-Dataset Evaluation Report (2026-12-24)
 
-**Config version:** `1.36` (non-Apple-Silicon `auto` default: Ollama `granite4.2:3b` on XML sys; Apple Silicon `auto` default: MLX `mlx-community/Llama-3.2-3B-Instruct-4bit` and `llama_cpp` `SmolLM3-3B-GGUF:Q4_K_M` on plain-text sys + `<premise>`/`<query>` user fence; Gemini on full XML sys)  
+**Config version:** `1.37` (non-Apple-Silicon `auto` default: Ollama `granite4.2:3b` on XML sys; Apple Silicon `auto` default: MLX `mlx-community/Llama-3.2-3B-Instruct-4bit` on plain-text sys + `<premise>`/`<query>` user fence; `llama_cpp` `SmolLM3-3B-GGUF:Q4_K_M` reverted to compact XML after `v1.36` baseline regression; Gemini on full XML sys)  
 **Branch:** `feature/citelatch-rebrand`  
 **Honesty status:** `RESEARCH VALIDATED = NOT READY` · `JOURNAL SUBMISSION READY = NOT READY` (`Q1` target journal and `Q7` paired blinded human evaluation still pending; formal `D-017`/`D-028` collection remains on hold).
 
@@ -10,15 +10,19 @@ Every number below is copied verbatim from retained artifacts in `experiments/re
 
 ## 1. Live End-to-End Evaluations
 
-### 1.1 Frozen 27-Query Reliability Baseline (`baseline_v1.jsonl`, Dec 23, `config 1.33`)
+### 1.1 Frozen 27-Query Reliability Baseline (`baseline_v1.jsonl`, `v1.33` → `v1.36` → `v1.37`)
 
-Same KB (`6b2b6bdbab8e449330082b1e`), same retrieval (`Recall@8 = 0.9583`, `Hit@8 = 1.0`, `MRR = 0.9722`), one local server at a time on 8 GB Apple M2:
+Same 7-file fixture corpus, identical retrieval (`Recall@8 = 0.9583`, `Hit@8 = 1.0`, `MRR = 0.9722`), one local server at a time on 8 GB Apple M2:
 
-| Provider / Model | Completed / Abstained | Expected Abstentions | Outcome Match | Citation Correctness | Median (p50) | p95 |
-|---|---:|---:|---:|---:|---:|---:|
-| **Ollama `granite4.2:3b`** *(non-Mac default)* | `19 / 8` | **`3/3`** | **`22/27 (0.8148)`** | `0.7632` | `13.81s` | `52.87s` |
-| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | `19 / 8` | `2/3` (answered `q017`) | `20/27 (0.7407)` | **`1.0`** | `10.75s` | `24.28s` |
-| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | `14 / 13` | **`3/3`** | `17/27 (0.6296)` | `null` | **`6.14s`** | **`23.56s`** |
+| Provider / Model | Config / Prompt | Completed / Abstained | Expected Abstentions | Outcome Match | Citation Correctness | Median (p50) | p95 | Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| **Ollama `granite4.2:3b`** *(non-Mac default)* | `1.33` (XML sys, kept in `1.37`) | `19 / 8` | **`3/3`** | **`22/27 (0.8148)`** | `0.7632` | `13.81s` | `52.87s` | **Best overall (unchanged)** |
+| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | `1.33` (XML sys) | `14 / 13` | `3/3` | `17/27 (0.6296)` | `null` | `6.14s` | `23.56s` | Superseded |
+| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | **`1.36`/`1.37` (plain sys + XML user)** | **`18 / 9`** | **`3/3`** | **`21/27 (0.7778)`** | `null` | `10.22s` | `36.68s` | **Kept (+14.8 pp!)** |
+| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | **`1.33` (XML sys, restored in `1.37`)** | **`19 / 8`** | `2/3` (`q017`) | **`20/27 (0.7407)`** | **`1.0000`** | **`10.75s`** | `24.28s` | **Restored in `1.37`** |
+| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | `1.36` (plain sys + XML user) | `15 / 12` | `2/3` (`q017`) | `16/27 (0.5926)` | `0.5000` | `15.09s` | `20.14s` | **Reverted (−14.8 pp, −0.50 cit)** |
+
+*Decision in `config_version: 1.37`:* Keep `plain_sys + xml_user` **only for MLX** (verified gains on both `baseline_v1` `17/27 → 21/27` and WikiContradict `2/10 → 6/10`), and revert `llama_cpp` back to compact XML (`20/27`, `cit 1.0`, `10.75s` vs `16/27`, `cit 0.5`, `15.09s`). Raw `v1.36` JSONs remain local under `docs/evaluation/results/baseline-20261224-v136/`.
 
 ### 1.2 WikiContradict Live Pilot (`n=10`, `seed=42`, Dec 23–24, `config 1.34 → 1.35`)
 

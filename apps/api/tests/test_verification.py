@@ -1475,7 +1475,7 @@ def test_small_models_get_compact_generation_prompt():
             assert tag in prompt
 
 
-def test_mlx_and_llamacpp_small_models_get_plain_prompt():
+def test_mlx_small_models_get_plain_prompt_and_others_keep_xml():
     from app.rag.generation.prompt import (
         GROUNDING_SYSTEM_PROMPT_SMALL,
         GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN,
@@ -1486,7 +1486,7 @@ def test_mlx_and_llamacpp_small_models_get_plain_prompt():
     llamacpp_small = _grounding_prompt("llama_cpp", "ggml-org/SmolLM3-3B-GGUF:Q4_K_M")
     ollama_small = _grounding_prompt("ollama", "granite4.2:3b")
     assert mlx_small == GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN
-    assert llamacpp_small == GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN
+    assert llamacpp_small == GROUNDING_SYSTEM_PROMPT_SMALL
     assert ollama_small == GROUNDING_SYSTEM_PROMPT_SMALL
     assert "<craft" not in mlx_small.lower()
     assert "<premise>" not in mlx_small.lower()
