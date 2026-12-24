@@ -488,7 +488,7 @@ async def test_verification_error_at_recovery_limit_remains_failed():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("attempts, route", [(1, "recover"), (2, "end")])
+@pytest.mark.parametrize("attempts, route", [(0, "recover"), (1, "end")])
 async def test_retry_with_no_relevant_fact_cannot_be_trusted(attempts, route):
     from app.rag.verification.verdict import ReliabilityStatus, Thresholds, verdict_from_state
 
@@ -536,6 +536,8 @@ async def test_verification_node_abstain_triggers_recovery():
 
 @pytest.mark.asyncio
 async def test_verification_node_abstain_max_attempts_passes():
+    from app.config import get_model_config
+
     state = {
         "analysis_id": "64ee39d09c6292376e191983",
         "answer": "ABSTAIN",
@@ -543,7 +545,7 @@ async def test_verification_node_abstain_max_attempts_passes():
         "evidence_ids": [],
         "verdict_status": "FAIL",
         "claims": [],
-        "attempts": 2,  # Reached max_recovery_attempts (2)
+        "attempts": get_model_config().max_recovery_attempts,
     }
 
     res = await verification_node(state)
