@@ -228,3 +228,32 @@ async def test_clean_answer_is_stored_verbatim(monkeypatch):
     set_arg = coll.update_one.call_args_list[-1].args[1]["$set"]
     assert set_arg["status"] == "completed"
     assert set_arg["answer"] == answer
+
+
+@pytest.mark.asyncio
+async def test_verification_node_short_circuits_scaffold_echo(monkeypatch):
+    """Degenerate prompt echoes must skip decomposition, NLI calls, and retries."""
+    from app.config import get_model_config
+    from app.rag.agent.graph.nodes.verification import verification_node
+
+    called = False
+
+    async def _fail_if_called(*_a, **_k):
+        nonlocal called
+        called = True
+        raise AssertionError("Verifier must not run on scaffold-echo draft")
+
+    monkeypatch.setattr("app.rag.agent.graph.execute_claim_verification", _fail_if_called)
+    state = {
+        "answer": "<craft method='CRAFT'><premise>raw</premise></craft>\nAnswer.",
+        "chunks": [{"text": "Evidence"}],
+        "attempts": 0,
+        "node_errors": [],
+    }
+    out = await verification_node(state)
+    assert called is False
+    assert out["claims"] == []
+    assert out["reliability_score"] == 0.0
+    assert out["diagnosis_type"] == "GENERATION_DEGENERATE"
+    assert out["verdict_status"] == "FAIL"
+    assert out["attempts"] == get_model_config().max_recovery_attempts

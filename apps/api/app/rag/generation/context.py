@@ -11,6 +11,8 @@ import re
 from typing import Any
 
 __all__ = [
+    "_SCAFFOLD_MARKERS",
+    "_looks_like_scaffold_echo",
     "extract_citations",
     "extract_final_answer",
     "format_context",
@@ -458,3 +460,67 @@ def format_context(chunks: list[dict[str, Any]], provider: str | None = None) ->
     """Format evidence segments into a clean structured block with deduplication."""
     context, _ = format_context_with_chunk_indices(chunks, provider=provider)
     return context
+
+
+# Detects prompt-echo / repetition-loop generations from small local models so
+# verification skips wasted NLI calls and pipeline storage never treats them as
+# a synthesis.
+_SCAFFOLD_MARKERS = (
+    # Verbatim CRAFT/TOON fence tokens from the grounding prompts.
+    "<context>",
+    "<premise>",
+    "<craft",
+    "<role>",
+    "<action>",
+    "<format>",
+    "<tone>",
+    "<loop>",
+    "answering_criteria",
+    "final_section",
+    "final_answer",
+    "final_output",
+    # Rendered section headings the prompt itself uses.
+    "### context",
+    "### role",
+    "### action",
+    "### format",
+    "### tone",
+    "segment 1 [source:",
+)
+
+_LOOP_REPEAT_THRESHOLD = 3
+_LOOP_MIN_PHRASE_LEN = 20
+
+
+def _looks_like_scaffold_echo(answer: str | None) -> bool:
+    """Detect prompt-echo / repetition-loop generations."""
+    if not answer:
+        return False
+    lowered = answer.lower()
+    if any(m in lowered for m in _SCAFFOLD_MARKERS) or re.search(
+        r"(?m)^\s*--- Segment \d+ ---\s*$", answer, re.IGNORECASE
+    ):
+        return True
+
+    flattened = lowered.replace("\n", " ")
+
+    # Same substantive sentence 3+ times = repetition loop.
+    seen: dict[str, int] = {}
+    for sentence in flattened.split(". "):
+        s = sentence.strip()
+        if len(s) < _LOOP_MIN_PHRASE_LEN:
+            continue
+        seen[s] = seen.get(s, 0) + 1
+        if seen[s] >= _LOOP_REPEAT_THRESHOLD:
+            return True
+
+    # One phrase repeated to fill the token cap.
+    words = flattened.split()
+    if len(words) >= 24:
+        for size in (4, 6, 8):
+            if len(words) % size:
+                continue
+            phrases = {" ".join(words[i : i + size]) for i in range(0, len(words), size)}
+            if len(phrases) == 1:
+                return True
+    return False

@@ -18,6 +18,7 @@ from app.observability.logging import get_logger
 from app.observability.metrics import record_verification_claims
 from app.rag.agent.graph.state import AgentState
 from app.rag.agent.graph.verification_snapshot import clear_verification_snapshot
+from app.rag.generation.context import _looks_like_scaffold_echo
 from app.rag.verification.verdict import Thresholds, compute_verdict
 from app.rag.verification.verifier import UNCHECKED_CLAIM_STATE, is_refusal_answer
 
@@ -52,6 +53,24 @@ async def verification_node(state: AgentState) -> AgentState:
         return state
 
     answer = state["answer"]
+
+    # Fast path: prompt-scaffolding echoes and repetition loops are always
+    # discarded at persistence time, so skip decomposition, NLI calls, and
+    # wasted greedy retries immediately.
+    if answer and _looks_like_scaffold_echo(answer):
+        logger.warning(
+            "Scaffold-echo / degenerate generation detected: skipping verification and retries",
+            answer_len=len(answer),
+        )
+        state["claims"] = []
+        state["reliability_score"] = 0.0
+        state["diagnosis_type"] = "GENERATION_DEGENERATE"
+        state["diagnosis_failures"] = [
+            "Generated answer echoed prompt scaffolding and was discarded."
+        ]
+        state["verdict_status"] = "FAIL"
+        state["attempts"] = cfg.max_recovery_attempts
+        return state
 
     if not answer or answer == "ABSTAIN" or is_refusal_answer(answer):
         logger.info(
