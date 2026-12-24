@@ -83,6 +83,9 @@ async def list_document_chunks_endpoint(
                 page=int(ch.get("page", 1) or 1),
                 text=txt,
                 char_count=len(txt),
+                ocr_used=bool(ch.get("ocr_used", False)),
+                ocr_confidence=ch.get("ocr_confidence"),
+                has_page_image=bool(ch.get("page_image_ref")),
             )
         )
     return chunks

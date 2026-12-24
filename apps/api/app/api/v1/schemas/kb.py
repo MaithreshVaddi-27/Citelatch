@@ -64,3 +64,6 @@ class DocChunkResponse(BaseModel):
     page: int = 1
     text: str
     char_count: int = 0
+    ocr_used: bool = False
+    ocr_confidence: float | None = None
+    has_page_image: bool = False
