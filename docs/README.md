@@ -23,7 +23,7 @@ New here? [Install CiteLatch](../README.md#installation), [start the workbench](
 
 ## Evaluate a change
 
-Use the [application baseline](evaluation/methodology.md) for the 27-question fixture. The [separate API harness](../apps/api/scripts/eval/README.md) uses 33 probes and different scoring. Read the [December 18 results](engineering/backend-model-readiness-2026-12-18.md) alongside the [reviewed data](engineering/benchmark-results/backend-2026-12-18.json). Retrieving a source, answering a question and citing it correctly are separate outcomes.
+Use the [application baseline](evaluation/methodology.md) for the 27-question fixture. The [separate API harness](../apps/api/scripts/eval/README.md) uses 33 probes and different scoring. Read the [consolidated multi-dataset evaluation report](final-audit/evaluation-report-2026-12-24.md) for the latest Dec 23–24 results across all local providers and retained external benchmarks, or the earlier [December 18 results](engineering/backend-model-readiness-2026-12-18.md) alongside the [reviewed data](engineering/benchmark-results/backend-2026-12-18.json). Retrieving a source, answering a question and citing it correctly are separate outcomes.
 
 ## Research and archive
 

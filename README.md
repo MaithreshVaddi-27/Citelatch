@@ -277,7 +277,7 @@ With the provider unset, the API selects **MLX** on native Apple Silicon macOS a
 
 Explicit requests and provider-specific model settings take precedence over discovery. A single discovered local model can serve as the default. Model availability and access vary by host and account.
 
-Small local models use compact prompts and separate claim extraction and verification. Local context windows below 8,192 tokens use the lean limits of five claims and three chunks. Larger windows and Gemini allow eight of each. Embeddings use local ONNX BGE for every generation provider.
+Small local models use compact prompts and separate claim extraction and verification. At config `1.36`, MLX and `llama_cpp` small models use the plain-text system prompt with the `<premise>`/`<query>` user fence (reducing XML scaffold echoes), Ollama keeps the compact XML prompt (`granite4.2:3b`), and Gemini uses the full XML prompt. Local context windows below 8,192 tokens use the lean limits of five claims and three chunks. Larger windows and Gemini allow eight of each. Embeddings use local ONNX BGE for every generation provider.
 
 On one 8 GB Apple M2, Llama 3.2 3B via MLX had the lowest observed median time (3.1 s) across three synthetic returns questions. Granite via Ollama took 6.1 s and Gemini Flash-Lite took 4.1 s. The [model checks](docs/engineering/backend-model-readiness-2026-12-18.md) include failures, retries and the limits of this small comparison.
 
@@ -358,7 +358,7 @@ For type checking, run `bash scripts/checks/typecheck_ratchet.sh` on macOS or Li
 
 Follow the [baseline procedure](docs/evaluation/methodology.md) with all seven fixture files in a fresh knowledge base. The runner checks uploaded hashes and versions before the 27 questions. Raw reports stay local in `docs/evaluation/results/`.
 
-In the [December 18 runs](docs/engineering/backend-model-readiness-2026-12-18.md), MLX Llama matched 20 of 27 expected answer or abstention outcomes (Recall@8 95.8%, citation correctness unscored). In the [December 23 three-way check](docs/final-audit/final-verification.md) at config 1.33, Ollama `granite4.2:3b` matched 22 of 27 (3/3 expected abstentions, citation correctness 0.7632, median 13.8 s), Llama App `SmolLM3-3B-GGUF:Q4_K_M` matched 20 of 27 (2/3 expected abstentions, citation correctness 1.0000, median 10.7 s), and MLX `Llama-3.2-3B-Instruct-4bit` matched 17 of 27 (3/3 expected abstentions, unscored citations, median 6.1 s). None of these metrics measure human-judged factual accuracy.
+In the [December 18 runs](docs/engineering/backend-model-readiness-2026-12-18.md), MLX Llama matched 20 of 27 expected answer or abstention outcomes (Recall@8 95.8%, citation correctness unscored). In the [December 23 three-way check](docs/final-audit/final-verification.md) at config 1.33, Ollama `granite4.2:3b` matched 22 of 27 (3/3 expected abstentions, citation correctness 0.7632, median 13.8 s), Llama App `SmolLM3-3B-GGUF:Q4_K_M` matched 20 of 27 (2/3 expected abstentions, citation correctness 1.0000, median 10.7 s), and MLX `Llama-3.2-3B-Instruct-4bit` matched 17 of 27 (3/3 expected abstentions, unscored citations, median 6.1 s). See the [consolidated multi-dataset evaluation report](docs/final-audit/evaluation-report-2026-12-24.md) for the Dec 23–24 WikiContradict pilots (`v1.34`–`v1.36`), prompt A/B matrix across all 4 providers, and retained external benchmarks. None of these metrics measure human-judged factual accuracy.
 
 ---
 
