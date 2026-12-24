@@ -1,8 +1,8 @@
 # Final Verification Report
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-24  
 **Branch:** `feature/citelatch-rebrand`  
-**Previous verified commits:** `08b5746`, `bfd6829`, `6adcd28`, `e686d2a`, `3c055df`, `64e80e3`, `1babd9a`, `48e9db4`, `bae8d51`, `ad1194c`
+**Config version:** `1.36` · **Verified commits:** `ae6305d`, `4f0b54f`, `507c114`, `61243c1`, `d8f0240`, `34bcd29`, `2de8fb6` (earlier: `08b5746`–`ad1194c`)
 
 ## Verification Results
 
@@ -40,6 +40,11 @@
 | Frozen 27-query `baseline_v1.jsonl` (Ollama `granite4.2:3b`, 2026-12-23) | **RECORDED** | Same KB and `Recall@8 = 0.9583` (`Hit@8 = 1.0000`, `MRR = 0.9722`), `3/3` expected abstentions, outcome match **`22/27 (0.8148)`** (+18.5 pp over MLX), **`citation_correctness = 0.7632`** (vs `null` on MLX), `terminal_p50 = 13.81s`, `terminal_p95 = 52.87s`. |
 | Frozen 27-query `baseline_v1.jsonl` (Llama App `SmolLM3-3B-GGUF:Q4_K_M`, 2026-12-23) | **RECORDED** | Same KB and `Recall@8 = 0.9583` (`Hit@8 = 1.0000`, `MRR = 0.9722`), `2/3` expected abstentions (answered missing-evidence `q017`), `19 completed / 8 abstained`, outcome match `20/27 (0.7407)`, `citation_correctness = 1.0000`, `terminal_p50 = 10.75s`, `terminal_p95 = 24.28s`. |
 | Offline RAGTruth bootstrap (`bootstrap.py`, 2026-12-23) | **PASS** | Bit-for-bit reproduced `AUROC = 0.293603`, 95% CI `[0.276687, 0.310844]`, `bootstrap_sd = 0.008632`. |
+| Default provider & model update (`2de8fb6`, `v1.34`) | **PASS** | `auto` selects `mlx` on Apple Silicon and `ollama` (`granite4.2:3b`) elsewhere; `1,174/1,176` full suite + `16/16` updated `test_production_modes.py` pass (`84.12%` coverage). |
+| Dec 23–24 prompt A/B & `v1.35`/`v1.36` fixes (`d8f0240`, `61243c1`, `507c114`) | **PASS** | Stripped `<response>`/`<craft>` XML tags; routed `mlx` & `llama_cpp` small models to plain-text system prompt + `<premise>`/`<query>` user fence (MLX WikiContradict `GENERATION_DEGENERATE` `7/10 → 2/10`, completions `2/10 → 6/10`, XML leaks `0/10`, median `18.19s → 11.17s`). `76/76` targeted tests pass. |
+| GitHub Actions `CI` & `Security` (`507c114`, 2026-12-24) | **PASS** | `CI` (`51558345135`): **`11/11` passed, `0` failed**. `Security` (`51558345172`): **`success`**. |
+| Live API latency, security headers & Playwright UI (`507c114`) | **PASS** | `/api/v1/health` `p50=1.3ms`, `/api/v1/health/ready` `p50=1.2ms`; `nosniff`, `DENY`, strict `CSP`, `Referrer-Policy`, `Permissions-Policy`, `X-Request-ID` set; `9/9` browser routes loaded with `0` console errors/warnings. |
+| Local-first sync & venv repair (`4f0b54f`, `ae6305d`, 2026-12-24) | **PASS** | Fixed 43 stale `TrustRAG` venv script shebangs (`pytest`, `uvicorn`, `mypy` verified); synced `brand-board.html`, `rag-model-comparison.md`, `.env.example`, `README.md`, `docs/README.md`, and `docs/final-audit/README.md`; removed `.DS_Store` files; `330/330` active markdown links pass (`0` broken). |
 
 ## Separate Acceptance Verdicts
 

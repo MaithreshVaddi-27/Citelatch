@@ -2,9 +2,9 @@
 
 Ask a question about your documents, then see which passages support each claim. CiteLatch retrieves evidence, checks the answer against it, and can retry or abstain when support is weak. The workbench shows the passages a model used, any citations it returned and the checks behind the verdict.
 
-[Install locally](#installation) · [Choose a model](#supported-llm-providers) · [Try your first question](#usage) · [Review model checks](docs/engineering/backend-model-readiness-2026-12-18.md)
+[Install locally](#installation) · [Choose a model](#supported-llm-providers) · [Try your first question](#usage) · [Evaluation report (Dec 24)](docs/final-audit/evaluation-report-2026-12-24.md)
 
-[MIT license](LICENSE) · Python 3.11 or 3.12 · Node.js 22+ · MongoDB 7+
+[MIT license](LICENSE) · Python 3.11 or 3.12 · Node.js 22+ · MongoDB 7+ · Config `1.36`
 
 ## Table of Contents
 
@@ -162,7 +162,7 @@ In Windows PowerShell, use `llama-server.exe` and a Windows file path. The [serv
 #### Connect CiteLatch
 
 1. Check the [local model list](http://127.0.0.1:9931/v1/models) for a model ID. If you chose another port, change it in the link and the setting below. For Docker or WSL, check that the API can reach the server from its own environment.
-2. Set these entries once in the private root `.env`. This selects the same provider on every platform, including Apple Silicon.
+2. Set these entries once in the private root `.env` only if you want `llama_cpp` instead of the default provider (**MLX** on Apple Silicon macOS, **Ollama** everywhere else).
 
    ```dotenv
    AI_PROVIDER=llama_cpp
@@ -242,7 +242,7 @@ Start with the private root `.env`. Shell variables override matching entries. R
 | `JWT_SECRET`, `MONGODB_URI` | Required. Generate a random secret of at least 32 characters and use a reachable MongoDB instance. |
 | `MONGODB_DATABASE`, `QDRANT_URL` | The template uses `citelatch_db` and `local` for persistent embedded vectors. Embedded mode needs no Qdrant port. |
 | `CORS_ORIGINS` | The template allows the Vite origin `http://localhost:5173`. |
-| `AI_PROVIDER` | Set `llama_cpp` for Llama App or standalone llama.cpp. Leave unset for platform selection. |
+| `AI_PROVIDER` | Leave unset for platform defaults (**MLX** on Apple Silicon, **Ollama** elsewhere), or set `ollama`, `llama_cpp`, `mlx`, or `gemini`. |
 | `RERANKER_ENABLED` | Off by default. Set to `true` to add cross-encoder reranking after retrieval. Embeddings always use ONNX. |
 | `CITELATCH_TRACING` | External tracing is off by default. |
 
@@ -279,7 +279,7 @@ Explicit requests and provider-specific model settings take precedence over disc
 
 Small local models use compact prompts and separate claim extraction and verification. At config `1.36`, MLX and `llama_cpp` small models use the plain-text system prompt with the `<premise>`/`<query>` user fence (reducing XML scaffold echoes), Ollama keeps the compact XML prompt (`granite4.2:3b`), and Gemini uses the full XML prompt. Local context windows below 8,192 tokens use the lean limits of five claims and three chunks. Larger windows and Gemini allow eight of each. Embeddings use local ONNX BGE for every generation provider.
 
-On one 8 GB Apple M2, Llama 3.2 3B via MLX had the lowest observed median time (3.1 s) across three synthetic returns questions. Granite via Ollama took 6.1 s and Gemini Flash-Lite took 4.1 s. The [model checks](docs/engineering/backend-model-readiness-2026-12-18.md) include failures, retries and the limits of this small comparison.
+On an 8 GB Apple M2, `granite4.2:3b` via Ollama led the frozen 27-query baseline (`22/27` outcome match, `3/3` abstentions, citation correctness `0.7632`, median `13.8 s`). `Llama-3.2-3B-Instruct-4bit` via MLX was fastest (`6.1 s` median), and `SmolLM3-3B-GGUF:Q4_K_M` via Llama App had `1.0000` citation correctness on its cited answers (`20/27` match). See the [consolidated evaluation report](docs/final-audit/evaluation-report-2026-12-24.md) and earlier [December 18 model checks](docs/engineering/backend-model-readiness-2026-12-18.md) for full details and limits.
 
 ---
 
