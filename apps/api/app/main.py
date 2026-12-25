@@ -41,6 +41,7 @@ from app.core.system.memory import get_memory_usage_mb
 from app.llm.local_llm import (
     check_llamacpp_status,
     close_local_llm_clients,
+    get_discovered_llms,
     load_discovery_snapshot,
     seed_local_model_discovery,
 )
@@ -271,6 +272,32 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         except TimeoutError:
             logger.warning("Llama model discovery timed out, continuing with cached models")
 
+    # On a true cold start (no snapshot yet), run bounded discovery before
+    # yielding so the first POST /api/v1/analyses does not race into a
+    # spurious 422 "No models discovered" (F-04). Warm restarts skip straight
+    # to background refresh with zero added latency.
+    initial_discovery_done = False
+    if cfg.llm_provider in ("ollama", "mlx", "llama_cpp") and not get_discovered_llms(
+        cfg.llm_provider
+    ):
+        try:
+            await asyncio.wait_for(
+                seed_local_model_discovery(served_llamacpp=served_llamacpp),
+                timeout=4.0,
+            )
+            initial_discovery_done = True
+        except TimeoutError:
+            logger.warning(
+                "Initial local model discovery timed out; continuing in background",
+                provider=cfg.llm_provider,
+            )
+        except Exception as disc_err:
+            logger.warning(
+                "Initial local model discovery deferred to background",
+                provider=cfg.llm_provider,
+                error=str(disc_err),
+            )
+
     logger.info("CiteLatch API ready")
 
     # Initialize tracing (LangSmith, OpenTelemetry, etc.)
@@ -304,8 +331,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         # heavy startups contend on first boot; RSS around each step turns the
         # next OOM report into a breakdown instead of a guess. Discovery still
         # re-persists the snapshot so already-running processes stay in sync.
-        logger.info("Startup warmup: discovery", rss_mb=get_memory_usage_mb())
-        await seed_local_model_discovery(served_llamacpp=served_llamacpp)
+        if not initial_discovery_done:
+            logger.info("Startup warmup: discovery", rss_mb=get_memory_usage_mb())
+            await seed_local_model_discovery(served_llamacpp=served_llamacpp)
         logger.info("Startup warmup: hardware", rss_mb=get_memory_usage_mb())
         await _warmup_hardware()
         logger.info("Startup warmup: embeddings", rss_mb=get_memory_usage_mb())

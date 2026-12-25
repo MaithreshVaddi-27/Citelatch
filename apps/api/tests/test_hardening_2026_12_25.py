@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import numpy as np
 import pytest
@@ -168,3 +168,87 @@ async def test_host_docker_internal_treated_as_local():
     await mongo_client.disconnect_db()
     assert "w" not in captured["kwargs"]
     assert "retryWrites" not in captured["kwargs"]
+
+
+def test_resolve_mongodb_uri_preserves_atlas_and_maps_loopback_in_docker(monkeypatch):
+    """F-02: Docker must preserve remote/Atlas URIs and map only loopback hosts."""
+    from app.persistence.mongodb.client import _resolve_mongodb_uri
+
+    monkeypatch.delenv("DOCKER_MONGODB_URI", raising=False)
+    atlas = "mongodb+srv://user:pass@cluster0.example.mongodb.net/?retryWrites=true"
+    assert _resolve_mongodb_uri(atlas, in_docker=True) == atlas
+    assert (
+        _resolve_mongodb_uri("mongodb://localhost:27017", in_docker=True)
+        == "mongodb://host.docker.internal:27017"
+    )
+    assert (
+        _resolve_mongodb_uri(
+            "mongodb://u:localhost@127.0.0.1:27017/db?authSource=admin",
+            in_docker=True,
+        )
+        == "mongodb://u:localhost@host.docker.internal:27017/db?authSource=admin"
+    )
+    # Multi-host or replicaSet URIs must remain verbatim
+    rs_uri = "mongodb://localhost:27017/?replicaSet=rs0"
+    assert _resolve_mongodb_uri(rs_uri, in_docker=True) == rs_uri
+    # Outside Docker, loopback is never rewritten
+    assert (
+        _resolve_mongodb_uri("mongodb://localhost:27017", in_docker=False)
+        == "mongodb://localhost:27017"
+    )
+    # Explicit DOCKER_MONGODB_URI always wins
+    monkeypatch.setenv("DOCKER_MONGODB_URI", "mongodb://mongo:27017")
+    assert _resolve_mongodb_uri(atlas, in_docker=True) == "mongodb://mongo:27017"
+
+
+@pytest.mark.asyncio
+async def test_lifespan_cold_start_discovers_active_provider_before_yield():
+    """F-04: Empty cache for active local provider triggers discovery before serving."""
+    from app.main import lifespan
+
+    seed_calls: list[str] = []
+
+    async def fake_seed(*, served_llamacpp=None):
+        seed_calls.append("seeded")
+
+    fake_app = MagicMock()
+    fake_settings = Settings(
+        app_env="development",
+        jwt_secret="x" * 40,
+        mongodb_uri="mongodb://localhost:27017",
+        mongodb_database="test_db",
+    )
+    fake_cfg = MagicMock()
+    fake_cfg.llm_provider = "ollama"
+    fake_cfg.embedding_provider = "onnx"
+    fake_cfg.reranker_enabled = False
+    fake_cfg.embedding_model = "BAAI/bge-small-en-v1.5"
+    fake_cfg.embedding_dimensionality = 384
+
+    with (
+        patch("app.main.configure_logging", MagicMock()),
+        patch("app.main.get_settings", return_value=fake_settings),
+        patch("app.main.get_model_config", return_value=fake_cfg),
+        patch(
+            "app.main.onnx_model_status",
+            return_value={
+                "embedding_onnx_present": True,
+                "embedding_onnx_path": "/e.onnx",
+                "reranker_onnx_present": True,
+                "reranker_onnx_path": "/r.onnx",
+            },
+        ),
+        patch("app.main.connect_db", AsyncMock()),
+        patch("app.main.create_indexes", AsyncMock()),
+        patch("app.main.disconnect_db", AsyncMock()),
+        patch("app.main.close_local_llm_clients", AsyncMock()),
+        patch("app.main.close_qdrant_client", AsyncMock()),
+        patch("app.main.load_discovery_snapshot", MagicMock()),
+        patch("app.main.get_discovered_llms", return_value=frozenset()),
+        patch("app.main.seed_local_model_discovery", side_effect=fake_seed),
+        patch("app.main.get_cached_hardware_profile", MagicMock(return_value={})),
+        patch("app.main.get_embedding_model", MagicMock()),
+        patch("app.core.system.memory.trim_memory", MagicMock()),
+    ):
+        async with lifespan(fake_app):
+            assert seed_calls == ["seeded"]

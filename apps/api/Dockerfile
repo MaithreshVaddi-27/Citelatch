@@ -23,8 +23,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     wget \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv for fast, reproducible dependency installation
-RUN pip install --no-cache-dir uv
+# Install pinned uv for fast, reproducible dependency installation
+RUN pip install --no-cache-dir "uv==0.14.0"
 
 # Create isolated venv. UV_PROJECT_ENVIRONMENT must point at it BEFORE
 # `uv sync`, otherwise uv installs into a project-local ./.venv and /opt/venv

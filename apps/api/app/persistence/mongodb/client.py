@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import os
+from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 import certifi
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
@@ -24,6 +27,41 @@ logger = get_logger(__name__)
 _CONNECT_MAX_ATTEMPTS = 12
 _CONNECT_INITIAL_BACKOFF_SECONDS = 3.0
 _CONNECT_MAX_BACKOFF_SECONDS = 20.0
+
+
+def _resolve_mongodb_uri(raw_uri: str, *, in_docker: bool | None = None) -> str:
+    """Resolve effective MongoDB URI without shadowing remote/Atlas .env values.
+
+    Precedence:
+      1. Explicit non-empty ``DOCKER_MONGODB_URI`` env override.
+      2. Inside Docker, rewrite single-host loopback (``localhost`` /
+         ``127.0.0.1``) to ``host.docker.internal`` so ``.env`` defaults reach
+         host mongod without shadowing ``mongodb+srv://`` or remote hosts.
+      3. Otherwise return ``raw_uri`` verbatim.
+    """
+    docker_override = os.environ.get("DOCKER_MONGODB_URI", "").strip()
+    if docker_override:
+        return docker_override
+
+    running_in_docker = Path("/.dockerenv").exists() if in_docker is None else in_docker
+    if not running_in_docker:
+        return raw_uri
+
+    parts = urlsplit(raw_uri)
+    if parts.scheme != "mongodb":
+        return raw_uri
+    if "replicaset=" in parts.query.lower():
+        return raw_uri
+
+    auth, sep, hostport = parts.netloc.rpartition("@")
+    # Leave multi-host seed lists untouched.
+    if "," in hostport:
+        return raw_uri
+    host, colon, port = hostport.partition(":")
+    if host.lower() not in ("localhost", "127.0.0.1"):
+        return raw_uri
+    rewritten_netloc = f"{auth}{sep}host.docker.internal{colon}{port}"
+    return urlunsplit((parts.scheme, rewritten_netloc, parts.path, parts.query, parts.fragment))
 
 
 def _validate_mongodb_uri(uri: str) -> None:
@@ -87,7 +125,8 @@ async def connect_db() -> None:
     # the same fatal error by minutes and buries it under retry warnings. Doing
     # this before the loop also means the actionable message below names the
     # actual problem (a typo in MONGODB_URI) rather than "check your config".
-    _validate_mongodb_uri(settings.mongodb_uri)
+    effective_uri = _resolve_mongodb_uri(settings.mongodb_uri)
+    _validate_mongodb_uri(effective_uri)
 
     for attempt in range(1, _CONNECT_MAX_ATTEMPTS + 1):
         # Bound before the try: AsyncIOMotorClient itself can raise (a malformed
@@ -95,7 +134,7 @@ async def connect_db() -> None:
         # in which case the except handler must not reference an unbound name.
         candidate_client: AsyncIOMotorClient | None = None
         try:
-            uri_lower = settings.mongodb_uri.lower()
+            uri_lower = effective_uri.lower()
             is_local = (
                 "localhost" in uri_lower
                 or "127.0.0.1" in uri_lower
@@ -119,7 +158,7 @@ async def connect_db() -> None:
                 client_kwargs["tlsCAFile"] = certifi.where()
 
             candidate_client = AsyncIOMotorClient(
-                settings.mongodb_uri,
+                effective_uri,
                 **client_kwargs,
             )
             candidate_db = candidate_client[settings.mongodb_database]

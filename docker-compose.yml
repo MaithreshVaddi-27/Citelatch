@@ -81,9 +81,11 @@ services:
       # persisted in /app/data/qdrant (or point DOCKER_QDRANT_URL to host Qdrant).
       QDRANT_URL: ${DOCKER_QDRANT_URL:-${QDRANT_URL:-local}}
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
-      # No database name suffix here: MONGODB_DATABASE (in .env) is the single
-      # source of truth for the DB name — never encode it in the URI.
-      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://host.docker.internal:27017}
+      # Respects MONGODB_URI from .env (e.g. Atlas mongodb+srv://). Set
+      # DOCKER_MONGODB_URI only to override it inside the container; loopback
+      # localhost/127.0.0.1 is mapped to host.docker.internal by the API when
+      # running in Docker. No DB name suffix here: MONGODB_DATABASE is canonical.
+      DOCKER_MONGODB_URI: ${DOCKER_MONGODB_URI:-}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       LLAMACPP_BASE_URL: ${LLAMACPP_BASE_URL:-http://host.docker.internal:9931/v1}
       MLX_BASE_URL: ${MLX_BASE_URL:-http://host.docker.internal:8080/v1}
