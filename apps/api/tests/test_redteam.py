@@ -337,21 +337,34 @@ async def test_kb_access_denied_for_wrong_owner():
 
 
 @pytest.mark.asyncio
-async def test_service_token_tenant_binding_requires_user_id_validation():
-    """Internal ingest must validate user_id format (tenant binding)."""
-    from app.api.v1.internal import InternalDocumentIngest
+async def test_service_token_tenant_binding_rejects_mismatched_scope():
+    """Bound service tokens reject mismatched user_id/kb_id; stub ingest stays absent."""
+    from fastapi import HTTPException
 
-    # Valid user_id passes
-    valid = InternalDocumentIngest(
-        filename="doc.pdf", file_size=100, content_hash="abc", user_id=str(ObjectId())
-    )
-    assert valid.user_id is not None
+    from app.api.deps import enforce_service_tenant
+    from app.api.v1.internal import router as internal_router
 
-    # Invalid user_id must be rejected with 422 (ValueError)
-    with pytest.raises(ValueError):
-        InternalDocumentIngest(
-            filename="doc.pdf", file_size=100, content_hash="abc", user_id="not-an-objectid"
-        )
+    owner_id = str(ObjectId())
+    other_id = str(ObjectId())
+    kb_a = str(ObjectId())
+    kb_b = str(ObjectId())
+    bound = {"sub": "svc", "bound_user_id": owner_id, "bound_kb_id": kb_a}
+
+    # Matching scope passes
+    enforce_service_tenant(bound, kb_a, owner_id)
+
+    # Mismatched user_id or kb_id must be denied with 403
+    with pytest.raises(HTTPException) as exc_user:
+        enforce_service_tenant(bound, kb_a, other_id)
+    assert exc_user.value.status_code == 403
+
+    with pytest.raises(HTTPException) as exc_kb:
+        enforce_service_tenant(bound, kb_b, owner_id)
+    assert exc_kb.value.status_code == 403
+
+    # Removed metadata-only ingest stub must not reappear on the router
+    route_paths = {getattr(r, "path", "") for r in internal_router.routes}
+    assert "/internal/ingest/document" not in route_paths
 
 
 def test_service_token_rejected_as_user_token():
