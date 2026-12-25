@@ -2,7 +2,7 @@
 
 **Target venue:** *Journal of Open Research Software* (JORS, Ubiquity Press — software meta-paper track)  
 **Status:** DRAFT TEMPLATE — replace all `[AUTHOR TO CONFIRM]` / `[PENDING]` fields and verify current Ubiquity Press template, APC (~$330–$490 USD / waiver policy), and license rules before submission.  
-**Config version:** `1.39` (`app 0.1.0`) · **Reference snapshot:** `feature/citelatch-rebrand` (`baseline-v1.39-freeze` pending CI green + Zenodo DOI)
+**Config version:** `1.39` (`app 0.1.0`) · **Reference snapshot:** commit `e7f902d` (`feature/citelatch-rebrand`; no GitHub release/tag; Zenodo DOI `[PENDING]`)
 
 ---
 
@@ -15,6 +15,7 @@ CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-
 3. Sutrave Aakash — Same affiliation (`aakash123ash@gmail.com`, ORCID: `[AUTHOR TO CONFIRM]`)
 4. Sriramula Srishanth — Same affiliation (`Srishanthsriramula4@gmail.com`, ORCID: `[AUTHOR TO CONFIRM]`)
 5. Challa Sundeep Babu *(Corresponding Author)* — Assistant Professor, Same affiliation (`sundeepchallakmit@gmail.com`, ORCID: `[AUTHOR TO CONFIRM]`)
+6. P. Kirankumar *(Corresponding Author)* — Assistant Professor, Same affiliation (`kirankumar99511@gmail.com`, ORCID: `[AUTHOR TO CONFIRM]`)
 
 ## Abstract
 CiteLatch is an open-source, local-first retrieval-augmented generation (RAG) research workbench for auditing claim-level verification, bounded recovery retries, and selective abstention without cloud API dependencies. Built on FastAPI, LangGraph, torch-free ONNX Runtime (`BAAI/bge-small-en-v1.5`), Qdrant, MongoDB 7+, React 18, and an MCP stdio server, CiteLatch executes quantized 3B language models locally via MLX, Ollama, or `llama.cpp`. For each query, it logs retrieved passages, SHA-256 source digests, decomposed claims, verifier explanations, retries, and abstention decisions. It ships versioned evaluation harnesses (`baseline_v1.jsonl` and `experiments/scripts/`), rescued byte-identical baseline artifacts across `config 1.33`–`1.39` with SHA-256 checksums, and explicit reporting of `citation_correctness` denominators alongside delivery coverage.
@@ -41,7 +42,7 @@ Systems that verify LLM drafts and abstain on unsupported claims introduce a mea
 - **Clean `v1.39` 3-provider baseline (`baseline_v1.jsonl`, 8 GB Apple M2):**
   - Ollama `granite4.2:3b` (`9fbcb8f`): `22/27` match, `3/3` abstentions, `citation_correctness = 0.7632` (`19/19` completed), `p50 = 15.11s`, `p95 = 38.70s`.
   - MLX `Llama-3.2-3B-Instruct-4bit` (`baseline-20261224-v139/`): `22/27` match, `3/3` abstentions, `citation_correctness = 1.0000` (`16/19` completed), `p50 = 10.07s`, `p95 = 28.60s`.
-  - Llama App `SmolLM3-3B-GGUF:Q4_K_M` (`9fbcb8f`): `20/27` match, `2/3` abstentions (`q017`), `citation_correctness = 1.0000` (`2/19` completed; 7 literal `[Segment N]`), `p50 = 10.13s`, `p95 = 23.60s`.
+  - Llama App `SmolLM3-3B-GGUF:Q4_K_M` (`9fbcb8f`): `20/27` match, `2/3` abstentions (`q017`), `citation_correctness = 1.0000` (`2/19` completed; 7 exact / 10 prefix literal `[Segment N]`), `p50 = 10.13s`, `p95 = 23.60s`.
 - **Checksum verification:** `shasum -a 256 -c experiments/results/baseline-freeze-20261225/SHA256SUMS` (25/25 `OK`).
 
 ---
@@ -52,7 +53,7 @@ Systems that verify LLM drafts and abstain on unsupported claims introduce a mea
 - **Programming language:** Python 3.11–3.12, JavaScript (React 18 / Node.js 22+).
 - **Additional system requirements:** MongoDB 7+; local inference server (Ollama, Llama App/`llama.cpp`, or MLX) recommended ≥8 GB RAM.
 - **Dependencies:** Locked in `apps/api/uv.lock` and `apps/web/package-lock.json`.
-- **List of contributors:** `[AUTHOR TO CONFIRM exact contribution summary for all five authors.]`
+- **List of contributors:** `[AUTHOR TO CONFIRM exact contribution summary for all six authors.]`
 - **Archive:** `[PENDING: Zenodo DOI + versioned release tag.]`
 - **Code repository:** `https://github.com/MaithreshVaddi-27/Citelatch` (MIT License).
 - **Language:** English.

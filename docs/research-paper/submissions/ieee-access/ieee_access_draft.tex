@@ -13,13 +13,13 @@
 
 \title{CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation}
 
-\author{Vaddi~Maithresh, Pandem~Varun~Sai, Sutrave~Aakash, Sriramula~Srishanth, and~Challa~Sundeep~Babu%
-\thanks{All authors are with the Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India. Emails: maithreshvaddi16@gmail.com, varunsaip2005@gmail.com, aakash123ash@gmail.com, Srishanthsriramula4@gmail.com. Corresponding author: Challa Sundeep Babu, Assistant Professor (sundeepchallakmit@gmail.com).}}
+\author{Vaddi~Maithresh, Pandem~Varun~Sai, Sutrave~Aakash, Sriramula~Srishanth, Challa~Sundeep~Babu, and~P.~Kirankumar%
+\thanks{All authors are with the Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India. Emails: maithreshvaddi16@gmail.com, varunsaip2005@gmail.com, aakash123ash@gmail.com, Srishanthsriramula4@gmail.com. Corresponding authors: Challa Sundeep Babu, Assistant Professor (sundeepchallakmit@gmail.com); P.~Kirankumar, Assistant Professor (kirankumar99511@gmail.com).}}
 
 \maketitle
 
 \begin{abstract}
-A question-answering system can revise a draft several times and still withhold it from the reader. To see how often extra attempts actually change the decision to answer, we paired 27 questions across three runs of a quantized three-billion-parameter local retrieval-augmented generation (RAG) system allowing zero, one, or two retries. Every run delivered 20 answers and withheld seven; all 21 additional drafts occurred on those same seven questions, four of which had answers in the collection, and none changed the final outcome (exact McNemar $p=1.0$). Observed mean time to a final decision rose by 19.21\,s from zero to two retries, though a slowdown on non-retried questions limits causal interpretation. Two separate pilots examined how many questions disappear when evaluation is restricted to delivered answers: with verification and recovery enabled, the system answered 83 of 120 ambiguous questions (ASQA) and 22 of 30 conflicting-passage questions (WikiContradict), compared with 117 and 30 for a reranked baseline. We also document a citation-metric denominator trap on the 27-query baseline at \texttt{config 1.39}: Llama App \texttt{SmolLM3-3B} achieved \texttt{1.0000} citation correctness over only 2/19 completed answers (7 emitted literal \texttt{[Segment N]}), whereas Ollama \texttt{granite4.2:3b} scored \texttt{0.7632} over 19/19 and MLX \texttt{Llama-3.2-3B} scored \texttt{1.0000} over 16/19. Judging factual quality still requires independent blinded human ratings (\emph{pending}).
+A question-answering system can revise a draft several times and still withhold it from the reader. To see how often extra attempts actually change the decision to answer, we paired 27 questions across three runs of a quantized three-billion-parameter local retrieval-augmented generation (RAG) system allowing zero, one, or two retries. Every run delivered 20 answers and withheld seven; all 21 additional drafts occurred on those same seven questions, four of which had answers in the collection, and none changed the final outcome (exact McNemar $p=1.0$). Observed mean time to a final decision rose by 19.21\,s from zero to two retries, though a slowdown on non-retried questions limits causal interpretation. Two separate pilots examined how many questions disappear when evaluation is restricted to delivered answers: with verification and recovery enabled, the system answered 83 of 120 ambiguous questions (ASQA) and 22 of 30 conflicting-passage questions (WikiContradict), compared with 117 and 30 for a reranked baseline. We also document a citation-metric denominator trap on the 27-query baseline at \texttt{config 1.39}: Llama App \texttt{SmolLM3-3B} achieved \texttt{1.0000} citation correctness over only 2/19 completed answers (7 exact / 10 prefix emitted literal \texttt{[Segment N]}), whereas Ollama \texttt{granite4.2:3b} scored \texttt{0.7632} over 19/19 and MLX \texttt{Llama-3.2-3B} scored \texttt{1.0000} over 16/19. Judging factual quality still requires independent blinded human ratings (\emph{pending}).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -131,7 +131,7 @@ MLX \texttt{Llama-3.2-3B} & 17/27 & 3/3 & n/a (0/14) & 6.14 \\
 \toprule
 Run & Comp. & Echo & XML Leak & p50 (s) \\
 \midrule
-Ollama \texttt{granite4.2:3b} (XML) & 5/10 & 1/10 & 0/10 & 23.84 \\
+Ollama \texttt{granite4.2:3b} (XML) & 5/10 & 1/10 & n/a & 23.84 \\
 MLX \texttt{Llama-3.2-3B} (\texttt{v1.34}, XML) & 2/10 & 7/10 & 1+ & 18.19 \\
 MLX \texttt{Llama-3.2-3B} (\texttt{v1.35}, Plain) & 6/10 & 2/10 & 0/10 & 11.17 \\
 \bottomrule
@@ -144,7 +144,7 @@ In historical \texttt{config 1.36} direct four-provider A/B summaries (raw \text
 The retry pilot involves only seven retried questions, fixed cap order, and same-weight verification. An earlier exploratory RAGTruth generation run answered only 12/30 items (unvalidated proxy: 0.224 vs 0.144). Establishing factual effects requires counterbalanced multi-model runs and blinded paired human evaluation (\emph{pending}, protocol in \texttt{docs/final-audit/human-eval-protocol.md}).
 
 \section*{Data Availability and Declarations}
-\textbf{Repository:} \url{https://github.com/MaithreshVaddi-27/Citelatch/tree/490021a}. Raw ASQA and paired WikiContradict response JSONLs remain local-only.\\
+\textbf{Repository:} \url{https://github.com/MaithreshVaddi-27/Citelatch/tree/e7f902d}. Raw ASQA and paired WikiContradict response JSONLs remain local-only.\\
 \textbf{Funding / Conflicts / CRediT / AI Disclosure:} \textit{[AUTHOR TO CONFIRM prior to submission.]}
 
 \begin{thebibliography}{14}

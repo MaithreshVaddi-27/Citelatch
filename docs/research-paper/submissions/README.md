@@ -2,7 +2,7 @@
 
 Separate, venue-tailored drafts synced to **`config_version: "1.39"`** (`app 0.1.0`, clean 3-provider `v1.39` baseline in `experiments/results/baseline-freeze-20261225/`, commits `f4baf46`–`f6e3aca`). See **[VENUE_STRATEGY.md](VENUE_STRATEGY.md)** for the full multi-journal strategy, single-submission ethics rules (Paper A = Software vs Paper B = Empirical), APCs, and blockers.
 
-> **PDF Rebuild Note:** Text sources below reflect `config 1.39` and the clean `v1.39` runs (`af97067`). Rendered PDFs remain from the earlier snapshot (`f4baf46` / `490021a`) and should be rebuilt only using the chosen venue's official template after `Q1` ratification and the final `baseline-v1.39-freeze` tag.
+> **PDF Rebuild Note:** Text sources below reflect `config 1.39` and the clean `v1.39` runs (`af97067`, permanent commit link `e7f902d`; no GitHub release/tag published). Rendered venue PDFs remain from earlier snapshots and should be rebuilt only using the chosen venue's official template after `Q1` ratification.
 
 All quantitative results match retained artifacts verbatim. Nothing has been fabricated: items needing owner confirmation are marked `[AUTHOR TO CONFIRM]` or `[PENDING]`.
 
@@ -22,12 +22,13 @@ All quantitative results match retained artifacts verbatim. Nothing has been fab
 - **Sutrave Aakash** — `aakash123ash@gmail.com`
 - **Sriramula Srishanth** — `Srishanthsriramula4@gmail.com`
 - **Challa Sundeep Babu** *(corresponding author, Assistant Professor)* — `sundeepchallakmit@gmail.com`
+- **P. Kirankumar** *(corresponding author, Assistant Professor)* — `kirankumar99511@gmail.com`
 
 Affiliation: *Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India*.
 
 ## Pre-Submission Checklist (All Venues)
 
 1. Verify current scope, indexing, APC/waiver policy, and official LaTeX/Markdown template on the publisher's site.
-2. Freeze a clean release commit/tag on GitHub (after P0-2 `v1.39` completion + P0-4/CI green) and replace historical commit `490021a` where noted.
+2. Pin permanent commit SHAs (e.g., `e7f902d`) instead of historical `490021a` or deleted tags.
 3. Confirm ORCIDs, funding, competing interests, CRediT roles, ethics/IRB note, and AI-assistance disclosure.
 4. Rebuild venue PDFs only after `Q1` venue ratification and final freeze tag. `CiteLatch_Research_Paper.pdf` is currently 8 pages (post-P0-1).

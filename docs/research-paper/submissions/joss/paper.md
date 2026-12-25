@@ -25,10 +25,14 @@ authors:
     orcid: 0000-0000-0000-0000 # [AUTHOR TO CONFIRM]
     corresponding: true
     affiliation: 1
+  - name: P. Kirankumar
+    orcid: 0000-0000-0000-0000 # [AUTHOR TO CONFIRM]
+    corresponding: true
+    affiliation: 1
 affiliations:
   - name: Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India
     index: 1
-date: 24 December 2026
+date: 25 December 2026
 bibliography: paper.bib
 ---
 

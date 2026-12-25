@@ -58,12 +58,12 @@
 \begin{center}
 {\color{navy}\sffamily\bfseries\fontsize{20}{24}\selectfont CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation\par}
 \vspace{10pt}
-{\large Vaddi Maithresh$^{1}$, Pandem Varun Sai$^{1}$, Sutrave Aakash$^{1}$, Sriramula Srishanth$^{1}$, and\\ Challa Sundeep Babu$^{1,*}$\par}
+{\large Vaddi Maithresh$^{1}$, Pandem Varun Sai$^{1}$, Sutrave Aakash$^{1}$, Sriramula Srishanth$^{1}$,\\ Challa Sundeep Babu$^{1,*}$, and P.~Kirankumar$^{1,*}$\par}
 \vspace{4pt}
 {\small\itshape $^{1}$Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India\par}
 \vspace{2pt}
 {\footnotesize\color{muted}maithreshvaddi16@gmail.com \textperiodcentered\ varunsaip2005@gmail.com \textperiodcentered\ aakash123ash@gmail.com \textperiodcentered\ Srishanthsriramula4@gmail.com\par}
-{\footnotesize\color{muted}$^{*}$Corresponding author: Challa Sundeep Babu, Assistant Professor, Department of CSE, sundeepchallakmit@gmail.com\par}
+{\footnotesize\color{muted}$^{*}$Corresponding authors: Challa Sundeep Babu, Assistant Professor, Department of CSE, sundeepchallakmit@gmail.com;\\ P.~Kirankumar, Assistant Professor, Department of CSE, kirankumar99511@gmail.com\par}
 \end{center}
 \vspace{2pt}{\color{navy}\hrule height 0.6pt}\vspace{10pt}
 
@@ -232,7 +232,7 @@ The external pilots show why an evaluation needs an explicit policy for abstenti
 
 A later engineering check illustrates the remaining gap. With configuration 1.33, a local Llama run matched 20 of the 27 expected decisions, while mean recall at eight was 95.8\% over the 24 questions with relevant passages. Seven answerable questions ended in abstention. No explicit segment references survived in the baseline answers, leaving citation correctness unscored. The software changed between this check and the recovery experiment. Their scores cannot be interpreted as a trend.
 
-Subsequent engineering checks at configuration 1.33 evaluated the same 27-question fixture across three local models on one 8\,GB Apple M2: Ollama \texttt{granite4.2:3b} matched 22 of 27 expected outcomes (3/3 abstentions, citation correctness 0.7632, median 13.81\,s), Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} matched 20 of 27 (2/3 abstentions, citation correctness 1.0000, median 10.75\,s), and MLX \texttt{Llama-3.2-3B-Instruct-4bit} matched 17 of 27 (3/3 abstentions, unscored citations, median 6.14\,s). In a separate 10-item WikiContradict live pilot (\texttt{seed=42}), switching MLX small models to a plain-text system prompt while preserving the XML user fence reduced degenerate prompt-echo abstentions from 7/10 to 2/10, raised completions from 2/10 to 6/10, eliminated XML tag leaks (0/10), and lowered median latency from 18.19\,s to 11.17\,s; Ollama retained the compact XML prompt where inline citations remained higher in direct A/B tests. These updates improve local-model robustness and do not alter the null result of the earlier recovery experiment.
+Subsequent engineering checks at configuration 1.33 evaluated the same 27-question fixture across three local models on one 8\,GB Apple M2: Ollama \texttt{granite4.2:3b} matched 22 of 27 expected outcomes (3/3 abstentions, citation correctness 0.7632 over 19/19 completed answers, median 13.81\,s), Llama App \texttt{SmolLM3-3B-\allowbreak GGUF:\allowbreak Q4\_K\_M} matched 20 of 27 (2/3 abstentions, citation correctness 1.0000 over only 2/19 completed answers; 7 exact / 10 prefix literal \texttt{[Segment N]}, median 10.75\,s), and MLX \texttt{Llama-3.2-\allowbreak 3B-\allowbreak Instruct-\allowbreak 4bit} matched 17 of 27 (3/3 abstentions, unscored citations 0/14, median 6.14\,s). In a separate 10-item WikiContradict live pilot (\texttt{seed=42}), switching MLX small models to a plain-text system prompt while preserving the XML user fence reduced degenerate prompt-echo abstentions from 7/10 to 2/10, raised completions from 2/10 to 6/10, eliminated XML tag leaks (0/10), and lowered median latency from 18.19\,s to 11.17\,s; Ollama retained the compact XML prompt where inline citations remained higher in direct A/B tests. These updates improve local-model robustness and do not alter the null result of the earlier recovery experiment.
 
 \subsection{Threats to validity}
 
@@ -248,7 +248,7 @@ Raising the retry cap from zero to two produced 41 drafts instead of 27, yet eve
 
 \section*{Data and code availability}
 
-The \href{https://github.com/MaithreshVaddi-27/Citelatch/tree/490021a}{CiteLatch repository snapshot} contains the fixture, recovery traces, paired summaries, archived similarity scores and source-resampling code. The snapshot gathers artifacts from multiple development revisions. Raw ASQA and paired WikiContradict response files are excluded from the repository. Readers can check the reported counts from the summaries but cannot reconstruct the full pilot responses from this snapshot. The original datasets remain subject to their respective access and reuse terms.
+The \href{https://github.com/MaithreshVaddi-27/Citelatch/tree/e7f902d}{CiteLatch repository snapshot (\texttt{e7f902d})} contains the fixture, recovery traces, paired summaries, rescued \texttt{config 1.33}--\texttt{1.39} baseline JSONs, archived similarity scores and source-resampling code. The snapshot gathers artifacts from multiple development revisions. Raw ASQA and paired WikiContradict response files are excluded from the repository. Readers can check the reported counts from the summaries but cannot reconstruct the full pilot responses from this snapshot. The original datasets remain subject to their respective access and reuse terms.
 
 \begin{thebibliography}{99}
 \small

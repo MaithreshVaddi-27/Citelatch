@@ -21,7 +21,7 @@ export const HERO = {
     'Ask a question about your documents. CiteLatch checks individual claims against the passages it finds and can retry or abstain when evidence is weak.',
   note: {
     text: 'In an earlier unversioned 33-question gemma3-1b probe (no config_version/commit/timestamp), retrieval recall was 96.3% (26 of 27 answerable), answer accuracy was 37.0% (10 of 27), with 16 abstentions and 1 wrong completed answer (21 total abstentions out of 33).',
-    href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/baseline-v1.39-freeze/docs/engineering/benchmark-results/eval_accuracy_gemma3_1b.json',
+    href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/e7f902d/docs/engineering/benchmark-results/eval_accuracy_gemma3_1b.json',
     linkText: 'View the probe JSON',
   },
 }

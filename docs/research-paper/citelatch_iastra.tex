@@ -21,7 +21,7 @@
 \hypersetup{
   pdftitle={CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation},
   pdfauthor={Vaddi Maithresh, Pandem Varun Sai, Sutrave Aakash, Sriramula Srishanth, Challa Sundeep Babu, P. Kirankumar},
-  pdfsubject={CiteLatch Reproducible Evaluation Manuscript (config 1.39, baseline-v1.39-freeze)},
+  pdfsubject={CiteLatch Reproducible Evaluation Manuscript (config 1.39, commit e7f902d)},
   pdfkeywords={selective question answering, evidence attribution, claim verification, inference cost, paired evaluation, local LLM}
 }
 \newtcolorbox{abstractbox}{
@@ -64,7 +64,7 @@
 \begin{center}
 {\color{navy}\sffamily\bfseries\fontsize{19}{23}\selectfont CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation\par}
 \vspace{9pt}
-{\large Vaddi Maithresh$^{1}$, Pendem Varun Sai$^{1}$, Sutrave Aakash$^{1}$, Sriramula Srishanth$^{1}$,\\
+{\large Vaddi Maithresh$^{1}$, Pandem Varun Sai$^{1}$, Sutrave Aakash$^{1}$, Sriramula Srishanth$^{1}$,\\
 Challa Sundeep Babu$^{1,*}$, and P.~Kirankumar$^{1,*}$\par}
 \vspace{4pt}
 {\small\itshape $^{1}$Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India\par}
@@ -77,7 +77,7 @@ P.~Kirankumar, Assistant Professor, Department of CSE, kirankumar99511@gmail.com
 
 \begin{abstractbox}
 \small
-\noindent\textbf{\color{navy}Abstract.}\ A question-answering system can revise a draft several times and still withhold it from the reader. To measure how often extra attempts actually change the decision to answer, we paired 27 questions across three runs of a quantized three-billion-parameter local retrieval-augmented generation (RAG) system allowing zero, one, or two retries (\texttt{config 1.31}). Every run delivered 20 answers and withheld seven; all 21 additional drafts occurred on those same seven questions, four of which had answers in the collection, and none changed the final outcome (exact McNemar $p=1.0$). Observed mean time to a final decision rose by 19.21\,s from zero to two retries, though a slowdown on questions that never retried limits causal interpretation. Two separate pilots examined how many questions disappear when evaluation is restricted to delivered answers: with verification and recovery enabled, the system answered 83 of 120 ambiguous questions (ASQA) and 22 of 30 conflicting-passage questions (WikiContradict), compared with 117 and 30 for a reranked baseline. Finally, we report a version-separated three-provider engineering baseline at \texttt{config 1.33} and \texttt{config 1.39} that exposes a citation-metric denominator trap: Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} achieved \texttt{1.0000} citation correctness over only 2/19 completed answers at \texttt{config 1.39} (seven emitted literal \texttt{[Segment N]}), compared with \texttt{0.7632} over 19/19 for Ollama \texttt{granite4.2:3b} and \texttt{1.0000} over 16/19 for MLX \texttt{Llama-3.2-3B-Instruct-4bit}. Judging how retries affect factual quality still requires independent blinded human ratings of both delivered and withheld responses.
+\noindent\textbf{\color{navy}Abstract.}\ A question-answering system can revise a draft several times and still withhold it from the reader. To measure how often extra attempts actually change the decision to answer, we paired 27 questions across three runs of a quantized three-billion-parameter local retrieval-augmented generation (RAG) system allowing zero, one, or two retries (\texttt{config 1.31}). Every run delivered 20 answers and withheld seven; all 21 additional drafts occurred on those same seven questions, four of which had answers in the collection, and none changed the final outcome (exact McNemar $p=1.0$). Observed mean time to a final decision rose by 19.21\,s from zero to two retries, though a slowdown on questions that never retried limits causal interpretation. Two separate pilots examined how many questions disappear when evaluation is restricted to delivered answers: with verification and recovery enabled, the system answered 83 of 120 ambiguous questions (ASQA) and 22 of 30 conflicting-passage questions (WikiContradict), compared with 117 and 30 for a reranked baseline. Finally, we report a version-separated three-provider engineering baseline at \texttt{config 1.33} and \texttt{config 1.39} that exposes a citation-metric denominator trap: Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} achieved \texttt{1.0000} citation correctness over only 2/19 completed answers at \texttt{config 1.39} (7 exact / 10 prefix literal \texttt{[Segment N]}), compared with \texttt{0.7632} over 19/19 for Ollama \texttt{granite4.2:3b} and \texttt{1.0000} over 16/19 for MLX \texttt{Llama-3.2-3B-Instruct-4bit}. Judging how retries affect factual quality still requires independent blinded human ratings of both delivered and withheld responses.
 \par\vspace{4pt}
 \noindent\textbf{\color{navy}Keywords.}\ selective question answering, evidence attribution, claim verification, inference cost, paired evaluation, reproducible RAG
 \end{abstractbox}
@@ -223,7 +223,7 @@ On WikiContradict, Full delivered 22/30 (73.3\%, Wilson 95\% CI 55.6--85.8\%) ve
 
 \subsection{Version-Separated Engineering Baselines (\texttt{config 1.33} vs.\ \texttt{config 1.39})}
 
-To avoid mixing revisions, Table~\ref{tab:baselines} separates the historical December 23 runs (\texttt{config 1.33}) from the complete December 24--25 three-provider baseline at \texttt{config 1.39} on the same 27-query fixture (\texttt{Recall@8 = 0.9583}, \texttt{Hit@8 = 1.0000}). Crucially, reporting \texttt{citation\_correctness} without its \texttt{(scored/completed)} denominator is misleading: Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} emitted literal placeholder \texttt{[Segment N]} in 10 completed answers at \texttt{1.33} and 7 at \texttt{1.39}, leaving its \texttt{1.0000} score computed over only 2/19 completed answers in both revisions.
+To avoid mixing revisions, Table~\ref{tab:baselines} separates the historical December 23 runs (\texttt{config 1.33}) from the complete December 24--25 three-provider baseline at \texttt{config 1.39} on the same 27-query fixture (\texttt{Recall@8 = 0.9583}, \texttt{Hit@8 = 1.0000}). Crucially, reporting \texttt{citation\_correctness} without its \texttt{(scored/completed)} denominator is misleading: Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} emitted literal placeholder \texttt{[Segment N]} in 7 exact (10 prefix) completed answers at both \texttt{1.33} and \texttt{1.39}, leaving its \texttt{1.0000} score computed over only 2/19 completed answers in both revisions.
 
 \begin{table}[htbp]
 \centering
@@ -249,7 +249,7 @@ Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} (\texttt{9fbcb8f}) & \texttt{1.39} &
 \end{tabular}
 
 \vspace{3pt}
-\parbox{0.96\linewidth}{\raggedright\footnotesize\color{muted}$^{\dagger}$Llama App omitted valid numeric segment IDs by printing literal \texttt{[Segment N]} placeholders (10 in \texttt{1.33}, 4 in \texttt{1.36}, 7 in \texttt{1.39}). \texttt{MRR = 0.9722} for all runs except Llama App \texttt{1.39} (\texttt{0.9792}). No \texttt{baseline\_v1} runs exist for \texttt{ollama@1.36}, \texttt{1.37}, or \texttt{1.38}.}
+\parbox{0.96\linewidth}{\raggedright\footnotesize\color{muted}$^{\dagger}$Llama App omitted valid numeric segment IDs by printing literal \texttt{[Segment N]} placeholders (7 exact / 10 prefix in \texttt{1.33}, 4 exact in \texttt{1.36} [3 unscored + \texttt{q021} scored 0.0], 7 exact / 10 prefix in \texttt{1.39}). \texttt{MRR = 0.9722} for all runs except Llama App \texttt{1.39} (\texttt{0.9792}). No \texttt{baseline\_v1} runs exist for \texttt{ollama@1.36}, \texttt{1.37}, or \texttt{1.38}.}
 \end{table}
 
 \begin{table}[htbp]
@@ -284,7 +284,7 @@ First, counting retries matters: across \texttt{config 1.31}, every extra draft 
 
 Second, reporting overlap precedes quality comparison: restricting evaluation to jointly delivered answers drops 34 of 117 B2 answers on ASQA and 8 of 30 on WikiContradict.
 
-Third, denominator transparency and version separation are mandatory: \texttt{SmolLM3-3B} repeatedly scored \texttt{1.0000} citation correctness on only 2/19 completed answers, and earlier drafts risked presenting \texttt{config 1.33} metrics as \texttt{config 1.36}. Freezing immutable baseline JSONs with SHA-256 checksums (\texttt{SHA256SUMS}, 25/25 verified) and recording \texttt{git\_commit} prevents silent drift.
+Third, denominator transparency and version separation are mandatory: \texttt{SmolLM3-3B} repeatedly scored \texttt{1.0000} citation correctness on only 2/19 completed answers, and earlier drafts risked presenting \texttt{config 1.33} metrics as \texttt{config 1.36}. Freezing immutable baseline JSONs with SHA-256 checksums (\texttt{SHA256SUMS}, 25/25 verified) and attributing clean run commits in \texttt{MANIFEST.json} prevents silent drift (individual rescued baseline JSONs omit a \texttt{git\_commit} key).
 
 \subsection{Threats to Validity}
 
@@ -298,7 +298,7 @@ Raising the retry cap from zero to two produced 41 drafts instead of 27 without 
 
 \section*{Data and Code Availability}
 
-The tagged \href{https://github.com/MaithreshVaddi-27/Citelatch/tree/baseline-v1.39-freeze}{CiteLatch \texttt{baseline-v1.39-freeze} snapshot} contains the fixture corpus, recovery traces, paired summaries, rescued \texttt{config 1.33}--\texttt{1.39} baseline JSONs with \texttt{MANIFEST.json} and 25-entry \texttt{SHA256SUMS}, archived RAGTruth similarity scores, and source-resampling code. Raw ASQA and paired WikiContradict response JSONLs remain local-only; upstream datasets remain subject to their original licenses and access terms.
+The \href{https://github.com/MaithreshVaddi-27/Citelatch/tree/e7f902d}{CiteLatch \texttt{e7f902d} snapshot} contains the fixture corpus, recovery traces, paired summaries, rescued \texttt{config 1.33}--\texttt{1.39} baseline JSONs with \texttt{MANIFEST.json} and 25-entry \texttt{SHA256SUMS}, archived RAGTruth similarity scores, and source-resampling code. Raw ASQA and paired WikiContradict response JSONLs remain local-only; upstream datasets remain subject to their original licenses and access terms.
 
 \appendix
 \section{Exploratory Diagnostics}

@@ -38,12 +38,12 @@ const SOURCE =
   'Frozen 27-query baseline (baseline_v1.jsonl) · config 1.39 · commit 9fbcb8f (per MANIFEST.json) · Ollama granite4.2:3b · top_k 8 · KB 6b2dfab7cdef68b0d6f4b03b.'
 
 const RUN_LINK = {
-  href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/baseline-v1.39-freeze/experiments/results/baseline-freeze-20261225/baseline-20261225-v139/citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json',
+  href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/e7f902d/experiments/results/baseline-freeze-20261225/baseline-20261225-v139/citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json',
   linkText: 'Raw run JSON',
 }
 
 const METHODOLOGY = {
-  href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/baseline-v1.39-freeze/docs/evaluation/methodology.md',
+  href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/e7f902d/docs/evaluation/methodology.md',
   linkText: 'Read the methodology',
 }
 

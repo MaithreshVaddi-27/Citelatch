@@ -38,7 +38,7 @@ All APCs, eligibility windows, and indexing notes below must be **re-verified di
 
 ## Shared Execution Sequence (Zero Wasted Work)
 
-1. **Tag & Archive (after green CI on `f6e3aca`):** Push verified tag `baseline-v1.39-freeze`, deposit snapshot on **Zenodo** for a persistent DOI (required by JOSS, JORS, and SoftwareX).
+1. **Reference snapshot (no GitHub release/tag per owner decision):** Use permanent commit SHA `e7f902d` for the frozen `v1.39` baseline artifacts (deposit snapshot on **Zenodo** for a persistent DOI when ready for JOSS/JORS/SoftwareX).
 2. **Resolve data provenance (P0-5):** Audit the 5 TimeQA hash mismatches (`mtime = 2026-12-23`, identical byte sizes) and document/exclude the 6 missing datasets; supply license table per dataset.
 3. **Track A — Software Paper (can move earliest):** Finalize real ORCIDs, CRediT, funding, competing interests, and AI-usage disclosure → submit **one** of `JOSS` (wait until `2027-02-27` + impact note) *or* `JORS` *or* `SoftwareX`.
 4. **Track B — Empirical Paper (requires new experiments):** Run counterbalanced `v1.39+` evaluation (randomized cap order, independent verifier ≠ generator, `D-028` ≥320 joint answers) + `Q7` paired blinded human evaluation (≥2 annotators + adjudicator, report κ) → submit **one** of `TMLR` ($0) *or* `PeerJ CS` *or* `IEEE Access`.

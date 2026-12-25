@@ -23,10 +23,14 @@ authors:
     given-names: Sundeep Babu
     email: sundeepchallakmit@gmail.com
     affiliation: "Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India"
+  - family-names: P.
+    given-names: Kirankumar
+    email: kirankumar99511@gmail.com
+    affiliation: "Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India"
 repository-code: "https://github.com/MaithreshVaddi-27/Citelatch"
 license: MIT
-version: "1.0.0"
-date-released: "2026-12-24"
+version: "0.1.0"
+date-released: "2026-12-25"
 keywords:
   - retrieval-augmented generation
   - selective abstention
