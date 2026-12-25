@@ -38,10 +38,10 @@ export const CAPABILITIES = [
     title: 'LangGraph self-healing state machine',
     tagline: 'Bounded recovery, deterministic edges',
     desc:
-      'When the aggregate reliability of an answer falls below 0.50, the graph enters a recovery DAG. It rewrites the sub-query, widens the retrieval pool, and re-runs the audit — up to two attempts, then abstention. The bound is configuration, not a convention.',
+      'When verification does not return PASS, the graph enters a recovery DAG. It rewrites the sub-query, widens the retrieval pool, and re-runs the audit — up to one retry by default (config 1.39), then abstention. The bound is configuration, not a convention.',
     highlights: [
-      'Cyclical edge on threshold breach',
-      'Two-attempt bound from models.yaml',
+      'Cyclical edge on non-PASS verdict',
+      'One-retry default from models.yaml',
       'Deterministic abstention',
     ],
     code: `from app.config import get_model_config
@@ -52,8 +52,8 @@ cfg = get_model_config()
 graph = build_graph()
 
 # models.yaml — reliability.abstain_below / recovery.max_recovery_attempts
-cfg.abstain_below          # 0.50
-cfg.max_recovery_attempts  # 2
+cfg.abstain_below          # 0.50 (abstention floor, not trigger)
+cfg.max_recovery_attempts  # 1 (default since config 1.38)
 
 def should_recover(state) -> str:
     if state["verdict_status"] == "PASS":

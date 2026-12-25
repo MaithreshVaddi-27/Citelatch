@@ -59,7 +59,7 @@ export const PIPELINE_STAGES = [
     id: 'heal',
     icon: Brain,
     name: 'Self-heal',
-    desc: 'Below the reliability threshold the graph rewrites the query and re-retrieves, for at most two attempts.',
+    desc: 'On a non-PASS verdict the graph rewrites the query and re-retrieves, for at most one retry by default.',
   },
   {
     id: 'ground',

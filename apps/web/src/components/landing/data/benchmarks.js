@@ -25,17 +25,21 @@ export const BENCHMARK_TABS = [
 /**
  * The measured tables.
  *
- * Every figure below is read from one run of the evaluation harness:
+ * Every figure below is read from one committed run of the evaluation harness:
  *
- *   docs/evaluation/results/trustrag_baseline_reliability_phase1_1.29_20261106T130113Z.json
+ *   experiments/results/baseline-freeze-20261225/baseline-20261225-v139/
+ *     citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json
  *
- * That run is the frozen 27-query baseline (`baseline_v1.jsonl`), config
- * 1.29, gemma3:1b + CRAFT, against the isolated fixture KB
- * `6aedcd0c40abe8cb2801c82e`, at top_k 8. There are no competitor figures
- * here: every number is ours, and the caption says so.
+ * That run is the frozen 27-query baseline (`baseline_v1.jsonl`), config 1.39,
+ * commit 9fbcb8f, Ollama `granite4.2:3b`, against the disposable fixture KB
+ * `6b2dfab7cdef68b0d6f4b03b`, at top_k 8. There are no competitor figures
+ * here: every number is ours, and the caption names the exact run.
  */
 const SOURCE =
-  'Frozen 27-query reliability baseline (baseline_v1.jsonl) · config 1.29 · gemma3:1b + CRAFT · top_k 8 · KB 6aedcd0c40abe8cb2801c82e.'
+  'Frozen 27-query baseline (baseline_v1.jsonl) · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · top_k 8 · KB 6b2dfab7cdef68b0d6f4b03b.'
+
+const RUN_URL =
+  'https://github.com/MaithreshVaddi-27/Citelatch/blob/feature/citelatch-rebrand/experiments/results/baseline-freeze-20261225/baseline-20261225-v139/citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json'
 
 const METHODOLOGY = {
   href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/feature/citelatch-rebrand/docs/evaluation/methodology.md',
@@ -45,62 +49,41 @@ const METHODOLOGY = {
 export const BENCHMARKS = {
   accuracy: {
     id: 'accuracy',
-    title: 'Retrieval quality against the frozen fixture',
+    title: 'Retrieval and citation metrics on the frozen fixture',
     desc:
-      'How well the retriever placed the gold evidence for each of the 27 queries, and how much of the retrieved corpus actually carried a usable claim.',
-    note: `${SOURCE} Raw run JSON: docs/evaluation/results/trustrag_baseline_reliability_phase1_1.29_20261106T130113Z.json.`,
+      'How well the retriever placed the gold evidence across the 24 queries with positive judgments, plus citation correctness across all 19 completed answers.',
+    note: `${SOURCE} Raw run JSON: ${RUN_URL}.`,
     link: METHODOLOGY,
     lowerIsBetter: false,
     metrics: [
       {
         label: 'Recall@8',
-        value: 88.9,
+        value: 95.8,
         suffix: '%',
-        width: '88.9%',
+        width: '95.8%',
         lead: true,
-        note: '24 of 27 queries',
+        note: '24 eligible queries (3 excluded)',
       },
       {
         label: 'Hit rate@8',
-        value: 88.9,
-        suffix: '%',
-        width: '88.9%',
-        note: '24 of 27 queries',
-      },
-      {
-        label: 'MRR@8',
-        value: 88.9,
-        suffix: '%',
-        width: '88.9%',
-        note: 'Same set',
-      },
-      {
-        label: 'nDCG@8',
-        value: 88.9,
-        suffix: '%',
-        width: '88.9%',
-        note: 'Same set',
-      },
-      {
-        label: 'Snippet recall',
-        value: 85.2,
-        suffix: '%',
-        width: '85.2%',
-        note: 'Within the gold span',
-      },
-      {
-        label: 'Evidence coverage',
-        value: 74.1,
-        suffix: '%',
-        width: '74.1%',
-        note: 'Mean across 27 queries',
-      },
-      {
-        label: 'Citation correctness',
         value: 100,
         suffix: '%',
         width: '100%',
-        note: '15 citations checked',
+        note: '24 of 24 eligible queries',
+      },
+      {
+        label: 'MRR@8',
+        value: 97.2,
+        suffix: '%',
+        width: '97.2%',
+        note: '24 eligible queries',
+      },
+      {
+        label: 'Citation correctness',
+        value: 76.3,
+        suffix: '%',
+        width: '76.3%',
+        note: '19 of 19 completed answers scored',
       },
     ],
   },
@@ -108,36 +91,36 @@ export const BENCHMARKS = {
     id: 'speed',
     title: 'End-to-end latency per query',
     desc:
-      'The whole loop: retrieval, generation, claim decomposition, the NLI audit, and any recovery it triggered. Longer bars are slower.',
-    note: `${SOURCE} Latency is wall-clock per query, measured by the harness across all 27 queries.`,
+      'Observed terminal time for the whole loop: retrieval, generation, claim decomposition, NLI audit, and up to one recovery attempt. Longer bars are slower.',
+    note: `${SOURCE} Observed terminal time across all 27 queries on an 8 GB Apple M2.`,
     link: METHODOLOGY,
     lowerIsBetter: true,
     metrics: [
       {
         label: 'Fastest query',
-        value: 2581,
+        value: 5059,
         suffix: ' ms',
-        width: '13.7%',
+        width: '8.4%',
         note: 'minimum',
       },
       {
         label: 'Median query',
-        value: 5145,
+        value: 15114,
         suffix: ' ms',
-        width: '27.4%',
+        width: '25.1%',
         lead: true,
         note: 'p50',
       },
       {
         label: '95th percentile',
-        value: 15903,
+        value: 38699,
         suffix: ' ms',
-        width: '84.6%',
+        width: '64.3%',
         note: 'p95',
       },
       {
         label: 'Slowest query',
-        value: 18809,
+        value: 60157,
         suffix: ' ms',
         width: '100%',
         note: 'maximum',
@@ -148,25 +131,18 @@ export const BENCHMARKS = {
     id: 'coverage',
     title: 'Outcome match by query class',
     desc:
-      'The share of queries whose outcome matched the one the dataset expected — answered where an answer existed, withheld where the evidence did not support one.',
-    note: `${SOURCE} Each class is scored against the expected outcome recorded in the dataset, not against a human judgement.`,
+      'The share of queries whose outcome matched the dataset expectation — answered where an answer existed, withheld where evidence did not support one. Not human-judged factual accuracy.',
+    note: `${SOURCE} Each class is scored against the expected outcome recorded in baseline_v1.jsonl.`,
     link: METHODOLOGY,
     lowerIsBetter: false,
     metrics: [
       {
         label: 'All classes',
-        value: 85.2,
+        value: 81.5,
         suffix: '%',
-        width: '85.2%',
+        width: '81.5%',
         lead: true,
-        note: '23 of 27 queries',
-      },
-      {
-        label: 'Temporal',
-        value: 100,
-        suffix: '%',
-        width: '100%',
-        note: '3 of 3 queries',
+        note: '22 of 27 queries',
       },
       {
         label: 'Conflicting',
@@ -183,18 +159,25 @@ export const BENCHMARKS = {
         note: '2 of 2 queries',
       },
       {
-        label: 'Adversarial',
-        value: 80,
+        label: 'Factual',
+        value: 85.7,
         suffix: '%',
-        width: '80%',
-        note: '4 of 5 queries',
+        width: '85.7%',
+        note: '12 of 14 queries',
       },
       {
-        label: 'Factual',
-        value: 78.6,
+        label: 'Temporal',
+        value: 66.7,
         suffix: '%',
-        width: '78.6%',
-        note: '11 of 14 queries',
+        width: '66.7%',
+        note: '2 of 3 queries',
+      },
+      {
+        label: 'Adversarial',
+        value: 60,
+        suffix: '%',
+        width: '60%',
+        note: '3 of 5 queries',
       },
     ],
   },

@@ -14,137 +14,102 @@
  */
 
 /**
- * Four measured runs, taken verbatim from the system's own evaluation
- * harness. Nothing in this file is written by hand.
+ * Four measured runs, taken verbatim from the committed clean v1.39 baseline:
  *
- * Source of record for the two baselines:
+ *   experiments/results/baseline-freeze-20261225/baseline-20261225-v139/
+ *     citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json
  *
- *   A  `docs/evaluation/results/trustrag_baseline_reliability_phase1_1.29_20261106T130113Z.json`
- *      Frozen 27-query baseline (`baseline_v1.jsonl`), config 1.29,
- *      gemma3:1b + CRAFT, KB `6aedcd0c40abe8cb2801c82e`, top_k 8.
+ * Frozen 27-query baseline (`baseline_v1.jsonl`), config 1.39, commit 9fbcb8f,
+ * Ollama `granite4.2:3b`, KB `6b2dfab7cdef68b0d6f4b03b`, top_k 8.
+ * Corpus: `apps/api/tests/eval/fixtures/corpus/` (7 SHA-256-tracked files).
  *
- *   B  `docs/evaluation/results/mlx/trustrag_baseline_mlx_1.28_20261105T085441Z.json`
- *      The same frozen 27-query baseline, config 1.28,
- *      mlx-community/Qwen3-4B-Instruct-2507-4bit, KB `6aec365375a3121ac0d0298e`,
- *      top_k 5.
- *
- * The claim text, the verifier's explanations and the per-document retrieval
- * scores are read from the `claims` and `evidence` collections of the
- * evaluation database. The corpus is
- * `apps/api/tests/eval/fixtures/corpus/` — seven documents, each with a
- * SHA-256 root hash recorded at ingestion.
- *
- * A run's own latency, reliability, verdict counts, cited-segment list and
- * evidence count all come from the harness JSON. Do not edit a figure here
- * without editing the run it came from.
+ * Every answer, claim, explanation, latency and status below matches the JSON.
  */
 export const SCENARIOS = {
   temporal: {
     id: 'temporal',
     label: 'Temporal audit',
-    doc: 'limits-2025.txt',
-    query: 'Is the 2025 limits document still valid?',
+    doc: 'limits-2026.txt · service-api.md',
+    query: 'What is the default token lifetime right now?',
     answer:
-      '- API Limits 2025 (ARCHIVED - superseded) [Segment 1]\n' +
-      '- Effective from: 2025-01-01\n' +
-      '- Effective until: 2025-12-31\n' +
-      '- Maximum payload size: 5 megabytes. Default request rate limit: 50 requests per second per tenant. Default token lifetime: 14 days. This specification is no longer valid after December 31, 2025. [Segment 2]\n' +
-      '- The Account Service API\n\nVersion: 3.2\n\nThe Account Service exposes REST endpoints under the `/v1` prefix. All requests must be authenticated with a bearer token. Bearer tokens remain valid for 30 days after they are issued. Token revocation takes effect within 60 seconds of the revoke call. The service accepts at most 100 requests per second per tenant. Request payloads are limited to 10 megabytes. [Segment 3]',
+      '[Segment 2] The Account Service API specifies that bearer tokens remain valid for 30 days after they are issued. This matches the default token lifetime stated in Segment 1, which also says "Default token lifetime: 30 days." Therefore, the default token lifetime right now is 30 days.',
     claims: [
       {
         id: 1,
         status: 'supported',
-        text: 'API Limits 2025',
-        citation: 'limits-2025.txt · chunk 0 · retrieval 0.670',
+        text: 'Therefore, the default token lifetime right now is 30 days.',
+        citation: 'limits-2026.txt · chunk 0',
         explanation:
-          'The premise states ‘API Limits 2025’ which directly supports the hypothesis of claiming to judge: API Limits 2025.',
+          "Segment 1 states 'Default token lifetime: 30 days.' This directly supports the hypothesis that the default token lifetime right now is 30 days.",
       },
       {
         id: 2,
         status: 'supported',
-        text: 'Effective from 2025-01-01',
-        citation: 'limits-2025.txt · chunk 0 · retrieval 0.670',
+        text: 'The Account Service API specifies that bearer tokens remain valid for 30 days after they are issued.',
+        citation: 'service-api.md · chunk 0',
         explanation:
-          'The premise states the effective date (2025-01-01) and the specification’s validity until 2025-12-31, which aligns with the hypothesis of an effective period from 2025-01-01.',
-      },
-      {
-        id: 3,
-        status: 'supported',
-        text: 'Effective until 2025-12-31',
-        citation: 'limits-2025.txt · chunk 0 · retrieval 0.670',
-        explanation:
-          'The premise states the effective date is until December 31, 2025. The segment ‘Thermal Runoff in Alpine Watersheds’ provides data that supports this timeframe.',
-      },
-      {
-        id: 4,
-        status: 'supported',
-        text: 'Maximum payload size: 5 megabytes',
-        citation: 'limits-2025.txt · chunk 0 · retrieval 0.670',
-        explanation:
-          'The premise states the maximum payload size is 5 megabytes, which aligns with the segment ‘Thermal Runoff in Alpine Watersheds’ data, which indicates a limit of 10 megabytes.',
-      },
-      {
-        id: 5,
-        status: 'supported',
-        text: 'Default request rate limit: 50 requests per second per tenant',
-        citation: 'limits-2025.txt · chunk 0 · retrieval 0.670',
-        explanation:
-          'The premise states the default request rate limit is 50 requests per second per tenant. The segment ‘service-api.md’ explicitly defines this limit.',
+          "Segment 1 states 'Default token lifetime: 30 days.' Claim 1 is 'The Account Service API specifies that bearer tokens remain valid for 30 days after they are issued.' This matches exactly.",
       },
     ],
     metrics: [
-      { label: 'Reliability', value: '1.00' },
-      { label: 'Latency', value: '17,117 ms' },
-      { label: 'Claims', value: '5 supported · 0 contradicted' },
-      { label: 'Cited segments', value: '3' },
-      { label: 'Evidence chunks', value: '3' },
-    ],
-    outcome: {
-      kind: 'grounded',
-      title: 'Answered, and every claim checked',
-      body:
-        'The archived specification answered the question by quoting its own validity window. The response was split into five atomic claims, and each one was verified against the segment it was cited from before a single token reached the reader. The reasoning behind each verdict is stored with the claim and shown above — including where the verifier’s own attribution is loose, because a label you cannot interrogate is worth very little.',
-      audit:
-        'Harness record: status completed · expected outcome completed · outcome matched.',
-    },
-    provenance:
-      'Frozen 27-query baseline · config 1.29 · gemma3:1b + CRAFT · analysis 6aedce9e40abe8cb2801c928',
-  },
-
-  superseded: {
-    id: 'superseded',
-    label: 'Superseded spec',
-    doc: 'limits-2026.txt',
-    query: 'What is the maximum payload size?',
-    answer:
-      '- Maximum payload size: 10 megabytes. Default request rate limit: 100 requests per second per tenant. Default token lifetime: 30 days. Strict endpoints limit callers to 20 requests per second.\nThe limit is 30 days. [Segment 2]',
-    claims: [
-      {
-        id: 1,
-        status: 'supported',
-        text: 'Maximum payload size: 10 megabytes',
-        citation: 'limits-2026.txt · chunk 0 · retrieval 0.773',
-        explanation:
-          'The premise states that the maximum payload size is 10 megabytes, which aligns with the data provided in segments 1 and 2.',
-      },
-    ],
-    metrics: [
-      { label: 'Reliability', value: '1.00' },
-      { label: 'Latency', value: '5,752 ms' },
-      { label: 'Claims', value: '1 supported · 0 contradicted' },
+      { label: 'Latency', value: '15,077 ms' },
+      { label: 'Claims', value: '2 supported · 0 contradicted' },
       { label: 'Cited segments', value: '1' },
       { label: 'Evidence chunks', value: '4' },
     ],
     outcome: {
       kind: 'grounded',
-      title: 'The expired document was never retrieved',
+      title: 'Answered from the current edition',
       body:
-        'The corpus holds two limits documents: 2025, effective until 31 December 2025, and 2026, effective from 1 January 2026 with no end date. The run took place in November 2026, so retrieval filtered the 2025 specification out on its temporal validity window and it never became a candidate. The four retrieved segments are the current specification, the service API, the retention policy and an unrelated field study.',
+        'Both current documents agree on a 30-day token lifetime. The expired 2025 specification (14 days) was filtered out before generation, and both extracted claims passed the verifier.',
       audit:
-        'Harness record: status completed · expected outcome completed · outcome matched.',
+        'Harness record (q010): status completed · expected completed · matched.',
     },
     provenance:
-      'Frozen 27-query baseline · config 1.29 · gemma3:1b + CRAFT · analysis 6aedceb940abe8cb2801c93c',
+      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · analysis 6b2dfba9cdef68b0d6f4b0f9',
+  },
+
+  conflict_scope: {
+    id: 'conflict_scope',
+    label: 'Scoped conflict',
+    doc: 'limits-2026.txt · service-api.md',
+    query: 'How many requests per second do strict endpoints allow?',
+    answer:
+      '[Segment 1] Strict endpoints limit callers to 20 requests per second.\n[Segment 2] The Account Service accepts at most 100 requests per second per tenant.\n\nThe query asks specifically about "strict endpoints," which are defined in Segment 1 as limiting callers to 20 requests per second. This is a direct factual statement from the source, so it does not conflict with other premises.\n\nTherefore, the answer is 20 requests per second.',
+    claims: [
+      {
+        id: 1,
+        status: 'supported',
+        text: 'Strict endpoints limit callers to 20 requests per second.',
+        citation: 'limits-2026.txt · chunk 0',
+        explanation:
+          "Segment 1 states 'Strict endpoints limit callers to 20 requests per second.' Claim 1 is exactly that statement.",
+      },
+      {
+        id: 2,
+        status: 'supported',
+        text: 'The Account Service accepts at most 100 requests per second per tenant.',
+        citation: 'limits-2026.txt · chunk 0',
+        explanation:
+          "Segment 1 states 'Strict endpoints limit callers to 20 requests per second.' Claim 2 is exactly that statement.",
+      },
+    ],
+    metrics: [
+      { label: 'Latency', value: '15,099 ms' },
+      { label: 'Claims', value: '2 supported · 0 contradicted' },
+      { label: 'Cited segments', value: '2' },
+      { label: 'Evidence chunks', value: '4' },
+    ],
+    outcome: {
+      kind: 'grounded',
+      title: 'Distinguished strict vs default limit',
+      body:
+        'Two passages cite different request limits (20 rps for strict endpoints vs 100 rps default). Notice that the stored explanation for claim 2 still cites Segment 1 loosely — keeping explanations inspectable exposes verifier flaws.',
+      audit:
+        'Harness record (q015): status completed · expected completed · matched.',
+    },
+    provenance:
+      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · analysis 6b2dfc40cdef68b0d6f4b175',
   },
 
   abstention: {
@@ -153,11 +118,10 @@ export const SCENARIOS = {
     doc: 'leave-policy.md',
     query: 'What is the parental leave allowance for contractors?',
     answer:
-      'I couldn’t verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.',
+      "I couldn't verify an answer from this knowledge base: the retrieved evidence did not support a grounded response, so I am abstaining rather than guessing. Try a more specific query or add documents covering this topic.",
     claims: [],
     metrics: [
-      { label: 'Reliability', value: '0.00' },
-      { label: 'Latency', value: '2,700 ms' },
+      { label: 'Latency', value: '10,071 ms' },
       { label: 'Claims', value: '0 — nothing was asserted' },
       { label: 'Cited segments', value: '0' },
       { label: 'Evidence chunks', value: '4' },
@@ -166,51 +130,58 @@ export const SCENARIOS = {
       kind: 'abstained',
       title: 'No answer, no citation, no guess',
       body:
-        'The leave policy grants parental leave of six months at full pay — to employees. It says nothing about contractors, and nothing else in the corpus does either. The nearest document was retrieved and still did not support the question, so the run emitted no claims, cited no segment, and returned a refusal with the reason attached.',
+        'The leave policy specifies six months of parental leave at full pay for employees and says nothing about contractors. The run emitted no claims, cited no segment, and withheld an answer.',
       audit:
-        'Phase 1 abstention audit (gemma3:1b, config 1.28) records this query as RETRIEVAL_FAILURE, with recovery round 1 downgraded to regenerate (skipped) → re_retrieve.',
+        'Harness record (q016): status abstained · expected abstained · matched.',
     },
     provenance:
-      'Frozen 27-query baseline · config 1.29 · gemma3:1b + CRAFT · analysis 6aedcee740abe8cb2801c96f',
+      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · analysis 6b2dfc56cdef68b0d6f4b188',
   },
 
-  contradiction: {
-    id: 'contradiction',
-    label: 'Contradiction',
-    doc: 'limits-2025.txt · service-api.md',
-    query: 'What was the default token lifetime in 2025?',
+  unchecked: {
+    id: 'unchecked',
+    label: 'Unchecked arithmetic',
+    doc: 'leave-policy.md',
+    query: 'How many days of parental leave are granted at full pay?',
     answer: null,
     claims: [
       {
         id: 1,
-        status: 'contradicted',
-        text: 'Default token lifetime is 14 days',
-        citation: 'service-api.md · chunk 0 · retrieval 0.712',
+        status: 'unsupported',
+        text: 'The total number of days granted is 6 months × 30 days/month = 180 days.',
+        citation: 'no verified evidence link',
         explanation:
-          'The context states that the default token lifetime in 2025 is 14 days in the ‘limits-2025.txt’ segment, but the ‘service-api.md’ segment specifies a default token lifetime of 30 days. Since the claim asserts a default token lifetime of 14 days, and the service API specifies 30 days, the claim is contradicted by the most current and specific context.',
+          'The cited evidence does not explicitly verify the claimed duration.',
+      },
+      {
+        id: 2,
+        status: 'supported',
+        text: 'Parental leave is granted for 6 months at full pay.',
+        citation: 'leave-policy.md · chunk 0',
+        explanation:
+          "Segment 1 explicitly states: 'Parental leave is granted for 6 months at full pay.' This directly matches the claim that parental leave is granted for 6 months at full pay.",
       },
     ],
     metrics: [
-      { label: 'Reliability', value: '0.00' },
-      { label: 'Latency', value: '30,197 ms' },
-      { label: 'Claims', value: '1 contradicted · 0 supported' },
+      { label: 'Latency', value: '20,081 ms' },
+      { label: 'Claims', value: '1 supported · 1 unchecked' },
       { label: 'Cited segments', value: '0' },
-      { label: 'Evidence chunks', value: '9' },
+      { label: 'Evidence chunks', value: '4' },
     ],
     outcome: {
       kind: 'abstained',
-      title: 'The corpus disagreed with itself',
+      title: 'Withheld when one claim went unchecked',
       body:
-        'Two retrieved segments give two different token lifetimes: the archived 2025 limits say 14 days, the current service specification says 30 days. The verifier did not pick a winner. It marked the claim contradicted, and the run withheld an answer rather than pass one of the two figures through as fact.',
+        'The source says "6 months" without defining days per month. When the draft converted that to 180 days, the verifier marked the derived claim UNCHECKED and the gate withheld the entire answer.',
       audit:
-        'Harness record: status abstained · expected outcome completed · outcome did not match. This is a known failure mode, recorded rather than smoothed over.',
+        'Harness record (q026): status abstained · expected completed · did not match. Recorded honestly as an over-abstention.',
     },
     provenance:
-      'Frozen 27-query baseline · config 1.28 · mlx-community/Qwen3-4B-Instruct-2507-4bit · analysis 6aec435e75a3121ac0d02d5c',
+      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · analysis 6b2dfd5bcdef68b0d6f4b279',
   },
 }
 
 /**
  * The order the runs appear in. The first is the default.
  */
-export const SCENARIO_ORDER = ['temporal', 'superseded', 'abstention', 'contradiction']
+export const SCENARIO_ORDER = ['temporal', 'conflict_scope', 'abstention', 'unchecked']

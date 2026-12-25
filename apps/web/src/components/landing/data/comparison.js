@@ -44,7 +44,7 @@ export const COMPARISON_ROWS = [
     naive:
       'Broken or unverified output is returned directly, or the request fails with a generic error.',
     ours:
-      'A LangGraph state machine rewrites the query and expands candidate retrieval, up to two attempts.',
+      'A LangGraph state machine rewrites the query and expands candidate retrieval, up to one retry by default.',
     impact: 'Transient retrieval failures are resolved without a human in the loop.',
   },
   {

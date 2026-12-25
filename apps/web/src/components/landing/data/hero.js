@@ -21,43 +21,39 @@ export const HERO = {
   lede:
     'Ask a question about your documents. CiteLatch checks individual claims against the passages it finds and can retry or abstain when evidence is weak.',
   note: {
-    text: 'In a 33-question test, retrieval found the expected text for 26 of 27 answerable questions.',
+    text: 'In a 33-question probe, retrieval found expected text for 26 of 27 answerable questions (answer accuracy 0.3704 with 17 abstentions).',
     href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/feature/citelatch-rebrand/docs/engineering/benchmark-results/eval_accuracy_gemma3_1b.json',
     linkText: 'View the evaluation results',
   },
 }
 
 /**
- * Two claims taken from two measured runs.
+ * Two claims taken verbatim from the committed clean v1.39 Ollama baseline:
+ * experiments/results/baseline-freeze-20261225/baseline-20261225-v139/
+ *   citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json
  *
- * The first is claim five of q012 in the frozen 27-query reliability baseline
- * (config 1.29, gemma3:1b + CRAFT). The second is the contradicted claim of
- * q011 in the same frozen baseline run under the MLX model (config 1.28).
- *
- * The document reference and the SHA-256 root hash are the real ones,
- * recorded at ingestion from
- * `apps/api/tests/eval/fixtures/corpus/`. The retrieval score is the real
- * score that segment carried in that run.
+ * The document reference and SHA-256 root hash match
+ * `apps/api/tests/eval/fixtures/corpus/`.
  */
 export const HERO_RECORDS = [
   {
-    index: 'q012 · claim 5 of 5',
-    claim: 'Default request rate limit: 50 requests per second per tenant',
-    citation: 'limits-2025.txt · chunk 0',
-    hash: '9dccc0bfdbfa9f19…2a9b9ab5',
+    index: 'q010 · claim 1 of 2',
+    claim: 'Therefore, the default token lifetime right now is 30 days.',
+    citation: 'limits-2026.txt · chunk 0',
+    hash: '5fda135a24cc248e…31835c3b09',
     status: 'supported',
-    metric: { label: 'retrieval', value: '0.670' },
+    metric: { label: 'config', value: '1.39' },
     sealed: true,
   },
   {
-    index: 'mlx q011 · claim 1 of 1',
-    claim: 'Default token lifetime is 14 days',
-    citation: 'service-api.md · chunk 0',
-    hash: '726570e5475034a4…61b6b5d',
-    status: 'contradicted',
-    metric: { label: 'retrieval', value: '0.712' },
+    index: 'q026 · claim 1 of 2',
+    claim: 'The total number of days granted is 6 months × 30 days/month = 180 days.',
+    citation: 'leave-policy.md · unlinked',
+    hash: '3b6256bb26e29da7…096511dbdd',
+    status: 'unsupported',
+    metric: { label: 'state', value: 'UNCHECKED' },
     conflict:
-      'The sources disagree. The limits file says 14 days. The verifier used the API guide, which says 30 days.',
+      'The source says "6 months at full pay" without defining days per month. The derived figure was withheld.',
     sealed: true,
   },
 ]
