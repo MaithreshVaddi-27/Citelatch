@@ -7,7 +7,7 @@ Labels: VERIFIED / PARTIAL / DEFECTIVE as defined in README.
 
 | # | Finding | Evidence | Label |
 |---|---|---|---|
-| T-01 | **HEAD CI red.** Run `51575505329` @ `68d3413` = failure (macOS leg cancelled, 8 jobs incl. tests/lint/e2e/docker passed; `cancel-in-progress:true` at `ci.yml:13-15` causes frequent cancels). Security workflow @ HEAD all-green. "CI 11/11" in `docs/final-audit/` was @ `507c114`. | GitHub run records; `ci.yml:13-15` | VERIFIED |
+| T-01 | **HEAD CI red.** Run `51575505329` @ `68d3413` = failure (macOS leg cancelled, 8 jobs incl. tests/lint/e2e/docker passed; `cancel-in-progress:true` at `ci.yml:13-15` causes frequent cancels). Security workflow @ HEAD all-green. "CI 11/11" in `docs/final-audit/` was @ `507c114`. **FIXED 2026-12-25 (`e04feae`):** CI run `51742529192` **11/11 `success`** (incl. macOS + Windows smoke, Playwright/k6, Docker) and Security run `51742529248` **4/4 `success`**. | GitHub runs `51742529192`, `51742529248` | **FIXED** |
 | T-02 | **Paper mislabels v1.33 results as v1.36** (`main.tex:235`, repeated in SoftwareX/IEEE drafts). True v1.36: MLX 21/27 cit null 10.22s; Llama 16/27 cit 0.5 15.09s. **FIXED 2026-12-25 (Option A relabel):** `main.tex:235` now "at configuration 1.33"; IEEE Table III caption "Dec 23, config 1.33"; both PDFs rebuilt + text-verified. Numbers intentionally unchanged (they are correct v1.33 values). Updating to true v1.36/v1.39 numbers deferred to P0-2 freeze. | `baseline-20261223/*` vs `baseline-20261224-v136/*`; eval-report:21-23 | DEFECTIVE → **FIXED** |
 
 ## P1 — essential

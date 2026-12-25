@@ -161,7 +161,7 @@ def create_service_token(
 
     Args:
         service_name: Unique identifier for the service (e.g., "ingestion-worker", "api-gateway")
-        permissions: List of permission strings (e.g., ["ingest:write", "search:read"])
+        permissions: List of permission strings (e.g., ["search:read", "verify:execute"])
         expires_delta: Optional custom expiration. Defaults to SERVICE_TOKEN_TTL_HOURS.
         bound_kb_id: Optional KB tenancy binding (M-2).
             When set, internal endpoints must enforce it.
