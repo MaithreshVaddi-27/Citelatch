@@ -13,6 +13,20 @@ from app.services.search_service import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _mock_mongo_connected_for_mcp(monkeypatch):
+    """Default MCP tests run with a connected, empty revocation list.
+
+    The fail-closed disconnected path has its own dedicated test below.
+    """
+    from app.mcp import server as mcp_server
+
+    monkeypatch.setattr(mcp_server.mongodb_mod, "is_connected", lambda: True)
+    revoked_coll = MagicMock()
+    revoked_coll.find_one = AsyncMock(return_value=None)
+    monkeypatch.setattr(mcp_server, "get_collection", lambda _name: revoked_coll)
+
+
 @pytest.mark.asyncio
 async def test_tavily_search_success():
     _ = pytest.importorskip("tavily")
@@ -308,6 +322,9 @@ async def test_mcp_list_kbs_enforces_bound_kb_id():
     seen_filters = []
 
     class _Coll:
+        async def find_one(self, *_a, **_k):
+            return None
+
         def find(self, filt, *_a, **_k):
             seen_filters.append(filt)
 

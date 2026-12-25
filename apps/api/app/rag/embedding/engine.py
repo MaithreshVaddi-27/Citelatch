@@ -245,6 +245,11 @@ class ONNXBGEEmbeddings(Embeddings):
             }
             ort_outputs = self.session.run(self.output_names, ort_inputs)
             embeddings = ort_outputs[0]  # Already L2 normalized by the model
+            if embeddings.ndim != 2 or embeddings.shape[1] != self.embedding_dim:
+                raise ValueError(
+                    f"Embedding dimension mismatch: expected {self.embedding_dim}, "
+                    f"got shape {tuple(embeddings.shape)}"
+                )
             out.append(embeddings)
         if len(out) == 1:
             return out[0]

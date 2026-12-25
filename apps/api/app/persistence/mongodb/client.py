@@ -97,7 +97,9 @@ async def connect_db() -> None:
         try:
             uri_lower = settings.mongodb_uri.lower()
             is_local = (
-                "localhost" in uri_lower or "127.0.0.1" in uri_lower
+                "localhost" in uri_lower
+                or "127.0.0.1" in uri_lower
+                or "host.docker.internal" in uri_lower
             ) and "replicaset=" not in uri_lower
 
             client_kwargs: dict[str, Any] = {

@@ -572,8 +572,8 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)
 
     # ── CORS ───────────────────────────────────────────────────────────────
-    # SEC-H-A: In production, only explicit CORS_ORIGINS allowed.
-    # Wildcard platform regex (vercel.app, netlify.app, pages.dev) only for dev/staging.
+    # SEC-H-A: In staging and production, only explicit CORS_ORIGINS allowed.
+    # Wildcard platform regex (vercel.app, netlify.app, pages.dev) only for local dev.
     cors_kwargs: dict[str, Any] = {
         "allow_origins": settings.cors_origins_list,
         "allow_credentials": True,
@@ -588,7 +588,7 @@ def create_app() -> FastAPI:
         ],
         "expose_headers": ["X-Request-ID", "Content-Type", "Content-Disposition"],
     }
-    if not settings.is_production():
+    if settings.is_development():
         cors_kwargs["allow_origin_regex"] = (
             r"^https:\/\/([a-zA-Z0-9_\-]+\.)*(pages\.dev|vercel\.app|netlify\.app)$"
         )

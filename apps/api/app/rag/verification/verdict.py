@@ -533,6 +533,24 @@ def verdict_from_state(
             diagnosis_failures=[str(f) for f in failures],
         )
 
+    # Preserve authoritative empty-KB retrieval failure instead of overwriting
+    # it with a generic "No claims extracted for verification" message.
+    raw_diag = state.get("diagnosis_type")
+    raw_failures = [str(f) for f in (state.get("diagnosis_failures") or [])]
+    if (
+        not (state.get("chunks") or [])
+        and not claims
+        and raw_diag in (DiagnosisType.RETRIEVAL_FAILURE, DiagnosisType.RETRIEVAL_FAILURE.value)
+        and any("0 indexed chunks" in f for f in raw_failures)
+    ):
+        return VerdictResult(
+            verdict_status=VerdictStatus.FAIL,
+            reliability_status=ReliabilityStatus.FAILED,
+            reliability_score=0.0,
+            diagnosis_type=DiagnosisType.RETRIEVAL_FAILURE,
+            diagnosis_failures=raw_failures,
+        )
+
     return compute_verdict(
         supported=supported,
         contradicted=contradicted,

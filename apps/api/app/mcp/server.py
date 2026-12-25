@@ -195,7 +195,7 @@ TOOL_PERMISSIONS: dict[str, str | None] = {
     "citelatch_verify_claim": "verify:execute",
     "citelatch_list_kbs": "search:read",
     "local_llm_chat": "llm:chat",
-    "local_llm_status": None,
+    "local_llm_status": "llm:chat",
 }
 _SPEND_TOOLS = {"tavily_search", "citelatch_verify_claim", "local_llm_chat"}
 
@@ -251,11 +251,13 @@ async def _enforce_kb_tenant(payload: dict[str, Any], kb_id: str) -> None:
 async def _check_service_token_not_revoked(
     payload: dict[str, Any], *, _internal: bool = False
 ) -> None:
-    """Reject revoked service tokens when MongoDB is active."""
+    """Reject revoked service tokens; fail closed when MongoDB is disconnected."""
     if _internal:
         return
     if not mongodb_mod.is_connected():
-        return
+        raise AuthenticationError(
+            "Service token revocation check unavailable (MongoDB disconnected)"
+        )
     revoked = await get_collection(Collections.REVOKED_TOKENS).find_one({"_id": jti_key(payload)})
     if revoked:
         raise AuthenticationError("Service token has been revoked")
@@ -394,6 +396,7 @@ async def handle_tool_call(
     elif tool_name == "local_llm_status":
         payload = _require_service_token(arguments, _internal=_internal)
         await _check_service_token_not_revoked(payload, _internal=_internal)
+        _enforce_tool_permission(payload, tool_name, _internal=_internal)
         settings = get_settings()
         prov = arguments.get("provider", "both")
         status_res: dict[str, Any] = {}
