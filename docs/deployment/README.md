@@ -37,8 +37,8 @@ The [Compose file](../../docker-compose.yml) starts the API on port 8000 and Vit
 
 | Dependency | How the API container connects |
 |---|---|
-| MongoDB | `DOCKER_MONGODB_URI` overrides `mongodb://host.docker.internal:27017`. The project does not define a MongoDB container. |
-| Qdrant | Embedded by default with a named data volume. For the optional `qdrant` profile, set `DOCKER_QDRANT_URL=http://qdrant:6333` and enable the profile. The host HTTP mapping is 6335. |
+| MongoDB | Remote/Atlas `MONGODB_URI` values in `.env` are respected directly; single-host loopback (`localhost`/`127.0.0.1`) maps to `host.docker.internal` inside Docker; `DOCKER_MONGODB_URI` overrides explicitly. The project does not define a MongoDB container. |
+| Qdrant | Embedded by default with a named data volume (lowest Docker load — recommended on 8 GB hosts). For the optional `qdrant` profile, set `DOCKER_QDRANT_URL=http://qdrant:6333` and enable the profile. The host HTTP mapping is 6335. |
 | Inference | The API runs on Linux, so `auto` selects llama.cpp. For host MLX set `AI_PROVIDER=mlx`. The default container URLs use `host.docker.internal`. An explicit loopback override in `.env` would direct requests back into the API container. |
 
 Check that host services accept connections from the container network without opening them to the public. Keep a single API process when using embedded Qdrant. Follow the [Compose commands](../../README.md#docker-compose) and check [readiness](http://localhost:8000/api/v1/health/ready) before uploading data.

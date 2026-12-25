@@ -493,30 +493,84 @@ jobs:
       - name: Build API image
         run: docker compose build api
 
-      - name: Boot api + qdrant and probe readiness
+      - name: Boot api + qdrant and verify CRUD, restart persistence, and recovery
         run: |
           set -euo pipefail
+          trap 'docker compose down -v --remove-orphans || true' EXIT
           mkdir -p apps/api/.model_cache
           if ! docker compose up -d qdrant api; then
             echo "compose failed to start; qdrant state and logs:"
             docker compose ps -a
             docker compose logs --tail=120 qdrant
-            docker compose down
             exit 1
           fi
+          ready=0
           for i in $(seq 1 90); do
             if curl -sf http://localhost:8000/api/v1/health/ready > /dev/null 2>&1; then
-              echo "api ready after ${i}s"
-              docker compose logs --tail=60 api
-              docker compose down
-              exit 0
+              echo "api ready after ${i} probes"
+              ready=1
+              break
             fi
             sleep 2
           done
-          docker compose logs --tail=120 api
-          docker compose down
-          echo "api never became ready"
-          exit 1
+          if [ "$ready" -ne 1 ]; then
+            docker compose logs --tail=120 api
+            echo "api never became ready"
+            exit 1
+          fi
+
+          # Real Mongo write/read smoke (register -> login -> create KB -> read KB)
+          smoke_pass="SmokePass1!$(openssl rand -hex 8)"
+          echo "::add-mask::$smoke_pass"
+          curl -sf -X POST http://localhost:8000/api/v1/auth/register \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"smoke@example.com\",\"password\":\"${smoke_pass}\",\"full_name\":\"CI Smoke\"}" > /dev/null
+          token=$(curl -sf -X POST http://localhost:8000/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"smoke@example.com\",\"password\":\"${smoke_pass}\"}" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+          echo "::add-mask::$token"
+          kb_id=$(curl -sf -X POST http://localhost:8000/api/v1/knowledge-bases \
+            -H "Authorization: Bearer ${token}" \
+            -H 'Content-Type: application/json' \
+            -d '{"name":"compose-smoke-kb","description":"persistence check"}' \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
+          echo "created kb_id=${kb_id}"
+
+          # Persistence across API restart
+          docker compose restart api
+          ready=0
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:8000/api/v1/health/ready > /dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          [ "$ready" -eq 1 ] || (echo "api did not recover after restart"; exit 1)
+          kb_name=$(curl -sf "http://localhost:8000/api/v1/knowledge-bases/${kb_id}" \
+            -H "Authorization: Bearer ${token}" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['name'])")
+          [ "$kb_name" = "compose-smoke-kb" ] || (echo "persistence mismatch: $kb_name"; exit 1)
+          echo "persistence across api restart OK"
+
+          # Failure & recovery (stop qdrant -> 503, start qdrant -> 200)
+          docker compose stop qdrant
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/v1/health/ready)
+          [ "$code" = "503" ] || (echo "expected 503 when qdrant down, got $code"; exit 1)
+          echo "degraded 503 check OK"
+          docker compose start qdrant
+          recovered=0
+          for i in $(seq 1 45); do
+            if curl -sf http://localhost:8000/api/v1/health/ready > /dev/null 2>&1; then
+              recovered=1
+              break
+            fi
+            sleep 2
+          done
+          [ "$recovered" -eq 1 ] || (echo "api did not recover after qdrant restart"; exit 1)
+          echo "qdrant recovery 200 check OK"
+          docker compose logs --tail=40 api
 
   # ── Gate ──────────────────────────────────────────────────────────────────
   ci-gate:

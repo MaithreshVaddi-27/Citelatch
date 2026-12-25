@@ -133,10 +133,23 @@ def test_embedding_dim_mismatch_raises_value_error():
 
 
 @pytest.mark.asyncio
-async def test_host_docker_internal_treated_as_local():
-    """F-01: Docker host.docker.internal Mongo URI must not force w=majority."""
+@pytest.mark.parametrize(
+    ("uri", "expected_timeout", "expect_defaults"),
+    [
+        ("mongodb://host.docker.internal:27017", 3000, True),
+        ("mongodb://localhost:27017", 3000, True),
+        ("mongodb://u:localhost@db.example.com:27017/mydb", 10000, True),
+        ("mongodb://my-localhost-proxy.example.com:27017/mydb", 10000, True),
+        ("mongodb://127.0.0.1:27017/?w=1&retryWrites=false", 3000, False),
+    ],
+)
+async def test_mongo_write_concern_preserved_across_hostnames(
+    monkeypatch, uri, expected_timeout, expect_defaults
+):
+    """F-01: Never strip w='majority' / retryWrites based on hostname substrings."""
     from app.persistence.mongodb import client as mongo_client
 
+    monkeypatch.delenv("DOCKER_MONGODB_URI", raising=False)
     captured = {}
 
     class FakeDB:
@@ -144,8 +157,8 @@ async def test_host_docker_internal_treated_as_local():
             return {"ok": 1}
 
     class FakeClient:
-        def __init__(self, uri, **kwargs):
-            captured["uri"] = uri
+        def __init__(self, actual_uri, **kwargs):
+            captured["uri"] = actual_uri
             captured["kwargs"] = kwargs
 
         def __getitem__(self, _name):
@@ -157,17 +170,132 @@ async def test_host_docker_internal_treated_as_local():
     s = Settings(
         app_env="development",
         jwt_secret="x" * 40,
-        mongodb_uri="mongodb://host.docker.internal:27017",
+        mongodb_uri=uri,
         mongodb_database="test_db",
     )
     with (
         patch.object(mongo_client, "get_settings", return_value=s),
         patch.object(mongo_client, "AsyncIOMotorClient", FakeClient),
+        patch.object(mongo_client, "_resolve_mongodb_uri", return_value=uri),
     ):
         await mongo_client.connect_db()
     await mongo_client.disconnect_db()
-    assert "w" not in captured["kwargs"]
-    assert "retryWrites" not in captured["kwargs"]
+    assert captured["kwargs"]["serverSelectionTimeoutMS"] == expected_timeout
+    if expect_defaults:
+        assert captured["kwargs"]["w"] == "majority"
+        assert captured["kwargs"]["retryWrites"] is True
+    else:
+        assert "w" not in captured["kwargs"]
+        assert "retryWrites" not in captured["kwargs"]
+
+
+@pytest.mark.asyncio
+async def test_mongo_error_hint_uses_effective_uri(monkeypatch):
+    """F-01/F-02: Connection failure message must report effective Docker URI host."""
+    from pymongo.errors import ConnectionFailure
+
+    from app.persistence.mongodb import client as mongo_client
+    from app.security.exceptions import DatabaseError
+
+    monkeypatch.setenv("DOCKER_MONGODB_URI", "mongodb://docker-mongo.internal:27017")
+
+    class FailingDB:
+        async def command(self, _name):
+            raise ConnectionFailure("refused")
+
+    class FailingClient:
+        def __init__(self, _uri, **_kwargs):
+            pass
+
+        def __getitem__(self, _name):
+            return FailingDB()
+
+        def close(self):
+            return None
+
+    s = Settings(
+        app_env="development",
+        jwt_secret="x" * 40,
+        mongodb_uri="mongodb://atlas-host.example.com:27017",
+        mongodb_database="test_db",
+    )
+    with (
+        patch.object(mongo_client, "get_settings", return_value=s),
+        patch.object(mongo_client, "AsyncIOMotorClient", FailingClient),
+        patch.object(mongo_client, "_CONNECT_MAX_ATTEMPTS", 1),
+        pytest.raises(DatabaseError, match=r"docker-mongo\.internal"),
+    ):
+        await mongo_client.connect_db()
+
+
+@pytest.mark.asyncio
+async def test_live_standalone_mongodb_write_read_reconnect(monkeypatch, tmp_path):
+    """F-01: Real standalone mongod accepts w='majority'+retryWrites and persists on reconnect."""
+    import asyncio
+    import shutil
+    import socket
+    import subprocess
+
+    from motor.motor_asyncio import AsyncIOMotorClient
+
+    from app.persistence.mongodb import client as mongo_client
+
+    if shutil.which("mongod") is None:
+        pytest.skip("mongod not installed")
+
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()
+
+    dbpath = tmp_path / "mongod"
+    dbpath.mkdir()
+    proc = subprocess.Popen(
+        ["mongod", "--dbpath", str(dbpath), "--bind_ip", "127.0.0.1", "--port", str(port)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    uri = f"mongodb://127.0.0.1:{port}"
+    try:
+        for _ in range(40):
+            if proc.poll() is not None:
+                pytest.skip("mongod failed to start in this environment")
+            try:
+                probe = AsyncIOMotorClient(uri, serverSelectionTimeoutMS=500)
+                await probe.admin.command("ping")
+                probe.close()
+                break
+            except Exception:
+                await asyncio.sleep(0.25)
+        else:
+            pytest.skip("mongod did not become ready in this environment")
+
+        monkeypatch.delenv("DOCKER_MONGODB_URI", raising=False)
+        s = Settings(
+            app_env="development",
+            jwt_secret="x" * 40,
+            mongodb_uri=uri,
+            mongodb_database="citelatch_live_repro",
+        )
+        with patch.object(mongo_client, "get_settings", return_value=s):
+            await mongo_client.connect_db()
+            coll = mongo_client.get_database()["repro"]
+            inserted = await coll.insert_one({"k": "v1"})
+            await coll.update_one({"_id": inserted.inserted_id}, {"$set": {"k": "v2"}})
+            await mongo_client.disconnect_db()
+
+            await mongo_client.connect_db()
+            doc = await mongo_client.get_database()["repro"].find_one({"_id": inserted.inserted_id})
+            assert doc is not None and doc["k"] == "v2"
+            await mongo_client.disconnect_db()
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
 
 
 def test_resolve_mongodb_uri_preserves_atlas_and_maps_loopback_in_docker(monkeypatch):

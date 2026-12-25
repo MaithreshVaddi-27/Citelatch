@@ -6,7 +6,7 @@ import asyncio
 import os
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qs, urlsplit, urlunsplit
 
 import certifi
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
@@ -62,6 +62,22 @@ def _resolve_mongodb_uri(raw_uri: str, *, in_docker: bool | None = None) -> str:
         return raw_uri
     rewritten_netloc = f"{auth}{sep}host.docker.internal{colon}{port}"
     return urlunsplit((parts.scheme, rewritten_netloc, parts.path, parts.query, parts.fragment))
+
+
+def _is_local_mongo_host(uri: str) -> bool:
+    """True only for single-host loopback/host-gateway URIs (for timeouts only).
+
+    Uses parsed hostname matching — never substring matching on raw URIs or
+    credentials — and is NEVER used to weaken write concern or retryable writes.
+    """
+    parts = urlsplit(uri)
+    if parts.scheme != "mongodb":
+        return False
+    _, _, hostport = parts.netloc.rpartition("@")
+    if "," in hostport:
+        return False
+    hostname = (parts.hostname or "").lower()
+    return hostname in ("localhost", "127.0.0.1", "host.docker.internal")
 
 
 def _validate_mongodb_uri(uri: str) -> None:
@@ -134,12 +150,9 @@ async def connect_db() -> None:
         # in which case the except handler must not reference an unbound name.
         candidate_client: AsyncIOMotorClient | None = None
         try:
-            uri_lower = effective_uri.lower()
-            is_local = (
-                "localhost" in uri_lower
-                or "127.0.0.1" in uri_lower
-                or "host.docker.internal" in uri_lower
-            ) and "replicaset=" not in uri_lower
+            parts = urlsplit(effective_uri)
+            query_params = {k.lower(): v for k, v in parse_qs(parts.query).items()}
+            is_local = _is_local_mongo_host(effective_uri)
 
             client_kwargs: dict[str, Any] = {
                 "serverSelectionTimeoutMS": 3000 if is_local else 10000,
@@ -150,11 +163,17 @@ async def connect_db() -> None:
                 "maxIdleTimeMS": 45000,
                 "tz_aware": True,
             }
-            if not is_local:
+            # Preserve strong durability defaults across all topologies (including
+            # replica sets behind localhost/host.docker.internal without
+            # ?replicaSet=). Explicit URI query options take precedence.
+            if "retrywrites" not in query_params:
                 client_kwargs["retryWrites"] = True
+            if "w" not in query_params:
                 client_kwargs["w"] = "majority"
 
-            if "mongodb+srv" in uri_lower or "tls=true" in uri_lower or "ssl=true" in uri_lower:
+            tls_on = query_params.get("tls", [""])[0].lower() == "true"
+            ssl_on = query_params.get("ssl", [""])[0].lower() == "true"
+            if parts.scheme == "mongodb+srv" or tls_on or ssl_on:
                 client_kwargs["tlsCAFile"] = certifi.where()
 
             candidate_client = AsyncIOMotorClient(
@@ -197,11 +216,10 @@ async def connect_db() -> None:
             await asyncio.sleep(backoff)
             backoff = min(backoff * 1.5, _CONNECT_MAX_BACKOFF_SECONDS)
 
-    from urllib.parse import urlsplit
-
     try:
-        _uri = settings.mongodb_uri
-        _host_hint = urlsplit(_uri).hostname or _uri.split("@")[-1].split("/")[0][:60]
+        _host_hint = (
+            urlsplit(effective_uri).hostname or (effective_uri.split("@")[-1].split("/")[0][:60])
+        )
     except Exception:
         _host_hint = "unknown host"
     logger.error(
