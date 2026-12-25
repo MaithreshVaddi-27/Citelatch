@@ -131,30 +131,31 @@ This document records the independent verification of the P0-2 freeze plan again
 
 ## 8. P0-2 Freeze Protocol (Checklist & Commands)
 
-**Status:** `IN PROGRESS — APPROVED TO EXECUTE STEPS B–D; COMMIT/TAG GATED ON A & CI`.
+**Status:** `MOSTLY DONE (2026-12-25) — P0-1=f4baf46, P0-4=cf8aa61, P0-2=9fbcb8f committed; full 3-provider v1.39 baseline captured; tag gated on CI & remaining items below`.
 
 ### Step A — Separate working-tree changes (no mixing)
-- [ ] Review and either commit separately (as P0-4) or stash the 4 unstaged backend files (`deps.py`, `internal.py`, `mcp/server.py`, `test_internal.py`).
-- [ ] Commit P0-1's 4 files in their own isolated commit (preserve verbatim).
+- [x] Verified (`test_internal.py` 2 passed, `ruff check` clean) and committed P0-4's 4 backend files separately as `cf8aa61` (`README.md:337` route listing also cleaned in `9fbcb8f`).
+- [x] Committed P0-1's 4 files in their own isolated commit `f4baf46` (with `ieee_access_draft.tex` split to Table III caption only).
 
 ### Step B — Complete immutable rescue metadata
-- [ ] Create `experiments/results/baseline-freeze-20261225/MANIFEST.json` recording `config_version`, inferred commit range (`inferred_from_timestamp` where absent), `git_dirty`, `citation_correctness` denominators (`scored_qs / completed_qs`), and explicit `missing_cells`.
-- [ ] Decide whether to rescue `docs/evaluation/results/backend-20261218/` (Dec 18 `v1.33` baseline) or mark it local-only in `README.md`.
-- [ ] Extend `SHA256SUMS` to include `apps/api/tests/eval/datasets/security_v0.jsonl`, all 7 files under `apps/api/tests/eval/fixtures/corpus/`, and `experiments/results/dataset-freeze-manifest.json`.
-- [ ] Do **not** alter any rescued JSON file.
+- [x] Created `experiments/results/baseline-freeze-20261225/MANIFEST.json` recording `config_version`, inferred commit range (`inferred_from_timestamp` for Dec 23–24; `9fbcb8f` / `git_dirty: false` for Dec 25 `v1.39`), `citation_correctness` denominators (`scored_qs / completed_qs`), and explicit `missing_cells`.
+- [x] Kept `docs/evaluation/results/backend-20261218/` local-only (per `docs/engineering/backend-model-readiness-2026-12-18.md:62`) and marked it local-only/gitignored in `README.md` and `MANIFEST.json`.
+- [x] Extended `SHA256SUMS` to 25 entries (`security_v0.jsonl`, 7 fixture corpus files, `dataset-freeze-manifest.json`, `MANIFEST.json`, all 8 `baseline_v1` JSONs, 3 Wiki JSONs).
+- [x] No rescued JSON file altered.
 
 ### Step C — Regenerate missing `v1.39` cells (one server at a time)
-- [ ] Record `git rev-parse HEAD` and `git status --short` before each run.
-- [ ] Run `baseline_v1.jsonl` against **Ollama `granite4.2:3b`** (`v1.39`) → `experiments/results/baseline-freeze-20261225/baseline-20261225-v139/`.
-- [ ] Run `baseline_v1.jsonl` against **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** (`v1.39`) → alongside it.
-- [ ] Optionally run `v1.39` WikiContradict `n=10` (`seed=42`) on MLX **or** qualify the unbacked `0/10 -> 9/10` comment in `models.yaml:34`.
-- [ ] Record `scored_qs / completed_qs` next to every `citation_correctness` figure.
+- [x] Executed on clean commit `9fbcb8f` (`git_dirty=false`, disposable KB `6b2dfab7cdef68b0d6f4b03b`).
+- [x] **Ollama `granite4.2:3b` (`v1.39`)**: `22/27 (0.8148)`, `3/3` abstentions, `cit_corr = 0.7632 (19/19)`, `p50 = 15.11s`, `p95 = 38.70s` → `baseline-20261225-v139/citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json`.
+- [x] **Llama App `SmolLM3-3B-GGUF:Q4_K_M` (`v1.39`)**: `20/27 (0.7407)`, `2/3` abstentions (`q017`), `cit_corr = 1.0000 (2/19; 7 literal [Segment N])`, `MRR = 0.9792`, `p50 = 10.13s`, `p95 = 23.60s` → `baseline-20261225-v139/citelatch_llamacpp_smollm3_3b_20261225_v139_1.39_20261225T053306626564Z.json`.
+- [ ] Optional: run `v1.39` WikiContradict `n=10` (`seed=42`) on MLX **or** qualify the unbacked `0/10 -> 9/10` comment in `models.yaml:34` (left untouched to preserve exact `models.yaml` hash match with `v1.39` runs).
+- [x] Recorded `scored_qs / completed_qs` next to every `citation_correctness` figure.
 
 ### Step D — Reconcile version axes & documentation
-- [ ] Explicitly separate `software_version` (`0.1.0` / `1.0.0`), `config_version` (`1.39`), and historical pilot revisions (`1.30`–`1.36`).
-- [ ] Update stale `1.36`/`1.37` text in `README.md`, `docs/final-audit/final-verification.md`, `docs/final-audit/evaluation-report-2026-12-24.md`, `docs/research-paper/submissions/README.md`, `joss/paper.md:53`, `softwarex/softwarex_draft.tex`, `peerj-cs/peerj_cs_guide_and_declarations.md`, and `ieee-access/ieee_access_draft.tex`.
-- [ ] Document TimeQA hash mismatch and 6 missing files cleanly.
-- [ ] Verify green CI on the target commit before tagging.
+- [x] Explicitly separated `software_version` (`0.1.0` / `1.0.0`), `config_version` (`1.39`), and historical pilot revisions (`1.30`–`1.36`).
+- [x] Updated stale `1.36`/`1.37` text in `README.md`, `docs/final-audit/final-verification.md`, `docs/final-audit/evaluation-report-2026-12-24.md`, `docs/final-audit/research-audit.md`, `docs/research-paper/submissions/README.md`, `joss/paper.md:53`, `softwarex/softwarex_draft.tex`, `peerj-cs/peerj_cs_guide_and_declarations.md`, and `ieee-access/ieee_access_draft.tex`.
+- [ ] Rebuild venue PDFs after `Q1` venue ratification + final tag.
+- [ ] Resolve/decide TimeQA hash mismatch (5 files, same byte sizes, `mtime 2026-12-23`) and 6 missing data files.
+- [ ] Push branch and verify green CI on the target commit before tagging.
 
 ### Step E — Freeze commit, tag & verification commands
 ```bash

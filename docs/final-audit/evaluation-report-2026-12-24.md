@@ -16,14 +16,16 @@ Same 7-file fixture corpus, identical retrieval (`Recall@8 = 0.9583`, `Hit@8 = 1
 
 | Provider / Model | Actual Artifact Config / Prompt | Completed / Abstained | Expected Abstentions | Outcome Match | Citation Correctness (scored / completed) | Median (p50) | p95 | Status |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| **Ollama `granite4.2:3b`** *(non-Mac default)* | `1.33` (XML sys) | `19 / 8` | **`3/3`** | **`22/27 (0.8148)`** | `0.7632` (`19/19`) | `13.81s` | `52.87s` | Historical `v1.33` baseline (`ollama@1.39` pending) |
-| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | `1.33` (XML sys) | `19 / 8` | `2/3` (`q017`) | `20/27 (0.7407)` | `1.0000` (`2/19`!) | `10.75s` | `24.28s` | Historical `v1.33` baseline (`llama_cpp@1.39` pending) |
+| **Ollama `granite4.2:3b`** *(non-Mac default)* | `1.33` (XML sys) | `19 / 8` | **`3/3`** | **`22/27 (0.8148)`** | `0.7632` (`19/19`) | `13.81s` | `52.87s` | Historical `v1.33` baseline |
+| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | `1.33` (XML sys) | `19 / 8` | `2/3` (`q017`) | `20/27 (0.7407)` | `1.0000` (`2/19`!) | `10.75s` | `24.28s` | Historical `v1.33` baseline |
 | **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | `1.33` (XML sys) | `14 / 13` | `3/3` | `17/27 (0.6296)` | `null` (`0/14`) | `6.14s` | `23.56s` | Historical `v1.33` baseline |
 | **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | `1.36` (plain sys + XML user) | `18 / 9` | `3/3` | `21/27 (0.7778)` | `null` (`0/18`) | `10.22s` | `36.68s` | Historical `v1.36` baseline |
 | **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | `1.36` (plain sys + XML user) | `15 / 12` | `2/3` (`q017`) | `16/27 (0.5926)` | `0.5000` (`2/15`!) | `15.09s` | `20.14s` | Historical `v1.36` regression (reverted in `1.37`) |
-| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | **`1.39`** (plain sys + `[Segment 1]` rule; `max_recovery_attempts: 1`) | **`19 / 8`** | **`3/3`** | **`22/27 (0.8148)`** | **`1.0000` (`16/19`)** | `10.07s` | `28.60s` | Current `v1.39` artifact (`baseline-20261224-v139/`) |
+| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | **`1.39`** (plain sys + `[Segment 1]` rule; `max_recovery_attempts: 1`) | **`19 / 8`** | **`3/3`** | **`22/27 (0.8148)`** | **`1.0000` (`16/19`)** | `10.07s` | `28.60s` | Current `v1.39` (`baseline-20261224-v139/`) |
+| **Ollama `granite4.2:3b`** *(non-Mac default)* | **`1.39`** (XML sys; `max_recovery_attempts: 1`, commit `9fbcb8f`) | **`19 / 8`** | **`3/3`** | **`22/27 (0.8148)`** | `0.7632` (`19/19`) | `15.11s` | `38.70s` | Current `v1.39` (`baseline-20261225-v139/`) |
+| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | **`1.39`** (XML sys; `max_recovery_attempts: 1`, commit `9fbcb8f`) | `19 / 8` | `2/3` (`q017`) | `20/27 (0.7407)` | `1.0000` (`2/19`! 7 literal `[Segment N]`) | `10.13s` | `23.60s` | Current `v1.39` (`baseline-20261225-v139/`; `MRR=0.9792`) |
 
-*Notes:* No `baseline_v1.jsonl` runs exist for `ollama@1.36`, `v1.37`, or `v1.38`. Rescued copies of all six runs above live under `experiments/results/baseline-freeze-20261225/` (`SHA256SUMS` + `MANIFEST.json`). None of the Dec 23–24 JSONs record `git_commit` inside the file; commit attribution is inferred from UTC timestamps. The `v1.39` prompt comment in `apps/api/config/models.yaml:34` (`0/10 -> 9/10 cited`) has no retained artifact in the repository.
+*Notes:* No `baseline_v1.jsonl` runs exist for `ollama@1.36`, `v1.37`, or `v1.38`. All eight runs above live under `experiments/results/baseline-freeze-20261225/` (`SHA256SUMS` + `MANIFEST.json`). The Dec 23–24 JSONs do not record `git_commit` inside the file (inferred from UTC timestamps); the two Dec 25 `v1.39` runs were executed on clean commit `9fbcb8f` (`git_dirty=false`). The `v1.39` prompt comment in `apps/api/config/models.yaml:34` (`0/10 -> 9/10 cited`) still has no retained artifact in the repository.
 
 ### 1.2 WikiContradict Live Pilot (`n=10`, `seed=42`, Dec 23–24, `config 1.34 → 1.35`)
 

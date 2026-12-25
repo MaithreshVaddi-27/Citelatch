@@ -1,16 +1,16 @@
 {
   "manifest_version": "1.0",
-  "generated_at_utc": "2026-12-25T05:02:32.588738+00:00",
+  "generated_at_utc": "2026-12-25T05:34:27.243987+00:00",
   "freeze_review_doc": "docs/audit-2026-12-25/06-p0-2-version-freeze-review.md",
   "repository_state_at_manifest_creation": {
     "branch": "feature/citelatch-rebrand",
-    "head_commit": "68d3413c5c221382caa74bdb477ba071c58911f9",
+    "head_commit": "9fbcb8f",
     "config_version": "1.39",
     "app_version_pyproject": "0.1.0",
     "app_version_package_json": "0.1.0",
     "citation_cff_version": "1.0.0",
-    "git_dirty": true,
-    "git_dirty_note": "Working tree contains 4 P0-1 manuscript/PDF edits and 4 unstaged P0-4 internal-endpoint edits; do not mix into one commit.",
+    "git_dirty": false,
+    "git_dirty_note": "Clean tree at 9fbcb8f during ollama@1.39 and llama_cpp@1.39 regeneration (P0-1=f4baf46, P0-4=cf8aa61, P0-2=9fbcb8f).",
     "git_tag": null
   },
   "inputs_sha256": {
@@ -329,6 +329,119 @@
       "unscored_completed_with_literal_segment_N": [],
       "latency_p50_ms": 10069.949374999851,
       "latency_p95_ms": 28603.498762600062
+    },
+    {
+      "path": "experiments/results/baseline-freeze-20261225/baseline-20261225-v139/citelatch_llamacpp_smollm3_3b_20261225_v139_1.39_20261225T053306626564Z.json",
+      "sha256": "b168b32bf08aa32bb5a10131f288a0d02f40942548978093804056f81d72d434",
+      "config_name": "citelatch_llamacpp_smollm3_3b_20261225_v139",
+      "config_version": "1.39",
+      "server_config_versions_seen": [
+        "1.39"
+      ],
+      "commit_in_artifact": "9fbcb8f",
+      "commit_attribution": "verified_clean_run_at_commit: 9fbcb8f (git_dirty=false; disposable KB 6b2dfab7cdef68b0d6f4b03b)",
+      "created_at_utc": "2026-12-25T05:33:06.624757+00:00",
+      "provider": "llama_cpp",
+      "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+      "verification_model": [
+        "ggml-org/SmolLM3-3B-GGUF:Q4_K_M"
+      ],
+      "embedding_model": [
+        "BAAI/bge-small-en-v1.5"
+      ],
+      "dataset": "baseline_v1.jsonl",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "n_queries": 27,
+      "incomplete_queries": 0,
+      "outcomes": {
+        "completed": 19,
+        "abstained": 8
+      },
+      "outcome_match": "20/27",
+      "outcome_match_rate": 0.7407407407407407,
+      "expected_abstentions": "2/3",
+      "recall_at_8": 0.9583333333333334,
+      "hit_rate_at_8": 1.0,
+      "mrr": 0.9791666666666666,
+      "citation_correctness": 1.0,
+      "citation_scored_qs": 2,
+      "citation_denominator_completed": 19,
+      "citation_scored_query_ids": [
+        "q007",
+        "q008"
+      ],
+      "unscored_completed_with_literal_segment_N": [
+        "q001",
+        "q004",
+        "q005",
+        "q006",
+        "q009",
+        "q010",
+        "q024"
+      ],
+      "latency_p50_ms": 10134.625249999772,
+      "latency_p95_ms": 23595.604720399657
+    },
+    {
+      "path": "experiments/results/baseline-freeze-20261225/baseline-20261225-v139/citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json",
+      "sha256": "0a120d0d0c2c4a7e51d2be5b58b44891f652320862d0279610982074233d66f9",
+      "config_name": "citelatch_ollama_granite42_3b_20261225_v139",
+      "config_version": "1.39",
+      "server_config_versions_seen": [
+        "1.39"
+      ],
+      "commit_in_artifact": "9fbcb8f",
+      "commit_attribution": "verified_clean_run_at_commit: 9fbcb8f (git_dirty=false; disposable KB 6b2dfab7cdef68b0d6f4b03b)",
+      "created_at_utc": "2026-12-25T05:22:39.194096+00:00",
+      "provider": "ollama",
+      "model": "granite4.2:3b",
+      "verification_model": [
+        "granite4.2:3b"
+      ],
+      "embedding_model": [
+        "BAAI/bge-small-en-v1.5"
+      ],
+      "dataset": "baseline_v1.jsonl",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "n_queries": 27,
+      "incomplete_queries": 0,
+      "outcomes": {
+        "completed": 19,
+        "abstained": 8
+      },
+      "outcome_match": "22/27",
+      "outcome_match_rate": 0.8148148148148148,
+      "expected_abstentions": "3/3",
+      "recall_at_8": 0.9583333333333334,
+      "hit_rate_at_8": 1.0,
+      "mrr": 0.9722222222222222,
+      "citation_correctness": 0.7631578947368421,
+      "citation_scored_qs": 19,
+      "citation_denominator_completed": 19,
+      "citation_scored_query_ids": [
+        "q001",
+        "q002",
+        "q003",
+        "q004",
+        "q005",
+        "q006",
+        "q007",
+        "q008",
+        "q009",
+        "q010",
+        "q011",
+        "q013",
+        "q014",
+        "q015",
+        "q019",
+        "q021",
+        "q023",
+        "q025",
+        "q027"
+      ],
+      "unscored_completed_with_literal_segment_N": [],
+      "latency_p50_ms": 15114.260583000032,
+      "latency_p95_ms": 38699.07082069985
     }
   ],
   "immutable_wikicontradict_n10_runs": [
@@ -423,16 +536,6 @@
     }
   ],
   "missing_or_unverified_cells": [
-    {
-      "cell": "ollama@1.39 baseline_v1",
-      "status": "missing",
-      "action": "regenerate against live Ollama granite4.2:3b"
-    },
-    {
-      "cell": "llama_cpp@1.39 baseline_v1",
-      "status": "missing",
-      "action": "regenerate against live Llama App SmolLM3-3B-GGUF:Q4_K_M"
-    },
     {
       "cell": "ollama@1.36 baseline_v1",
       "status": "missing_historical",
