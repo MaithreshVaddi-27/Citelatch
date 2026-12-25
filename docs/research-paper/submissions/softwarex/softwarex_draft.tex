@@ -1,7 +1,7 @@
 % CiteLatch — SoftwareX (Elsevier) Publication Manuscript
 % Replace \documentclass{article} with Elsevier's official elsarticle class on upload:
 %   \documentclass[preprint,12pt]{elsarticle}
-% Grounded verbatim in CiteLatch_Research_Paper.pdf (7 pp.), config_version 1.36, commit 490021a.
+% Grounded verbatim in CiteLatch_Research_Paper.pdf (8 pp.), synced to config_version 1.39 behavior (snapshot 490021a remains historical).
 
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
@@ -35,7 +35,7 @@ Sriramula Srishanth$^{1}$, and Challa Sundeep Babu$^{1,*}$\\[4pt]
 \toprule
 \textbf{Nr.} & \textbf{Code metadata description} \\
 \midrule
-C1 & Current code version: \texttt{1.0.0} (\texttt{config\_version: 1.36}, \texttt{CITATION.cff}) \\
+C1 & Current code version: \texttt{0.1.0} (\texttt{pyproject.toml}/\texttt{package.json}; \texttt{config\_version: 1.39}; \texttt{CITATION.cff: 1.0.0} pending tag) \\
 C2 & Permanent link to code/repository: \url{https://github.com/MaithreshVaddi-27/Citelatch/tree/490021a} \\
 C3 & Permanent link to reproducible capsule: \textit{[Add Zenodo DOI upon tagging v1.0.0]} \\
 C4 & Legal Code License: MIT License \\
@@ -87,9 +87,9 @@ For a nonempty claim set, delivery requires at least 80\% supported claims and a
 
 \subsection{Key functionalities}
 \begin{itemize}
-  \item \textbf{Local-first provider defaults (\texttt{config 1.36}):} Leaving \texttt{AI\_PROVIDER} unset selects MLX (\texttt{mlx-community/Llama-3.2-3B-Instruct-4bit}) on native Apple Silicon macOS and Ollama (\texttt{granite4.2:3b}) elsewhere, with explicit support for Llama App / \texttt{llama.cpp} (\texttt{ggml-org/SmolLM3-3B-GGUF:Q4\_K\_M}) and opt-in Gemini (\texttt{gemini-3.5-flash-lite}).
+  \item \textbf{Local-first provider defaults (\texttt{config 1.39}):} Leaving \texttt{AI\_PROVIDER} unset selects MLX (\texttt{mlx-community/Llama-3.2-3B-Instruct-4bit}) on native Apple Silicon macOS and Ollama (\texttt{granite4.2:3b}) elsewhere, with explicit support for Llama App / \texttt{llama.cpp} (\texttt{ggml-org/SmolLM3-3B-GGUF:Q4\_K\_M}) and opt-in Gemini (\texttt{gemini-3.5-flash-lite}).
   \item \textbf{Low-RAM server launcher:} \texttt{scripts/serve.py llm \{status,start,stop\}} manages one local inference server at a time on 8\,GB hosts.
-  \item \textbf{Provider-calibrated small-model prompting:} MLX and \texttt{llama.cpp} small models use a plain-text system prompt with preserved \texttt{<premise>}/\texttt{<query>} user fences to suppress XML template echoing; Ollama keeps compact XML and Gemini uses full XML.
+  \item \textbf{Provider-calibrated small-model prompting:} MLX small models use a plain-text system prompt with an explicit end-of-sentence \texttt{[Segment 1]} rule and preserved \texttt{<premise>}/\texttt{<query>} user fences to suppress XML template echoing; \texttt{llama.cpp} (reverted in \texttt{1.37}) and Ollama keep compact XML, and Gemini uses full XML. Default recovery allows one retry (\texttt{max\_recovery\_attempts: 1}, \texttt{1.38}).
   \item \textbf{Security and observability:} HTTP-only cookie JWT authentication with CSRF protection on cookie-authenticated writes, tenant-scoped queries, strict CSP/security headers, Prometheus metrics, and structured run traces. Live loopback latency measured \texttt{p50 = 1.3\,ms} (\texttt{/api/v1/health}) and \texttt{1.2\,ms} (\texttt{/api/v1/health/ready}).
 \end{itemize}
 
@@ -130,14 +130,14 @@ WikiContradict~\cite{hou} & 30 & 22 & 8 & 0 & 0 & $-26.7$ \\
 \small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Provider / Model (\texttt{baseline\_v1.jsonl}, Dec 23) & Match & Abstentions & Cit. Corr. & p50 (s) \\
+Provider / Model (\texttt{baseline\_v1.jsonl}, Dec 23, \texttt{config 1.33}) & Match & Abstentions & Cit. Corr. (scored/comp.) & p50 (s) \\
 \midrule
-Ollama \texttt{granite4.2:3b} (non-Mac default) & 22/27 & 3/3 & 0.7632 & 13.81 \\
-Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} & 20/27 & 2/3 & 1.0000 & 10.75 \\
-MLX \texttt{Llama-3.2-3B-Instruct-4bit} (Mac default) & 17/27 & 3/3 & n/a & 6.14 \\
+Ollama \texttt{granite4.2:3b} (non-Mac default) & 22/27 & 3/3 & 0.7632 (19/19) & 13.81 \\
+Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} & 20/27 & 2/3 & 1.0000 (2/19)$^{\dagger}$ & 10.75 \\
+MLX \texttt{Llama-3.2-3B-Instruct-4bit} (Mac default) & 17/27 & 3/3 & n/a (0/14) & 6.14 \\
 \bottomrule
 \end{tabular}
-\caption{Frozen 27-query baseline on one 8\,GB Apple M2 (shared retrieval: \texttt{Recall@8 = 0.9583}, \texttt{MRR = 0.9722}).}
+\caption{Historical frozen 27-query baseline at \texttt{config 1.33} on one 8\,GB Apple M2 (shared retrieval: \texttt{Recall@8 = 0.9583}, \texttt{MRR = 0.9722}). $^{\dagger}$Only 2 of 19 completed Llama App answers received a numeric citation score; 10 printed literal \texttt{[Segment N]}.}
 \end{table}
 
 On a 10-item WikiContradict live pilot (\texttt{seed=42}), routing MLX \texttt{Llama-3.2-3B-Instruct-4bit} from XML (\texttt{v1.34}) to plain-text system prompting (\texttt{v1.35}) cut \texttt{GENERATION\_DEGENERATE} echoes from 7/10 to 2/10, raised completions from 2/10 to 6/10, eliminated XML tag leaks (0/10), and reduced median latency from 18.19\,s to 11.17\,s. Offline diagnostics also retain the RAGTruth~\cite{niu} source-level bootstrap ($\text{AUROC} = 0.294$, 95\% CI 0.277--0.311, 19,999 sentences, as-run polarity preserved) and a FEVER~\cite{thorne} verifier check (68/79 checked matches out of 100).

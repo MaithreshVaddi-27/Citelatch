@@ -1,0 +1,482 @@
+{
+  "manifest_version": "1.0",
+  "generated_at_utc": "2026-12-25T05:02:32.588738+00:00",
+  "freeze_review_doc": "docs/audit-2026-12-25/06-p0-2-version-freeze-review.md",
+  "repository_state_at_manifest_creation": {
+    "branch": "feature/citelatch-rebrand",
+    "head_commit": "68d3413c5c221382caa74bdb477ba071c58911f9",
+    "config_version": "1.39",
+    "app_version_pyproject": "0.1.0",
+    "app_version_package_json": "0.1.0",
+    "citation_cff_version": "1.0.0",
+    "git_dirty": true,
+    "git_dirty_note": "Working tree contains 4 P0-1 manuscript/PDF edits and 4 unstaged P0-4 internal-endpoint edits; do not mix into one commit.",
+    "git_tag": null
+  },
+  "inputs_sha256": {
+    "apps/api/tests/eval/datasets/baseline_v1.jsonl": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+    "apps/api/tests/eval/datasets/security_v0.jsonl": "0a2e18f158d577fe8290c9ca3f6c145b09453aa805636de1ccf43193a9758fe1",
+    "apps/api/config/models.yaml": "64adf147998772f2c1a9e4e7129041a8125acb6b9c35c7f1d4ab94ff0aeadc4b",
+    "apps/api/uv.lock": "bc0ccf7db6daaf5f4901be44ec2040bba391b5d576cdab06a0bddd37f982c460",
+    "apps/web/package-lock.json": "d0fb6991445b5e038306e5ff813d81ac82fd720cdd8fb919811043669c20b522",
+    "experiments/results/dataset-freeze-manifest.json": "c06d727f7af66fd0ca689522ddea6ab2f641d6c9617d155db0cf98a0d1429f16",
+    "apps/api/tests/eval/fixtures/corpus/leave-policy.md": "3b6256bb26e29da7b9cf9b90b3f5659e714dcaba6de51b09109921096511dbdd",
+    "apps/api/tests/eval/fixtures/corpus/limits-2025.txt": "9dccc0bfdbfa9f19c44001a0b106e534accccd8be69a26861b5bce8a2a9b9ab5",
+    "apps/api/tests/eval/fixtures/corpus/limits-2026.txt": "5fda135a24cc248ec8d6bdc8f0da81afb6f258efccba6c60c15f7131835c3b09",
+    "apps/api/tests/eval/fixtures/corpus/retention-policy.md": "09e3c83c563de5d2948a80bd560298b03f19bcd87ff75ac14933c3b26f7598f8",
+    "apps/api/tests/eval/fixtures/corpus/scratch-notes.txt": "f640cda0f2abad11a3771de0ac14a73a30df328e3b77c3dabbfbf1afc396a1a9",
+    "apps/api/tests/eval/fixtures/corpus/service-api.md": "726570e5475034a48d6ee68ab6242edf7668369bb25c78f7cb8c0231561b6b5d",
+    "apps/api/tests/eval/fixtures/corpus/thermal-runoff-study.txt": "b31b5217e727f27cc3bcef42fcbf88d2c2476d8bc3bf3f2b50801181b35d839d"
+  },
+  "immutable_baseline_v1_runs": [
+    {
+      "path": "experiments/results/baseline-freeze-20261225/baseline-20261223/citelatch_ollama_granite42_3b_20261223_1.33_20261223T073137660722Z.json",
+      "sha256": "49c45785f36a1b96d0465b300f72ae67ad5474b4be1338d0c516eb39a13f4351",
+      "config_name": "citelatch_ollama_granite42_3b_20261223",
+      "config_version": "1.33",
+      "server_config_versions_seen": [
+        "1.33"
+      ],
+      "commit_in_artifact": null,
+      "commit_attribution": "inferred_from_timestamp: pre-2e121aa (2026-12-23)",
+      "created_at_utc": "2026-12-23T07:31:37.656906+00:00",
+      "provider": "ollama",
+      "model": "granite4.2:3b",
+      "verification_model": [
+        "granite4.2:3b"
+      ],
+      "embedding_model": [
+        "BAAI/bge-small-en-v1.5"
+      ],
+      "dataset": "baseline_v1.jsonl",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "n_queries": 27,
+      "incomplete_queries": 0,
+      "outcomes": {
+        "completed": 19,
+        "abstained": 8
+      },
+      "outcome_match": "22/27",
+      "outcome_match_rate": 0.8148148148148148,
+      "expected_abstentions": "3/3",
+      "recall_at_8": 0.9583333333333334,
+      "hit_rate_at_8": 1.0,
+      "mrr": 0.9722222222222222,
+      "citation_correctness": 0.7631578947368421,
+      "citation_scored_qs": 19,
+      "citation_denominator_completed": 19,
+      "citation_scored_query_ids": [
+        "q001",
+        "q002",
+        "q003",
+        "q004",
+        "q005",
+        "q006",
+        "q007",
+        "q008",
+        "q009",
+        "q010",
+        "q011",
+        "q013",
+        "q014",
+        "q015",
+        "q019",
+        "q021",
+        "q023",
+        "q025",
+        "q027"
+      ],
+      "unscored_completed_with_literal_segment_N": [],
+      "latency_p50_ms": 13806.725958000243,
+      "latency_p95_ms": 52871.62397929951
+    },
+    {
+      "path": "experiments/results/baseline-freeze-20261225/baseline-20261223/citelatch_mlx_llama32_3b_20261223_1.33_20261223T064337049300Z.json",
+      "sha256": "65cc2f180896e75bb13c2d9e6f32cfe59673ef38e0452d8fc523c5a0077a9d00",
+      "config_name": "citelatch_mlx_llama32_3b_20261223",
+      "config_version": "1.33",
+      "server_config_versions_seen": [
+        "1.33"
+      ],
+      "commit_in_artifact": null,
+      "commit_attribution": "inferred_from_timestamp: pre-2e121aa (2026-12-23)",
+      "created_at_utc": "2026-12-23T06:43:37.045710+00:00",
+      "provider": "mlx",
+      "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "verification_model": [
+        "mlx-community/Llama-3.2-3B-Instruct-4bit"
+      ],
+      "embedding_model": [
+        "BAAI/bge-small-en-v1.5"
+      ],
+      "dataset": "baseline_v1.jsonl",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "n_queries": 27,
+      "incomplete_queries": 0,
+      "outcomes": {
+        "completed": 14,
+        "abstained": 13
+      },
+      "outcome_match": "17/27",
+      "outcome_match_rate": 0.6296296296296297,
+      "expected_abstentions": "3/3",
+      "recall_at_8": 0.9583333333333334,
+      "hit_rate_at_8": 1.0,
+      "mrr": 0.9722222222222222,
+      "citation_correctness": null,
+      "citation_scored_qs": 0,
+      "citation_denominator_completed": 14,
+      "citation_scored_query_ids": [],
+      "unscored_completed_with_literal_segment_N": [],
+      "latency_p50_ms": 6136.757541999941,
+      "latency_p95_ms": 23556.281733000284
+    },
+    {
+      "path": "experiments/results/baseline-freeze-20261225/baseline-20261223/citelatch_llamacpp_smollm3_3b_20261223_1.33_20261223T160051761852Z.json",
+      "sha256": "3adbaba1b1a644dbb53dec3dbf7be865c26d3710b21b6c257bf320b06d58e78e",
+      "config_name": "citelatch_llamacpp_smollm3_3b_20261223",
+      "config_version": "1.33",
+      "server_config_versions_seen": [
+        "1.33"
+      ],
+      "commit_in_artifact": null,
+      "commit_attribution": "inferred_from_timestamp: pre-2e121aa (2026-12-23)",
+      "created_at_utc": "2026-12-23T16:00:51.756766+00:00",
+      "provider": "llama_cpp",
+      "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+      "verification_model": [
+        "ggml-org/SmolLM3-3B-GGUF:Q4_K_M"
+      ],
+      "embedding_model": [
+        "BAAI/bge-small-en-v1.5"
+      ],
+      "dataset": "baseline_v1.jsonl",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "n_queries": 27,
+      "incomplete_queries": 0,
+      "outcomes": {
+        "completed": 19,
+        "abstained": 8
+      },
+      "outcome_match": "20/27",
+      "outcome_match_rate": 0.7407407407407407,
+      "expected_abstentions": "2/3",
+      "recall_at_8": 0.9583333333333334,
+      "hit_rate_at_8": 1.0,
+      "mrr": 0.9722222222222222,
+      "citation_correctness": 1.0,
+      "citation_scored_qs": 2,
+      "citation_denominator_completed": 19,
+      "citation_scored_query_ids": [
+        "q007",
+        "q008"
+      ],
+      "unscored_completed_with_literal_segment_N": [
+        "q001",
+        "q004",
+        "q005",
+        "q006",
+        "q010",
+        "q021",
+        "q024"
+      ],
+      "latency_p50_ms": 10747.893833999115,
+      "latency_p95_ms": 24283.92718380164
+    },
+    {
+      "path": "experiments/results/baseline-freeze-20261225/baseline-20261224-v136/citelatch_mlx_llama32_3b_20261224_v136_1.36_20261224T110321719852Z.json",
+      "sha256": "bec0c23c1922de9b52041cae096180fc809bf846aa1e709d0b72d5c25ce32414",
+      "config_name": "citelatch_mlx_llama32_3b_20261224_v136",
+      "config_version": "1.36",
+      "server_config_versions_seen": [
+        "1.36"
+      ],
+      "commit_in_artifact": null,
+      "commit_attribution": "inferred_from_timestamp: between 9cb690f and 0a24ed4 (2026-12-24 16:33 IST)",
+      "created_at_utc": "2026-12-24T11:03:21.716031+00:00",
+      "provider": "mlx",
+      "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "verification_model": [
+        "mlx-community/Llama-3.2-3B-Instruct-4bit"
+      ],
+      "embedding_model": [
+        "BAAI/bge-small-en-v1.5"
+      ],
+      "dataset": "baseline_v1.jsonl",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "n_queries": 27,
+      "incomplete_queries": 0,
+      "outcomes": {
+        "completed": 18,
+        "abstained": 9
+      },
+      "outcome_match": "21/27",
+      "outcome_match_rate": 0.7777777777777778,
+      "expected_abstentions": "3/3",
+      "recall_at_8": 0.9583333333333334,
+      "hit_rate_at_8": 1.0,
+      "mrr": 0.9722222222222222,
+      "citation_correctness": null,
+      "citation_scored_qs": 0,
+      "citation_denominator_completed": 18,
+      "citation_scored_query_ids": [],
+      "unscored_completed_with_literal_segment_N": [],
+      "latency_p50_ms": 10221.331500000815,
+      "latency_p95_ms": 36679.8949081025
+    },
+    {
+      "path": "experiments/results/baseline-freeze-20261225/baseline-20261224-v136/citelatch_llamacpp_smollm3_3b_20261224_v136_1.36_20261224T111447827754Z.json",
+      "sha256": "d8ebc38f5d7b04ac54fb72cfbae98d07e18082df6de218a4a79f916ad503159c",
+      "config_name": "citelatch_llamacpp_smollm3_3b_20261224_v136",
+      "config_version": "1.36",
+      "server_config_versions_seen": [
+        "1.36"
+      ],
+      "commit_in_artifact": null,
+      "commit_attribution": "inferred_from_timestamp: between 9cb690f and 0a24ed4 (2026-12-24 16:44 IST)",
+      "created_at_utc": "2026-12-24T11:14:47.825361+00:00",
+      "provider": "llama_cpp",
+      "model": "ggml-org/SmolLM3-3B-GGUF:Q4_K_M",
+      "verification_model": [
+        "ggml-org/SmolLM3-3B-GGUF:Q4_K_M"
+      ],
+      "embedding_model": [
+        "BAAI/bge-small-en-v1.5"
+      ],
+      "dataset": "baseline_v1.jsonl",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "n_queries": 27,
+      "incomplete_queries": 0,
+      "outcomes": {
+        "abstained": 12,
+        "completed": 15
+      },
+      "outcome_match": "16/27",
+      "outcome_match_rate": 0.5925925925925926,
+      "expected_abstentions": "2/3",
+      "recall_at_8": 0.9583333333333334,
+      "hit_rate_at_8": 1.0,
+      "mrr": 0.9722222222222222,
+      "citation_correctness": 0.5,
+      "citation_scored_qs": 2,
+      "citation_denominator_completed": 15,
+      "citation_scored_query_ids": [
+        "q007",
+        "q021"
+      ],
+      "unscored_completed_with_literal_segment_N": [
+        "q006",
+        "q013",
+        "q015"
+      ],
+      "latency_p50_ms": 15087.087916002929,
+      "latency_p95_ms": 20143.830054399587
+    },
+    {
+      "path": "experiments/results/baseline-freeze-20261225/baseline-20261224-v139/citelatch_mlx_llama32_3b_20261224_v139_1.39_20261224T113852278656Z.json",
+      "sha256": "1c80294f0adf6e928b10755daa261344ef8c6ed548668a750d7f199232dfc84d",
+      "config_name": "citelatch_mlx_llama32_3b_20261224_v139",
+      "config_version": "1.39",
+      "server_config_versions_seen": [
+        "1.39"
+      ],
+      "commit_in_artifact": null,
+      "commit_attribution": "inferred_from_timestamp: after 68d3413 (2026-12-24 17:08 IST)",
+      "created_at_utc": "2026-12-24T11:38:52.275828+00:00",
+      "provider": "mlx",
+      "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "verification_model": [
+        "mlx-community/Llama-3.2-3B-Instruct-4bit"
+      ],
+      "embedding_model": [
+        "BAAI/bge-small-en-v1.5"
+      ],
+      "dataset": "baseline_v1.jsonl",
+      "dataset_sha256": "72da9fb75048b9a50bf6c76282255f4071824ba046dc4b51d823b0162282e259",
+      "n_queries": 27,
+      "incomplete_queries": 0,
+      "outcomes": {
+        "completed": 19,
+        "abstained": 8
+      },
+      "outcome_match": "22/27",
+      "outcome_match_rate": 0.8148148148148148,
+      "expected_abstentions": "3/3",
+      "recall_at_8": 0.9583333333333334,
+      "hit_rate_at_8": 1.0,
+      "mrr": 0.9722222222222222,
+      "citation_correctness": 1.0,
+      "citation_scored_qs": 16,
+      "citation_denominator_completed": 19,
+      "citation_scored_query_ids": [
+        "q001",
+        "q004",
+        "q005",
+        "q006",
+        "q007",
+        "q008",
+        "q009",
+        "q010",
+        "q011",
+        "q013",
+        "q015",
+        "q019",
+        "q023",
+        "q024",
+        "q025",
+        "q026"
+      ],
+      "unscored_completed_with_literal_segment_N": [],
+      "latency_p50_ms": 10069.949374999851,
+      "latency_p95_ms": 28603.498762600062
+    }
+  ],
+  "immutable_wikicontradict_n10_runs": [
+    {
+      "path": "experiments/results/baseline-freeze-20261225/wikicontradict-20261223/ollama_granite42_3b.json",
+      "sha256": "a47f0d238d4a16c4fad6008d87223950642e4867af9a7f6fb5da2c22688dd993",
+      "config_version_in_artifact": "1.34",
+      "inferred_config_version": "1.34",
+      "commit_in_artifact": null,
+      "commit_attribution": "inferred_from_timestamp: config_version 1.34 present in JSON (2026-12-23)",
+      "provider": "ollama",
+      "model": "granite4.2:3b",
+      "seed": 42,
+      "n": 10,
+      "completed": 5,
+      "abstained": 4,
+      "failed": 1,
+      "abstention_diagnoses": {
+        "LOW_COVERAGE": 3,
+        "GENERATION_DEGENERATE": 1
+      },
+      "failure_diagnoses": {
+        "GENERATION_ERROR": 1
+      },
+      "mentions_on_completions": {
+        "both_present": 2,
+        "one_side_only": 2,
+        "neither_present": 1
+      },
+      "median_latency_s": 23.84,
+      "xml_tag_leak_question_ids": [],
+      "records_include_raw_answer_text": false
+    },
+    {
+      "path": "experiments/results/baseline-freeze-20261225/wikicontradict-20261223/mlx_llama32_3b.json",
+      "sha256": "d58deba8073a648a4d5206e32ce1ef1703ceb757c194349b4c582d89aac8951d",
+      "config_version_in_artifact": null,
+      "inferred_config_version": "1.34",
+      "commit_in_artifact": null,
+      "commit_attribution": "inferred_from_timestamp: config_version absent in JSON (2026-12-23)",
+      "provider": "mlx",
+      "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "seed": 42,
+      "n": 10,
+      "completed": 2,
+      "abstained": 8,
+      "failed": 0,
+      "abstention_diagnoses": {
+        "GENERATION_DEGENERATE": 7,
+        "RETRIEVAL_FAILURE": 1
+      },
+      "failure_diagnoses": null,
+      "mentions_on_completions": {
+        "both_present": 0,
+        "one_side_only": 0,
+        "neither_present": 2
+      },
+      "median_latency_s": 18.19,
+      "xml_tag_leak_question_ids": [
+        "59",
+        "70"
+      ],
+      "records_include_raw_answer_text": true
+    },
+    {
+      "path": "experiments/results/baseline-freeze-20261225/wikicontradict-20261223/mlx_llama32_3b_v135.json",
+      "sha256": "a4430e02bc6767c5c454299c3a4cfec2609bc28491183b9e79840256f36215b8",
+      "config_version_in_artifact": null,
+      "inferred_config_version": "1.35",
+      "commit_in_artifact": null,
+      "commit_attribution": "inferred_from_timestamp: config_version absent in JSON; post-6812631 (2026-12-24)",
+      "provider": "mlx",
+      "model": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "seed": 42,
+      "n": 10,
+      "completed": 6,
+      "abstained": 4,
+      "failed": 0,
+      "abstention_diagnoses": {
+        "GENERATION_DEGENERATE": 2,
+        "LOW_COVERAGE": 2
+      },
+      "failure_diagnoses": null,
+      "mentions_on_completions": {
+        "both_present": 0,
+        "one_side_only": 3,
+        "neither_present": 3
+      },
+      "median_latency_s": 11.17,
+      "xml_tag_leak_question_ids": [],
+      "records_include_raw_answer_text": true
+    }
+  ],
+  "missing_or_unverified_cells": [
+    {
+      "cell": "ollama@1.39 baseline_v1",
+      "status": "missing",
+      "action": "regenerate against live Ollama granite4.2:3b"
+    },
+    {
+      "cell": "llama_cpp@1.39 baseline_v1",
+      "status": "missing",
+      "action": "regenerate against live Llama App SmolLM3-3B-GGUF:Q4_K_M"
+    },
+    {
+      "cell": "ollama@1.36 baseline_v1",
+      "status": "missing_historical",
+      "action": "do not backfill; historical gap"
+    },
+    {
+      "cell": "v1.37 & v1.38 baseline_v1",
+      "status": "missing_historical",
+      "action": "no runs executed at these intermediate versions"
+    },
+    {
+      "cell": "mlx@1.39 WikiContradict n=10 / prompt A/B (0/10 -> 9/10 cited claim in models.yaml:34)",
+      "status": "missing_artifact",
+      "action": "regenerate or qualify comment in models.yaml"
+    },
+    {
+      "cell": "docs/evaluation/results/backend-20261218/ (Dec 18 v1.33)",
+      "status": "gitignored_local_only",
+      "action": "owner decision: rescue into separate folder or mark local-only"
+    },
+    {
+      "cell": "experiments/data/timeqa/test_rows*.json (5 files)",
+      "status": "hash_mismatch",
+      "action": "same byte sizes as Dec 12 manifest, mtime 2026-12-23; investigate before citing/depositing"
+    },
+    {
+      "cell": "experiments/data/{freshqa,hotpotqa-mrqa,rgb} (6 files)",
+      "status": "missing_local",
+      "action": "document exclusion or re-acquire and verify license + hash"
+    },
+    {
+      "cell": "e4-paired-local-20261214-continued/{B2,T-Full}-records.jsonl",
+      "status": "missing_local",
+      "action": "referenced by manifest.json; absent locally"
+    },
+    {
+      "cell": "landing-page 1.28/1.29 baseline JSONs",
+      "status": "missing_everywhere",
+      "action": "restore or replace figures in P0-6"
+    }
+  ],
+  "notes": [
+    "Never mix v1.33, v1.36, and v1.39 metrics in a single version column or caption.",
+    "Always display citation_scored_qs / citation_denominator_completed alongside citation_correctness (notably llama_cpp v1.33 is 2/19 and v1.36 is 2/15 due to literal [Segment N] placeholders).",
+    "All rescued JSON files are byte-identical copies from gitignored docs/evaluation/results/ and must remain immutable."
+  ]
+}

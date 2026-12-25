@@ -1,6 +1,6 @@
 % CiteLatch — IEEE Access (IEEEtran) Complete Manuscript
 % Replace \documentclass[journal]{IEEEtran} with ieeeaccess.cls and add author photos/bios upon upload.
-% Grounded verbatim in CiteLatch_Research_Paper.pdf (7 pp.), config_version 1.36, commit 490021a.
+% Grounded verbatim in CiteLatch_Research_Paper.pdf (8 pp.), synced to config_version 1.39 behavior (snapshot 490021a remains historical).
 
 \documentclass[journal]{IEEEtran}
 \usepackage{amsmath,amssymb}
@@ -29,7 +29,7 @@ Selective question answering, evidence attribution, claim verification, inferenc
 \section{Introduction}
 \IEEEPARstart{T}{wo} editions of an API manual in our test collection give different lifetimes for an access token: 14 days in the 2025 edition and 30 days in the 2026 edition. Both passages share nearly identical wording. When a retrieval-augmented generation (RAG) system~\cite{lewis} checks each draft against its sources and withholds unsupported responses, readers see only the answers that survive filtering. That introduces a measurement problem: if two configurations answer different subsets of the same questions, the one that declines harder cases can appear more accurate without improving a single answer.
 
-This paper traces each question from its first draft to its final decision inside \textbf{CiteLatch}, a local-first RAG workbench. We report the controlled retry experiment (\texttt{config 1.31}), two external paired coverage pilots (ASQA and WikiContradict), offline retrieval/similarity/verifier diagnostics (RAGTruth and FEVER), and engineering validation through \texttt{config 1.36}. CiteLatch is independent of Ge et al.'s metadata-governed \emph{TrustRAG}~\cite{ge}; archived internal runs use the earlier name TrustRAG prior to rebranding.
+This paper traces each question from its first draft to its final decision inside \textbf{CiteLatch}, a local-first RAG workbench. We report the controlled retry experiment (\texttt{config 1.31}), two external paired coverage pilots (ASQA and WikiContradict), offline retrieval/similarity/verifier diagnostics (RAGTruth and FEVER), and clearly separated engineering baselines (\texttt{config 1.33}--\texttt{1.39}). CiteLatch is independent of Ge et al.'s metadata-governed \emph{TrustRAG}~\cite{ge}; archived internal runs use the earlier name TrustRAG prior to rebranding.
 
 \begin{figure}[t]
 \centering
@@ -61,7 +61,7 @@ FActScore~\cite{min} evaluates atomic facts, FIRE~\cite{xie} alternates retrieva
 \section{System Design and Paired Endpoints}
 Document text and metadata reside in MongoDB 7+; chunks are indexed in Qdrant using 384-dimensional \texttt{BAAI/bge-small-en-v1.5} ONNX embeddings and sparse term weights fused by reciprocal rank fusion. Integrity checks verify SHA-256 digests and validity dates prior to generation. For a nonempty claim set, delivery requires $\ge 80\%$ support, $\le 20\%$ contradiction, and passing responsiveness checks.
 
-At \texttt{config 1.36}, leaving \texttt{AI\_PROVIDER} unset selects MLX (\texttt{mlx-community/Llama-3.2-3B-Instruct-4bit}) on native Apple Silicon macOS and Ollama (\texttt{granite4.2:3b}) elsewhere; explicit options include Llama App/\texttt{llama.cpp} (\texttt{ggml-org/SmolLM3-3B-GGUF:Q4\_K\_M}) and opt-in Gemini (\texttt{gemini-3.5-flash-lite}). Security controls enforce HTTP-only cookie JWT auth, CSRF protection, strict CSP headers, and tenant isolation.
+At \texttt{config 1.39}, leaving \texttt{AI\_PROVIDER} unset selects MLX (\texttt{mlx-community/Llama-3.2-3B-Instruct-4bit}) on native Apple Silicon macOS and Ollama (\texttt{granite4.2:3b}) elsewhere; explicit options include Llama App/\texttt{llama.cpp} (\texttt{ggml-org/SmolLM3-3B-GGUF:Q4\_K\_M}) and opt-in Gemini (\texttt{gemini-3.5-flash-lite}). Security controls enforce HTTP-only cookie JWT auth, CSRF protection, strict CSP headers, and tenant isolation.
 
 For question $i$ under cap $c$, letting $D_{ic}\in\{0,1\}$ denote delivery and $Y_i\in\{0,1\}$ expected delivery:
 \begin{equation}
@@ -117,9 +117,9 @@ On RAGTruth~\cite{niu} (19,999 test sentences, 450 sources, 10,000-draw source b
 \toprule
 Model & Match & Abstain & Cit. Corr. & p50 (s) \\
 \midrule
-Ollama \texttt{granite4.2:3b} & 22/27 & 3/3 & 0.7632 & 13.81 \\
-Llama App \texttt{SmolLM3-3B} & 20/27 & 2/3 & 1.0000 & 10.75 \\
-MLX \texttt{Llama-3.2-3B} & 17/27 & 3/3 & n/a & 6.14 \\
+Ollama \texttt{granite4.2:3b} & 22/27 & 3/3 & 0.7632 (19/19) & 13.81 \\
+Llama App \texttt{SmolLM3-3B} & 20/27 & 2/3 & 1.0000 (2/19) & 10.75 \\
+MLX \texttt{Llama-3.2-3B} & 17/27 & 3/3 & n/a (0/14) & 6.14 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -138,7 +138,7 @@ MLX \texttt{Llama-3.2-3B} (\texttt{v1.35}, Plain) & 6/10 & 2/10 & 0/10 & 11.17 \
 \end{tabular}
 \end{table}
 
-In direct four-provider A/B tests (\texttt{config 1.36}), plain-text system prompting with preserved \texttt{<premise>}/\texttt{<query>} user fences cut echoes on MLX ($7\to 0$) and \texttt{llama.cpp} ($5\to 2$, XML leaks $5\to 0$, median $4.04\to 3.09$\,s), while Ollama \texttt{granite4.2:3b} retained XML (5/10 vs 0/10 inline citations) and Gemini \texttt{gemini-3.5-flash-lite} retained full XML (7/8 cited, 0 echoes).
+In historical \texttt{config 1.36} direct four-provider A/B summaries (raw \texttt{scratch/prompt\_ab/} not retained in the repo), plain-text system prompting with preserved \texttt{<premise>}/\texttt{<query>} user fences cut echoes on MLX ($7\to 0$) and \texttt{llama.cpp} ($5\to 2$, XML leaks $5\to 0$, median $4.04\to 3.09$\,s), while Ollama \texttt{granite4.2:3b} retained XML (5/10 vs 0/10 inline citations) and Gemini \texttt{gemini-3.5-flash-lite} retained full XML (7/8 cited, 0 echoes). Subsequently, \texttt{config 1.37} reverted \texttt{llama.cpp} to compact XML after a \texttt{baseline\_v1} regression (20/27 to 16/27), \texttt{1.38} lowered \texttt{max\_recovery\_attempts} from 2 to 1, and \texttt{1.39} added an explicit \texttt{[Segment 1]} rule for MLX (reaching 22/27, citation correctness 1.0000 over 16/19 completed answers, median 10.07\,s; \texttt{ollama@1.39} and \texttt{llama\_cpp@1.39} pending).
 
 \section{Threats to Validity and Conclusion}
 The retry pilot involves only seven retried questions, fixed cap order, and same-weight verification. An earlier exploratory RAGTruth generation run answered only 12/30 items (unvalidated proxy: 0.224 vs 0.144). Establishing factual effects requires counterbalanced multi-model runs and blinded paired human evaluation (\emph{pending}, protocol in \texttt{docs/final-audit/human-eval-protocol.md}).

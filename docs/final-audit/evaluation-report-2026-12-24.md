@@ -1,28 +1,29 @@
 # CiteLatch Updated Multi-Dataset Evaluation Report (2026-12-24)
 
-**Config version:** `1.37` (non-Apple-Silicon `auto` default: Ollama `granite4.2:3b` on XML sys; Apple Silicon `auto` default: MLX `mlx-community/Llama-3.2-3B-Instruct-4bit` on plain-text sys + `<premise>`/`<query>` user fence; `llama_cpp` `SmolLM3-3B-GGUF:Q4_K_M` reverted to compact XML after `v1.36` baseline regression; Gemini on full XML sys)  
+**Historical snapshot config version:** `1.37` (current `HEAD` `68d3413` is `config_version: "1.39"`: `1.38` lowered `max_recovery_attempts` `2 → 1`; `1.39` added explicit `[Segment 1]` rule to MLX plain prompt. See [P0-2 freeze review](../audit-2026-12-25/06-p0-2-version-freeze-review.md) and [baseline-freeze-20261225/MANIFEST.json](../../experiments/results/baseline-freeze-20261225/MANIFEST.json).)  
 **Branch:** `feature/citelatch-rebrand`  
 **Honesty status:** `RESEARCH VALIDATED = NOT READY` · `JOURNAL SUBMISSION READY = NOT READY` (`Q1` target journal and `Q7` paired blinded human evaluation still pending; formal `D-017`/`D-028` collection remains on hold).
 
-Every number below is copied verbatim from retained artifacts in `experiments/results/` or local `docs/evaluation/results/` runs. Historical evidence files were not modified.
+Every number below is copied verbatim from retained artifacts in `experiments/results/` (including rescued copies in `experiments/results/baseline-freeze-20261225/`) or local gitignored `docs/evaluation/results/` runs. Historical evidence files were not modified. Version labels reflect each artifact's **actual** recorded `config_version` (never mixed across versions).
 
 ---
 
 ## 1. Live End-to-End Evaluations
 
-### 1.1 Frozen 27-Query Reliability Baseline (`baseline_v1.jsonl`, `v1.33` → `v1.36` → `v1.37`)
+### 1.1 Frozen 27-Query Reliability Baseline (`baseline_v1.jsonl`, separated by actual `config_version`)
 
-Same 7-file fixture corpus, identical retrieval (`Recall@8 = 0.9583`, `Hit@8 = 1.0`, `MRR = 0.9722`), one local server at a time on 8 GB Apple M2:
+Same 7-file fixture corpus, identical retrieval (`Recall@8 = 0.9583`, `Hit@8 = 1.0`, `MRR = 0.9722`), one local server at a time on 8 GB Apple M2. **Always read `Citation Correctness` with its `(scored / completed)` denominator** — `llama_cpp` emitted literal `[Segment N]` placeholders on most completed answers (`10/12` in `v1.33`, `4/6` in `v1.36`), leaving only 2 scored answers.
 
-| Provider / Model | Config / Prompt | Completed / Abstained | Expected Abstentions | Outcome Match | Citation Correctness | Median (p50) | p95 | Verdict |
+| Provider / Model | Actual Artifact Config / Prompt | Completed / Abstained | Expected Abstentions | Outcome Match | Citation Correctness (scored / completed) | Median (p50) | p95 | Status |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| **Ollama `granite4.2:3b`** *(non-Mac default)* | `1.33` (XML sys, kept in `1.37`) | `19 / 8` | **`3/3`** | **`22/27 (0.8148)`** | `0.7632` | `13.81s` | `52.87s` | **Best overall (unchanged)** |
-| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | `1.33` (XML sys) | `14 / 13` | `3/3` | `17/27 (0.6296)` | `null` | `6.14s` | `23.56s` | Superseded |
-| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | **`1.36`/`1.37` (plain sys + XML user)** | **`18 / 9`** | **`3/3`** | **`21/27 (0.7778)`** | `null` | `10.22s` | `36.68s` | **Kept (+14.8 pp!)** |
-| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | **`1.33` (XML sys, restored in `1.37`)** | **`19 / 8`** | `2/3` (`q017`) | **`20/27 (0.7407)`** | **`1.0000`** | **`10.75s`** | `24.28s` | **Restored in `1.37`** |
-| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | `1.36` (plain sys + XML user) | `15 / 12` | `2/3` (`q017`) | `16/27 (0.5926)` | `0.5000` | `15.09s` | `20.14s` | **Reverted (−14.8 pp, −0.50 cit)** |
+| **Ollama `granite4.2:3b`** *(non-Mac default)* | `1.33` (XML sys) | `19 / 8` | **`3/3`** | **`22/27 (0.8148)`** | `0.7632` (`19/19`) | `13.81s` | `52.87s` | Historical `v1.33` baseline (`ollama@1.39` pending) |
+| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | `1.33` (XML sys) | `19 / 8` | `2/3` (`q017`) | `20/27 (0.7407)` | `1.0000` (`2/19`!) | `10.75s` | `24.28s` | Historical `v1.33` baseline (`llama_cpp@1.39` pending) |
+| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | `1.33` (XML sys) | `14 / 13` | `3/3` | `17/27 (0.6296)` | `null` (`0/14`) | `6.14s` | `23.56s` | Historical `v1.33` baseline |
+| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | `1.36` (plain sys + XML user) | `18 / 9` | `3/3` | `21/27 (0.7778)` | `null` (`0/18`) | `10.22s` | `36.68s` | Historical `v1.36` baseline |
+| **Llama App `SmolLM3-3B-GGUF:Q4_K_M`** | `1.36` (plain sys + XML user) | `15 / 12` | `2/3` (`q017`) | `16/27 (0.5926)` | `0.5000` (`2/15`!) | `15.09s` | `20.14s` | Historical `v1.36` regression (reverted in `1.37`) |
+| **MLX `Llama-3.2-3B-Instruct-4bit`** *(Mac default)* | **`1.39`** (plain sys + `[Segment 1]` rule; `max_recovery_attempts: 1`) | **`19 / 8`** | **`3/3`** | **`22/27 (0.8148)`** | **`1.0000` (`16/19`)** | `10.07s` | `28.60s` | Current `v1.39` artifact (`baseline-20261224-v139/`) |
 
-*Decision in `config_version: 1.37`:* Keep `plain_sys + xml_user` **only for MLX** (verified gains on both `baseline_v1` `17/27 → 21/27` and WikiContradict `2/10 → 6/10`), and revert `llama_cpp` back to compact XML (`20/27`, `cit 1.0`, `10.75s` vs `16/27`, `cit 0.5`, `15.09s`). Raw `v1.36` JSONs remain local under `docs/evaluation/results/baseline-20261224-v136/`.
+*Notes:* No `baseline_v1.jsonl` runs exist for `ollama@1.36`, `v1.37`, or `v1.38`. Rescued copies of all six runs above live under `experiments/results/baseline-freeze-20261225/` (`SHA256SUMS` + `MANIFEST.json`). None of the Dec 23–24 JSONs record `git_commit` inside the file; commit attribution is inferred from UTC timestamps. The `v1.39` prompt comment in `apps/api/config/models.yaml:34` (`0/10 -> 9/10 cited`) has no retained artifact in the repository.
 
 ### 1.2 WikiContradict Live Pilot (`n=10`, `seed=42`, Dec 23–24, `config 1.34 → 1.35`)
 
@@ -30,11 +31,11 @@ Same `merged_context` KBs per item; lexical-mention proxy only (not human adjudi
 
 | Provider / Model / Config | Completed | Abstained | Failed | `GENERATION_DEGENERATE` | XML Leaks | `both_present` / `one_side_only` / `neither` | Median Latency |
 |---|---:|---:|---:|---:|---:|---|---:|
-| **Ollama `granite4.2:3b`** (`v1.34`/`v1.35`, XML sys) | `5/10` | `4/10` | `1/10` | `1/10` | `0/10` | `2 / 2 / 1` | `23.84s` |
-| **MLX `Llama-3.2-3B-Instruct-4bit`** (`v1.34`, XML sys) | `2/10` | `8/10` | `0/10` | **`7/10`** | `1+` (`q=59`) | `0 / 0 / 2` | `18.19s` |
-| **MLX `Llama-3.2-3B-Instruct-4bit`** (`v1.35`, plain sys + XML user) | **`6/10`** | `4/10` | **`0/10`** | **`2/10`** | **`0/10`** | `0 / 3 / 3` | **`11.17s`** |
+| **Ollama `granite4.2:3b`** (`v1.34` in JSON, XML sys; raw `answer` omitted) | `5/10` | `4/10` | `1/10` | `1/10` | n/a | `2 / 2 / 1` | `23.84s` |
+| **MLX `Llama-3.2-3B-Instruct-4bit`** (inferred `v1.34`; no `config_version` in JSON) | `2/10` | `8/10` | `0/10` | **`7/10`** | `2/2` comp (`q=59, 70`) | `0 / 0 / 2` | `18.19s` |
+| **MLX `Llama-3.2-3B-Instruct-4bit`** (inferred `v1.35`; no `config_version` in JSON) | **`6/10`** | `4/10` | **`0/10`** | **`2/10`** | **`0/10`** | `0 / 3 / 3` | **`11.17s`** |
 
-**Prompt A/B verification (`n=10`, raw direct calls, `scratch/prompt_ab/`):**
+**Prompt A/B verification (`n=10`, raw direct calls — note: `scratch/prompt_ab/` is NOT retained in this repository; summary figures below are unreplayable until regenerated):**
 - On **MLX `Llama-3.2-3B-Instruct-4bit`**, switching from `A` (XML sys + XML user) to `B` (plain sys + XML user) reduced echoes **`7 → 0`**, XML leaks **`8 → 0`**, raised clean answers **`1 → 10`**, and reduced median latency **`6.81s → 1.53s`**. Variant `C` (plain user) still had `3/10` echoes.
 - On **Ollama `granite4.2:3b`**, switching from `A` to `B` dropped inline `[Segment N]` citations from **`5/10 → 0/10`** and answer mentions **`3/10 → 0/10`**. Keeping `A` for Ollama avoids that regression.
 - On **Llama App / `llama_cpp` `SmolLM3-3B-GGUF:Q4_K_M`**, switching from `A` to `B` reduced echoes **`5 → 2`**, XML leaks **`5 → 0`**, raised abstentions **`0 → 2`** and clean answers **`5 → 6`**, and improved median latency **`4.04s → 3.09s`** (trade-off: inline citations `3/5 → 1/6`). Adopted `B` in `v1.36`.
@@ -67,10 +68,10 @@ All offline scores below measure **retrieval / lexical / embedding proxies**, no
 
 ## 3. External Dataset Coverage on Disk (`experiments/data/`)
 
-Verified Dec 23 against `experiments/results/dataset-freeze-manifest.json` (`246 GB` free):
+Verified 2026-12-25 against `experiments/results/dataset-freeze-manifest.json` (`35` entries):
 - **Matched byte-for-byte (`24` files):** ALCE (`9/9`, MIT), RAGTruth (`2/2`, MIT), HaluEval-QA (`1/1`, MIT), WikiContradict (`1/1`, MIT), RAGBench (`8/8`), Auxiliary (`3/3`).
-- **Mismatched (`5` files):** TimeQA (5 mirror JSONs, likely HF envelope metadata).
-- **Missing (`6` files):** FreshQA, HotpotQA-MRQA, RGB (`NOASSERTION` license — intentionally skipped).
+- **Mismatched (`5` files):** TimeQA (`timeqa/test_rows*.json`, exact same byte sizes as the Dec 12 manifest, `mtime = 2026-12-23`, likely re-download/re-serialization or mirror churn without re-freezing).
+- **Missing (`6` files):** FreshQA (`Apache-2.0`, canonical sheet unconfirmed), HotpotQA-MRQA (`untagged / unverified`), RGB (`NOASSERTION` — 4 files).
 
 ---
 

@@ -4,7 +4,7 @@ Ask a question about your documents, then see which passages support each claim.
 
 [Install locally](#installation) · [Choose a model](#supported-llm-providers) · [Try your first question](#usage) · [Evaluation report (Dec 24)](docs/final-audit/evaluation-report-2026-12-24.md)
 
-[MIT license](LICENSE) · Python 3.11 or 3.12 · Node.js 22+ · MongoDB 7+ · Config `1.36`
+[MIT license](LICENSE) · Python 3.11 or 3.12 · Node.js 22+ · MongoDB 7+ · Config `1.39` (`app 0.1.0`)
 
 ## Table of Contents
 
@@ -48,7 +48,7 @@ Local inference, ONNX embeddings, embedded Qdrant and MongoDB run without cloud 
 ## Features
 
 - **Search your documents.** Upload PDF, DOCX, TXT, Markdown, CSV, JSON or HTML. The pipeline combines local ONNX embeddings and keyword search. You can enable a separate cross-encoder to reorder results.
-- **Inspect a decision.** Follow the live trace, review evidence and see which claims the verifier marked supported, contradicted or neutral. Recovery can retry up to twice by default.
+- **Inspect a decision.** Follow the live trace, review evidence and see which claims the verifier marked supported, contradicted or neutral. Recovery retries once by default (`max_recovery_attempts: 1`, config `1.39`).
 - **Compare runs.** Inspect provider and model settings, evidence and timing. Use a versioned fixture when comparing changes.
 - **Integrate with other tools.** Use the [HTTP API](#api-reference) or the [MCP server over standard input and output](apps/api/app/mcp/server.py).
 
@@ -277,9 +277,9 @@ With the provider unset, the API selects **MLX** on native Apple Silicon macOS a
 
 Explicit requests and provider-specific model settings take precedence over discovery. A single discovered local model can serve as the default. Model availability and access vary by host and account.
 
-Small local models use compact prompts and separate claim extraction and verification. At config `1.36`, MLX and `llama_cpp` small models use the plain-text system prompt with the `<premise>`/`<query>` user fence (reducing XML scaffold echoes), Ollama keeps the compact XML prompt (`granite4.2:3b`), and Gemini uses the full XML prompt. Local context windows below 8,192 tokens use the lean limits of five claims and three chunks. Larger windows and Gemini allow eight of each. Embeddings use local ONNX BGE for every generation provider.
+Small local models use compact prompts and separate claim extraction and verification. At config `1.39`, MLX small models use the plain-text system prompt with an explicit end-of-sentence `[Segment 1]` rule and the `<premise>`/`<query>` user fence (reducing XML scaffold echoes); `llama_cpp` (reverted in `1.37`) and Ollama (`granite4.2:3b`) keep the compact XML prompt; and Gemini uses the full XML prompt. Local context windows below 8,192 tokens use the lean limits of five claims and three chunks. Larger windows and Gemini allow eight of each. Embeddings use local ONNX BGE for every generation provider.
 
-On an 8 GB Apple M2, `granite4.2:3b` via Ollama led the frozen 27-query baseline (`22/27` outcome match, `3/3` abstentions, citation correctness `0.7632`, median `13.8 s`). `Llama-3.2-3B-Instruct-4bit` via MLX was fastest (`6.1 s` median), and `SmolLM3-3B-GGUF:Q4_K_M` via Llama App had `1.0000` citation correctness on its cited answers (`20/27` match). See the [consolidated evaluation report](docs/final-audit/evaluation-report-2026-12-24.md) and earlier [December 18 model checks](docs/engineering/backend-model-readiness-2026-12-18.md) for full details and limits.
+On an 8 GB Apple M2, in the historical December 23 config `1.33` baseline (`baseline_v1.jsonl`, rescued in `experiments/results/baseline-freeze-20261225/`), `granite4.2:3b` via Ollama led (`22/27` outcome match, `3/3` abstentions, citation correctness `0.7632` over `19/19` completed answers, median `13.8 s`). `Llama-3.2-3B-Instruct-4bit` via MLX was fastest (`6.1 s` median, `17/27`, citations unscored `0/14`), and `SmolLM3-3B-GGUF:Q4_K_M` via Llama App matched `20/27` (citation correctness `1.0000` over only `2/19` completed answers; 10 others printed literal `[Segment N]`). At config `1.39`, MLX `Llama-3.2-3B-Instruct-4bit` improved to `22/27` (`3/3` abstentions, citation correctness `1.0000` over `16/19` completed answers, median `10.1 s`); `ollama@1.39` and `llama_cpp@1.39` baseline runs are pending. See the [consolidated evaluation report](docs/final-audit/evaluation-report-2026-12-24.md), the [P0-2 version freeze review](docs/audit-2026-12-25/06-p0-2-version-freeze-review.md), and earlier [December 18 model checks](docs/engineering/backend-model-readiness-2026-12-18.md) for full details and limits.
 
 ---
 
@@ -334,7 +334,7 @@ Development only · <http://localhost:8000/docs> · ReDoc: <http://localhost:800
 - **Analyses:** `POST/GET /api/v1/analyses` · `GET …/{id}` · `GET …/{id}/{claims,evidence,trace,detail,export}` · `POST …/{id}/stream-ticket` · `GET …/{id}/stream` (SSE)
 - **Documents & Evidence:** `GET/DELETE /api/v1/documents/{id}` · `GET …/{id}/chunks` · `GET /api/v1/{evidence,claims,conflicts}`
 - **Ops:** `GET /api/v1/health{,/ready,/detailed}` · `GET /api/v1/metrics` · `GET /api/v1/models/{providers,hardware}` · `POST /api/v1/models/gemini/check` · `POST /api/v1/models/memory/trim`
-- **Internal (service-token gated):** `POST /api/v1/internal/{tokens,ingest/document,search,verify/claims}` · `GET /api/v1/internal/status`
+- **Internal (service-token gated):** `POST /api/v1/internal/{tokens,search,verify/claims}` · `GET /api/v1/internal/status`
 
 ---
 
@@ -358,7 +358,7 @@ For type checking, run `bash scripts/checks/typecheck_ratchet.sh` on macOS or Li
 
 Follow the [baseline procedure](docs/evaluation/methodology.md) with all seven fixture files in a fresh knowledge base. The runner checks uploaded hashes and versions before the 27 questions. Raw reports stay local in `docs/evaluation/results/`.
 
-In the [December 18 runs](docs/engineering/backend-model-readiness-2026-12-18.md), MLX Llama matched 20 of 27 expected answer or abstention outcomes (Recall@8 95.8%, citation correctness unscored). In the [December 23 three-way check](docs/final-audit/final-verification.md) at config 1.33, Ollama `granite4.2:3b` matched 22 of 27 (3/3 expected abstentions, citation correctness 0.7632, median 13.8 s), Llama App `SmolLM3-3B-GGUF:Q4_K_M` matched 20 of 27 (2/3 expected abstentions, citation correctness 1.0000, median 10.7 s), and MLX `Llama-3.2-3B-Instruct-4bit` matched 17 of 27 (3/3 expected abstentions, unscored citations, median 6.1 s). See the [consolidated multi-dataset evaluation report](docs/final-audit/evaluation-report-2026-12-24.md) for the Dec 23–24 WikiContradict pilots (`v1.34`–`v1.36`), prompt A/B matrix across all 4 providers, and retained external benchmarks. None of these metrics measure human-judged factual accuracy.
+In the [December 18 runs](docs/engineering/backend-model-readiness-2026-12-18.md) (local-only, gitignored under `docs/evaluation/results/backend-20261218/`, config `1.33`), MLX Llama matched 20 of 27 expected answer or abstention outcomes (Recall@8 95.8%, citation correctness unscored). In the [December 23 three-way check](docs/final-audit/final-verification.md) at config `1.33` (rescued in `experiments/results/baseline-freeze-20261225/baseline-20261223/`), Ollama `granite4.2:3b` matched 22 of 27 (3/3 expected abstentions, citation correctness `0.7632` on `19/19` completed answers, median 13.8 s), Llama App `SmolLM3-3B-GGUF:Q4_K_M` matched 20 of 27 (2/3 expected abstentions, citation correctness `1.0000` on **`2/19`** completed answers, median 10.7 s), and MLX `Llama-3.2-3B-Instruct-4bit` matched 17 of 27 (3/3 expected abstentions, unscored citations `0/14`, median 6.1 s). In the December 24 config `1.39` run (`baseline-20261224-v139/`), MLX matched 22 of 27 (3/3 abstentions, citation correctness `1.0000` on `16/19` completed answers, median 10.1 s); `ollama@1.39` and `llama_cpp@1.39` are pending. See the [consolidated multi-dataset evaluation report](docs/final-audit/evaluation-report-2026-12-24.md) and [P0-2 version freeze review](docs/audit-2026-12-25/06-p0-2-version-freeze-review.md) for historical `v1.34`–`v1.36` WikiContradict pilots, provenance caveats, and retained external benchmarks. None of these metrics measure human-judged factual accuracy.
 
 ---
 
