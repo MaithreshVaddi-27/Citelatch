@@ -1,6 +1,6 @@
 # Paired Blinded Human Evaluation Protocol (Draft for Q7)
 
-**Status:** Protocol ready for author sign-off and ethics/IRB check. **Zero human labels have been collected yet.**
+**Status:** Superseded in detail by the full execution protocol in [docs/audit-2026-12-25/07-q7-human-eval-protocol.md](../audit-2026-12-25/07-q7-human-eval-protocol.md) (`q7.v1` JSONL schema + tooling). **Zero human labels have been collected yet.**
 
 This replaces the single-slot historical annotation kit (`docs/research-readiness/ANNOTATION_KIT.md`), which could not fairly compare paired configurations (`B2` vs `T-Full` or retry cap `0` vs `2`).
 
