@@ -227,7 +227,7 @@ def _enforce_tool_permission(
 async def _enforce_kb_tenant(payload: dict[str, Any], kb_id: str) -> None:
     """Cross-tenant guard: a service token bound to a KB/user reads only that scope.
 
-    Mirrors the M-2 checks on internal_ingest_document. Unbound (service-level)
+    Mirrors the M-2 tenant-binding checks on the internal HTTP routes. Unbound (service-level)
     tokens keep full access; bound tokens are confined. Ownership failures map
     to AuthenticationError so bound callers can't probe KB existence.
     """

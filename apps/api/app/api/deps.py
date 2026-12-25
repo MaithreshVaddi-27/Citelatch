@@ -135,9 +135,9 @@ def require_service_permission(permission: str):
     Create a dependency that requires a specific service permission.
 
     Usage:
-        @router.post("/internal/ingest")
-        async def internal_ingest(
-            payload: dict = Depends(require_service_permission("ingest:write"))
+        @router.post("/internal/search")
+        async def internal_search(
+            payload: dict = Depends(require_service_permission("search:read"))
         ):
             ...
     """

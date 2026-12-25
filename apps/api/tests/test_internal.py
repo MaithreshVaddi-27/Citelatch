@@ -1,42 +1,14 @@
 """
-Unit tests for internal service endpoint input contracts.
+Unit tests for internal service endpoint tenant binding.
 
-Covers the M-2 hardening: strict Pydantic bodies reject malformed
-service-triggered ingestion with 422 instead of 500s on missing keys.
+Covers the M-2 hardening: a service token bound to one user must not search
+other users' knowledge bases. (The former metadata-only ingest endpoint and
+its schema tests were removed with the endpoint — see internal.py note.)
 """
 
 from __future__ import annotations
 
 import pytest
-from pydantic import ValidationError
-
-from app.api.v1.internal import InternalDocumentIngest
-
-
-def test_internal_document_ingest_accepts_valid_body():
-    body = InternalDocumentIngest(
-        filename="service-api.md",
-        file_size=128,
-        content_hash="abc123",
-        user_id="64ee39d09c6292376e191981",
-    )
-    assert body.filename == "service-api.md"
-    assert body.effective_from is None
-
-
-def test_internal_document_ingest_rejects_bad_user_id():
-    with pytest.raises(ValidationError):
-        InternalDocumentIngest(
-            filename="service-api.md",
-            file_size=128,
-            content_hash="abc123",
-            user_id="not-an-object-id",
-        )
-
-
-def test_internal_document_ingest_rejects_missing_keys():
-    with pytest.raises(ValidationError):
-        InternalDocumentIngest(filename="service-api.md", file_size=128)
 
 
 @pytest.mark.asyncio
@@ -90,13 +62,3 @@ async def test_internal_search_bound_user_own_kb_passes(monkeypatch):
         current_service=service,
     )
     assert result["results"] == []
-
-
-def test_internal_document_ingest_rejects_negative_size():
-    with pytest.raises(ValidationError):
-        InternalDocumentIngest(
-            filename="service-api.md",
-            file_size=-5,
-            content_hash="abc123",
-            user_id="64ee39d09c6292376e191981",
-        )

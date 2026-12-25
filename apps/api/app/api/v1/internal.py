@@ -8,12 +8,9 @@ intended for communication between CiteLatch microservices (workers, gateways, e
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime
 from typing import Any
 
-from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, field_validator
 
 from app.api.deps import enforce_service_tenant, require_service_permission
 from app.llm.model_registry import registry_status
@@ -21,7 +18,7 @@ from app.rag.retrieval.retriever import retrieve_hybrid_chunks
 from app.rag.verification.verifier import batch_verify_claims_nli
 from app.security.exceptions import AuthorizationError, NotFoundError, RetrievalOutageError
 from app.security.security import create_service_token
-from app.services.kb_service import add_document, get_kb
+from app.services.kb_service import get_kb
 
 # Cost-DoS backstop for service-to-service routes (generous: functionality is
 # already gated by service-token permissions, this only bounds LLM fan-out).
@@ -29,29 +26,12 @@ from app.services.kb_service import add_document, get_kb
 router = APIRouter(prefix="/internal", tags=["internal"])
 
 
-class InternalDocumentIngest(BaseModel):
-    """Strict body for service-triggered ingestion (422, never 500, on bad input)."""
-
-    filename: str
-    file_size: int
-    content_hash: str
-    user_id: str
-    effective_from: datetime | None = None
-    effective_until: datetime | None = None
-
-    @field_validator("user_id")
-    @classmethod
-    def _valid_user_id(cls, value: str) -> str:
-        if not ObjectId.is_valid(value):
-            raise ValueError("user_id must be a valid ObjectId")
-        return value
-
-    @field_validator("file_size")
-    @classmethod
-    def _non_negative_size(cls, value: int) -> int:
-        if value < 0:
-            raise ValueError("file_size must be non-negative")
-        return value
+# NOTE: there is deliberately no internal ingest endpoint. The previous
+# POST /internal/ingest/document registered metadata only (no content bytes,
+# so nothing could ever be indexed) while returning {"status": "queued"}.
+# Document ingestion happens through the user upload route, which owns
+# parsing/chunking/indexing; service callers should use that path's pipeline
+# server-side rather than a metadata-only stub here.
 
 
 # ─── Service Token Management ─────────────────────────────────────────────────
@@ -84,49 +64,6 @@ async def generate_service_token_endpoint(
         "service_name": service_name,
         "token": token,
         "permissions": permissions,
-    }
-
-
-# ─── Internal Ingestion Endpoints ────────────────────────────────────────────
-
-
-@router.post(
-    "/ingest/document",
-    status_code=status.HTTP_202_ACCEPTED,
-    summary="Internal document ingestion trigger",
-)
-async def internal_ingest_document(
-    kb_id: str,
-    document_data: InternalDocumentIngest,
-    current_service: Mapping[str, Any] = Depends(require_service_permission("ingest:write")),
-) -> dict[str, Any]:
-    """
-    Trigger document ingestion from an internal service (e.g., worker, scheduler).
-
-    Requires ingest:write permission. Malformed bodies are rejected with 422
-    (the strict schema above); tenant binding of service tokens remains a
-    tracked hardening item (M-2) — the KB-ownership check inside add_document
-    is the current cross-tenant backstop.
-    """
-    service_name = current_service.get("sub")
-
-    enforce_service_tenant(current_service, kb_id, document_data.user_id)
-
-    # Add document metadata
-    doc = await add_document(
-        kb_id_str=kb_id,
-        filename=document_data.filename,
-        file_size=document_data.file_size,
-        content_hash=document_data.content_hash,
-        user_id_str=document_data.user_id,
-        effective_from=document_data.effective_from,
-        effective_until=document_data.effective_until,
-    )
-
-    return {
-        "document_id": doc.id,
-        "status": "queued",
-        "triggered_by": service_name,
     }
 
 
