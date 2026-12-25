@@ -9,8 +9,7 @@
  *
  * Benchmark figures carry their provenance in the `note` field. CiteLatch's
  * own numbers are measured on the internal reliability fixture documented in
- * `docs/evaluation/`; competitor figures are published literature values.
- * Do not add a number without a source.
+ * `docs/evaluation/`. Do not add a number without a source.
  */
 
 import {
@@ -27,8 +26,9 @@ import {
  *
  * The first three run before the answer exists; the last three run after it
  * does. The verifier is natural-language inference against the cited
- * segments — `app/rag/verification/pipeline/nli.py`, served by the local
- * `ollama/gemma3:1b` model configured in `apps/api/config/models.yaml`.
+ * segments — `app/rag/verification/pipeline/nli.py`, served by the active
+ * local model configured in `apps/api/config/models.yaml` (at config 1.39:
+ * `granite4.2:3b` on Ollama, `Llama-3.2-3B-Instruct-4bit` on Apple Silicon MLX).
  */
 export const PIPELINE_STAGES = [
   {
@@ -74,6 +74,6 @@ export const PIPELINE_STAGES = [
  */
 export const PIPELINE_OUTPUT = [
   { label: 'Supported claims', value: 'grounded' },
-  { label: 'Below threshold', value: 'recovered' },
+  { label: 'Non-PASS verdict', value: 'recovery attempted' },
   { label: 'Unrecoverable', value: 'withheld', tone: 'alarm' },
 ]

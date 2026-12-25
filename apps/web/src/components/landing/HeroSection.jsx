@@ -64,7 +64,7 @@ export default function HeroSection() {
               <span className="lx-preview__title">Saved runs</span>
               <span className="lx-preview__chrome-meta">
                 <span className="lx-micro">
-                  2 claims · <span className="lx-signal">1 contradicted</span>
+                  2 claims · <span className="lx-signal">1 unchecked</span>
                 </span>
                 <span className="lx-preview__seal-wrap">
                   <VerificationSeal className="lx-preview__seal" size={22} />
@@ -83,8 +83,9 @@ export default function HeroSection() {
               ))}
 
               <p className="lx-preview__caption">
-                Examples from two saved evaluations. Retrieval scores measure relevance,
-                while the verdict describes whether the passage supports the claim.
+                Two queries from the same saved v1.39 Ollama evaluation. Retrieval scores
+                measure relevance, while the verdict describes whether the passage supports
+                the claim.
               </p>
             </div>
           </div>

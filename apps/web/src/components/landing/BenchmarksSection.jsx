@@ -90,6 +90,14 @@ export default function BenchmarksSection() {
 
         <p className="lx-bench__caption">
           {active.note}{' '}
+          {active.runLink && (
+            <>
+              <a href={active.runLink.href} target="_blank" rel="noreferrer noopener">
+                {active.runLink.linkText}
+              </a>
+              {' · '}
+            </>
+          )}
           {active.link && (
             <a href={active.link.href} target="_blank" rel="noreferrer noopener">
               {active.link.linkText}

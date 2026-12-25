@@ -9,8 +9,7 @@
  *
  * Benchmark figures carry their provenance in the `note` field. CiteLatch's
  * own numbers are measured on the internal reliability fixture documented in
- * `docs/evaluation/`; competitor figures are published literature values.
- * Do not add a number without a source.
+ * `docs/evaluation/`. Do not add a number without a source.
  */
 
 /**
@@ -21,9 +20,9 @@ export const HERO = {
   lede:
     'Ask a question about your documents. CiteLatch checks individual claims against the passages it finds and can retry or abstain when evidence is weak.',
   note: {
-    text: 'In a 33-question probe, retrieval found expected text for 26 of 27 answerable questions (answer accuracy 0.3704 with 17 abstentions).',
-    href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/feature/citelatch-rebrand/docs/engineering/benchmark-results/eval_accuracy_gemma3_1b.json',
-    linkText: 'View the evaluation results',
+    text: 'In an earlier unversioned 33-question gemma3-1b probe (no config_version/commit/timestamp), retrieval recall was 96.3% (26 of 27 answerable), answer accuracy was 37.0% (10 of 27), with 16 abstentions and 1 wrong completed answer (21 total abstentions out of 33).',
+    href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/baseline-v1.39-freeze/docs/engineering/benchmark-results/eval_accuracy_gemma3_1b.json',
+    linkText: 'View the probe JSON',
   },
 }
 
@@ -43,6 +42,8 @@ export const HERO_RECORDS = [
     hash: '5fda135a24cc248e…31835c3b09',
     status: 'supported',
     metric: { label: 'config', value: '1.39' },
+    conflict:
+      'Claim verified as SUPPORTED against Segment 1 (limits-2026.txt), though the answer text cited [Segment 2] — q010 citation correctness scored 0%.',
     sealed: true,
   },
   {
@@ -53,7 +54,7 @@ export const HERO_RECORDS = [
     status: 'unsupported',
     metric: { label: 'state', value: 'UNCHECKED' },
     conflict:
-      'The source says "6 months at full pay" without defining days per month. The derived figure was withheld.',
+      'The source says "Parental leave is granted for 6 months at full pay." without defining days per month. The derived figure was withheld as UNCHECKED.',
     sealed: true,
   },
 ]

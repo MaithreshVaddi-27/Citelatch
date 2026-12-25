@@ -9,8 +9,7 @@
  *
  * Benchmark figures carry their provenance in the `note` field. CiteLatch's
  * own numbers are measured on the internal reliability fixture documented in
- * `docs/evaluation/`; competitor figures are published literature values.
- * Do not add a number without a source.
+ * `docs/evaluation/`. Do not add a number without a source.
  */
 
 /**
@@ -36,13 +35,15 @@ export const BENCHMARK_TABS = [
  * here: every number is ours, and the caption names the exact run.
  */
 const SOURCE =
-  'Frozen 27-query baseline (baseline_v1.jsonl) · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · top_k 8 · KB 6b2dfab7cdef68b0d6f4b03b.'
+  'Frozen 27-query baseline (baseline_v1.jsonl) · config 1.39 · commit 9fbcb8f (per MANIFEST.json) · Ollama granite4.2:3b · top_k 8 · KB 6b2dfab7cdef68b0d6f4b03b.'
 
-const RUN_URL =
-  'https://github.com/MaithreshVaddi-27/Citelatch/blob/feature/citelatch-rebrand/experiments/results/baseline-freeze-20261225/baseline-20261225-v139/citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json'
+const RUN_LINK = {
+  href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/baseline-v1.39-freeze/experiments/results/baseline-freeze-20261225/baseline-20261225-v139/citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json',
+  linkText: 'Raw run JSON',
+}
 
 const METHODOLOGY = {
-  href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/feature/citelatch-rebrand/docs/evaluation/methodology.md',
+  href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/baseline-v1.39-freeze/docs/evaluation/methodology.md',
   linkText: 'Read the methodology',
 }
 
@@ -52,7 +53,8 @@ export const BENCHMARKS = {
     title: 'Retrieval and citation metrics on the frozen fixture',
     desc:
       'How well the retriever placed the gold evidence across the 24 queries with positive judgments, plus citation correctness across all 19 completed answers.',
-    note: `${SOURCE} Raw run JSON: ${RUN_URL}.`,
+    note: `${SOURCE} Retrieval eval uses top_k 8; generation context carried up to 3 segments (lean tier).`,
+    runLink: RUN_LINK,
     link: METHODOLOGY,
     lowerIsBetter: false,
     metrics: [
@@ -92,7 +94,8 @@ export const BENCHMARKS = {
     title: 'End-to-end latency per query',
     desc:
       'Observed terminal time for the whole loop: retrieval, generation, claim decomposition, NLI audit, and up to one recovery attempt. Longer bars are slower.',
-    note: `${SOURCE} Observed terminal time across all 27 queries on an 8 GB Apple M2.`,
+    note: `${SOURCE} Observed terminal time across all 27 queries on an 8 GB Apple M2 (5 s polling granularity, --poll-interval 5.0).`,
+    runLink: RUN_LINK,
     link: METHODOLOGY,
     lowerIsBetter: true,
     metrics: [
@@ -132,7 +135,8 @@ export const BENCHMARKS = {
     title: 'Outcome match by query class',
     desc:
       'The share of queries whose outcome matched the dataset expectation — answered where an answer existed, withheld where evidence did not support one. Not human-judged factual accuracy.',
-    note: `${SOURCE} Each class is scored against the expected outcome recorded in baseline_v1.jsonl.`,
+    note: `${SOURCE} Each class is scored against the expected outcome recorded in baseline_v1.jsonl; q011 matched as completed despite missing "14 days", and q013/q014 reached 50% recall.`,
+    runLink: RUN_LINK,
     link: METHODOLOGY,
     lowerIsBetter: false,
     metrics: [

@@ -9,8 +9,7 @@
  *
  * Benchmark figures carry their provenance in the `note` field. CiteLatch's
  * own numbers are measured on the internal reliability fixture documented in
- * `docs/evaluation/`; competitor figures are published literature values.
- * Do not add a number without a source.
+ * `docs/evaluation/`. Do not add a number without a source.
  */
 
 /**
@@ -19,9 +18,11 @@
  *   experiments/results/baseline-freeze-20261225/baseline-20261225-v139/
  *     citelatch_ollama_granite42_3b_20261225_v139_1.39_20261225T052239199252Z.json
  *
- * Frozen 27-query baseline (`baseline_v1.jsonl`), config 1.39, commit 9fbcb8f,
- * Ollama `granite4.2:3b`, KB `6b2dfab7cdef68b0d6f4b03b`, top_k 8.
- * Corpus: `apps/api/tests/eval/fixtures/corpus/` (7 SHA-256-tracked files).
+ * Frozen 27-query baseline (`baseline_v1.jsonl`), config 1.39, attributed to
+ * commit 9fbcb8f (`git_dirty=false`) in `MANIFEST.json`, Ollama `granite4.2:3b`,
+ * KB `6b2dfab7cdef68b0d6f4b03b`, top_k 8. Latencies are 5 s-polled
+ * (`--poll-interval 5.0`). Corpus: `apps/api/tests/eval/fixtures/corpus/`
+ * (7 SHA-256-tracked files).
  *
  * Every answer, claim, explanation, latency and status below matches the JSON.
  */
@@ -46,7 +47,7 @@ export const SCENARIOS = {
         id: 2,
         status: 'supported',
         text: 'The Account Service API specifies that bearer tokens remain valid for 30 days after they are issued.',
-        citation: 'service-api.md · chunk 0',
+        citation: 'limits-2026.txt · chunk 0',
         explanation:
           "Segment 1 states 'Default token lifetime: 30 days.' Claim 1 is 'The Account Service API specifies that bearer tokens remain valid for 30 days after they are issued.' This matches exactly.",
       },
@@ -61,12 +62,12 @@ export const SCENARIOS = {
       kind: 'grounded',
       title: 'Answered from the current edition',
       body:
-        'Both current documents agree on a 30-day token lifetime. The expired 2025 specification (14 days) was filtered out before generation, and both extracted claims passed the verifier.',
+        'Both current documents agree on a 30-day token lifetime and the expired 2025 specification (14 days) is absent from the retrieved segments. However, the answer cited [Segment 2] while verification linked both claims to Segment 1 (limits-2026.txt), claim 2’s stored explanation also pointed to Segment 1 as "Claim 1", and citation correctness scored 0%.',
       audit:
-        'Harness record (q010): status completed · expected completed · matched.',
+        'Harness record (q010): status completed · expected completed · matched · citation correctness 0% (answer cited [Segment 2], claims linked to Segment 1).',
     },
     provenance:
-      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · analysis 6b2dfba9cdef68b0d6f4b0f9',
+      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f (per MANIFEST.json) · Ollama granite4.2:3b · 5 s poll · analysis 6b2dfba9cdef68b0d6f4b0f9',
   },
 
   conflict_scope: {
@@ -104,12 +105,12 @@ export const SCENARIOS = {
       kind: 'grounded',
       title: 'Distinguished strict vs default limit',
       body:
-        'Two passages cite different request limits (20 rps for strict endpoints vs 100 rps default). Notice that the stored explanation for claim 2 still cites Segment 1 loosely — keeping explanations inspectable exposes verifier flaws.',
+        'Two passages cite different request limits (20 rps for strict endpoints vs 100 rps default). Notice that the stored explanation for claim 2 quotes Segment 1’s 20 rps sentence as if it matched the 100 rps claim — keeping explanations inspectable exposes verifier flaws.',
       audit:
         'Harness record (q015): status completed · expected completed · matched.',
     },
     provenance:
-      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · analysis 6b2dfc40cdef68b0d6f4b175',
+      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f (per MANIFEST.json) · Ollama granite4.2:3b · 5 s poll · analysis 6b2dfc40cdef68b0d6f4b175',
   },
 
   abstention: {
@@ -135,7 +136,7 @@ export const SCENARIOS = {
         'Harness record (q016): status abstained · expected abstained · matched.',
     },
     provenance:
-      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · analysis 6b2dfc56cdef68b0d6f4b188',
+      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f (per MANIFEST.json) · Ollama granite4.2:3b · 5 s poll · analysis 6b2dfc56cdef68b0d6f4b188',
   },
 
   unchecked: {
@@ -177,7 +178,7 @@ export const SCENARIOS = {
         'Harness record (q026): status abstained · expected completed · did not match. Recorded honestly as an over-abstention.',
     },
     provenance:
-      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f · Ollama granite4.2:3b · analysis 6b2dfd5bcdef68b0d6f4b279',
+      'Frozen 27-query baseline · config 1.39 · commit 9fbcb8f (per MANIFEST.json) · Ollama granite4.2:3b · 5 s poll · analysis 6b2dfd5bcdef68b0d6f4b279',
   },
 }
 
