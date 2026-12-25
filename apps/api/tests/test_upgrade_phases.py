@@ -26,6 +26,19 @@ from app.rag.ingestion.parser import (
 from app.security.exceptions import IngestionError
 
 
+@pytest.fixture(autouse=True)
+def _mock_mongo_connected_for_mcp(monkeypatch):
+    """Default MCP tests run with a connected, empty revocation list."""
+    from unittest.mock import AsyncMock, MagicMock
+
+    from app.mcp import server as mcp_server
+
+    monkeypatch.setattr(mcp_server.mongodb_mod, "is_connected", lambda: True)
+    revoked_coll = MagicMock()
+    revoked_coll.find_one = AsyncMock(return_value=None)
+    monkeypatch.setattr(mcp_server, "get_collection", lambda _name: revoked_coll)
+
+
 def test_detect_encoding_samples_head_only(monkeypatch):
     seen_lengths: list[int] = []
     import chardet
@@ -204,6 +217,9 @@ async def test_mcp_list_kbs_scoped_to_bound_user():
             return _gen()
 
     class _Coll:
+        async def find_one(self, _filt):
+            return None
+
         def find(self, filt, proj):
             seen["filter"] = filt
             return _Cursor([])
