@@ -1,17 +1,19 @@
 # CiteLatch Submission Packages
 
-Separate, venue-tailored drafts originally prepared from commit **`490021a`** (`feature/citelatch-rebrand`, `config_version: 1.36`).
+Separate, venue-tailored drafts synced to **`config_version: "1.39"`** (`app 0.1.0`, clean 3-provider `v1.39` baseline in `experiments/results/baseline-freeze-20261225/`, commits `f4baf46`–`f6e3aca`). See **[VENUE_STRATEGY.md](VENUE_STRATEGY.md)** for the full multi-journal strategy, single-submission ethics rules (Paper A = Software vs Paper B = Empirical), APCs, and blockers.
 
-> **Stale Snapshot Notice (2026-12-25):** Commit `490021a` / `config 1.36` is **5 commits and 3 config versions behind `HEAD` (`68d3413`, `config_version: "1.39"`)**: `1.37` reverted `llama_cpp` to compact XML, `1.38` lowered `max_recovery_attempts` `2 → 1`, and `1.39` added the explicit `[Segment 1]` rule to MLX's plain prompt. P0-1 relabeled `main.tex:235` and `ieee_access_draft.tex:114` to `config 1.33`; text sources below are updated where noted, **venue PDFs have not yet been rebuilt** and await a tagged freeze commit + `Q1` venue decision. See [P0-2 freeze review](../../audit-2026-12-25/06-p0-2-version-freeze-review.md).
+> **PDF Rebuild Note:** Text sources below reflect `config 1.39` and the clean `v1.39` runs (`af97067`). Rendered PDFs remain from the earlier snapshot (`f4baf46` / `490021a`) and should be rebuilt only using the chosen venue's official template after `Q1` ratification and the final `baseline-v1.39-freeze` tag.
 
 All quantitative results match retained artifacts verbatim. Nothing has been fabricated: items needing owner confirmation are marked `[AUTHOR TO CONFIRM]` or `[PENDING]`.
 
-| Venue | Source | Rendered PDF | Format / Template | Best For | Extra Work Before Upload |
+| Track | Venue | Source | Rendered PDF | Cost / Model | Extra Work Before Upload |
 |---|---|---|---|---|---|
-| **SoftwareX** *(Elsevier)* | [softwarex_draft.tex](softwarex/softwarex_draft.tex) | [CiteLatch_SoftwareX_Draft.pdf](softwarex/CiteLatch_SoftwareX_Draft.pdf) | LaTeX structured SoftwareX draft + metadata table | Fastest honest journal fit (artifact-first) | Confirm `[AUTHOR TO CONFIRM]` fields, tag `v1.0.0`, compile with Elsevier `cas-sc`/`elsarticle` class |
-| **JOSS** *(Open Journals)* | [paper.md](joss/paper.md) · [paper.bib](joss/paper.bib) | [CiteLatch_JOSS_Draft.pdf](joss/CiteLatch_JOSS_Draft.pdf) | Official JOSS `paper.md` + `paper.bib` | **$0 APC**, public GitHub software review | Add real ORCIDs, tag `v1.0.0`, ensure Zenodo archive DOI (if requested at acceptance) |
-| **PeerJ Computer Science** | [peerj_cs_guide_and_declarations.md](peerj-cs/peerj_cs_guide_and_declarations.md) | [CiteLatch_PeerJ_CS_Guide.pdf](peerj-cs/CiteLatch_PeerJ_CS_Guide.pdf) | Full manuscript checklist + declarations | Empirical paper welcoming null/negative findings (`p=1.0`) | Collect `Q7` paired blinded human eval + counterbalanced `v1.39` `n=30+` run |
-| **IEEE Access** | [ieee_access_draft.tex](ieee-access/ieee_access_draft.tex) | [CiteLatch_IEEE_Access_Draft.pdf](ieee-access/CiteLatch_IEEE_Access_Draft.pdf) | `IEEEtran` journal LaTeX draft | Broad systems/AI journal (check APC/indexing) | Collect `Q7` + scaled `v1.39` eval, insert official `ieeeaccess.cls` and author photos/bios |
+| **A (Software)** | **JOSS** *(Open Journals)* | [joss/paper.md](joss/paper.md) · [paper.bib](joss/paper.bib) | [CiteLatch_JOSS_Draft.pdf](joss/CiteLatch_JOSS_Draft.pdf) *(stale)* | **$0 APC** | Eligible **~2027-02-27** (6-mo rule), ORCIDs, AI disclosure, Zenodo DOI, impact evidence |
+| **A (Software)** | **JORS** *(Ubiquity Press)* | [jors/jors_draft.md](jors/jors_draft.md) | *(pending official template)* | ~$330–$490 *(verify)* | Zenodo DOI, declarations, Ubiquity LaTeX/DOCX formatting |
+| **A (Software)** | **SoftwareX** *(Elsevier)* | [softwarex/softwarex_draft.tex](softwarex/softwarex_draft.tex) | [CiteLatch_SoftwareX_Draft.pdf](softwarex/CiteLatch_SoftwareX_Draft.pdf) *(stale)* | ~$1,920 *(verify; waivers)* | Official `elsarticle`/`cas-sc` class, Zenodo DOI, CRediT/funding/AI statements |
+| **B (Empirical)** | **TMLR** *(OpenReview)* | [tmlr/tmlr_outline.md](tmlr/tmlr_outline.md) | *(outline only)* | **$0 APC** | Counterbalanced rerun, independent verifier, `Q7` human eval (κ), `tmlr.sty` |
+| **B (Empirical)** | **PeerJ Computer Science** | [peerj-cs/peerj_cs_guide_and_declarations.md](peerj-cs/peerj_cs_guide_and_declarations.md) | [CiteLatch_PeerJ_CS_Guide.pdf](peerj-cs/CiteLatch_PeerJ_CS_Guide.pdf) *(stale)* | ~$2,370 *(verify; AIM/waivers)* | `Q7` human eval, counterbalanced `v1.39` rerun, declarations |
+| **B (Empirical)** | **IEEE Access** | [ieee-access/ieee_access_draft.tex](ieee-access/ieee_access_draft.tex) | [CiteLatch_IEEE_Access_Draft.pdf](ieee-access/CiteLatch_IEEE_Access_Draft.pdf) *(stale)* | **$2,160 + tax** | `Q7` + scaled eval, `ieeeaccess.cls`, author photos/bios, funding |
 
 ## Authors & Affiliations (from `main.tex`)
 

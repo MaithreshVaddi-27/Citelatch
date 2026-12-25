@@ -54,7 +54,7 @@ The pipeline executes eight stages: *Query → Route → Hybrid Retrieve → Gro
 
 # Research impact statement
 
-CiteLatch has been exercised on a frozen 27-query policy fixture (`baseline_v1.jsonl`), a 10-item WikiContradict prompt A/B pilot across all four providers, and historical paired pilots over ASQA [@stelmakh2022asqa], WikiContradict [@hou2024wikicontradict], RAGTruth [@niu2024ragtruth], HaluEval-QA [@li2023halueval], and FEVER. All retained counts, scripts, and limits are published in the repository (`docs/final-audit/evaluation-report-2026-12-24.md`) without claiming superiority or human-validated factual accuracy.
+CiteLatch has been exercised on a frozen 27-query policy fixture (`baseline_v1.jsonl`, complete clean 3-provider `config 1.39` baseline in `experiments/results/baseline-freeze-20261225/`: Ollama `22/27`, `cit 0.7632 (19/19)`; MLX `22/27`, `cit 1.0000 (16/19)`; Llama App `20/27`, `cit 1.0000 (2/19)`), a 10-item WikiContradict pilot (`v1.34`–`v1.35`), and historical paired pilots over ASQA [@stelmakh2022asqa], WikiContradict [@hou2024wikicontradict], RAGTruth [@niu2024ragtruth], HaluEval-QA [@li2023halueval], and FEVER [@thorne2018fever]. All retained counts, scripts, checksums (`SHA256SUMS`), and limits are published in the repository (`docs/final-audit/evaluation-report-2026-12-24.md`) without claiming superiority or human-validated factual accuracy.
 
 # AI usage disclosure
 
