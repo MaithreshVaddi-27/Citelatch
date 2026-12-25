@@ -88,7 +88,7 @@ def load_ports() -> dict[str, int]:
 
 def state_dir() -> Path:
     """Per-repository scratch dir under the OS temp folder."""
-    override = os.environ.get("CITELATCH_STATE_DIR") or os.environ.get("TRUSTRAG_STATE_DIR")
+    override = os.environ.get("CITELATCH_STATE_DIR")
     base = Path(override) if override else Path(tempfile.gettempdir()) / "citelatch-serve"
     # Used only to namespace scratch files, never for security.
     key = hashlib.sha1(str(REPO).encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
@@ -299,7 +299,7 @@ def clear_stale_listeners(service: str, ports: dict[str, int], state: dict) -> N
 def find_python() -> str | None:
     """Backend interpreter: explicit override, project venv, then PATH."""
     candidates = []
-    override = os.environ.get("CITELATCH_PYTHON") or os.environ.get("TRUSTRAG_PYTHON")
+    override = os.environ.get("CITELATCH_PYTHON")
     if override:
         candidates.append(override)
     candidates += [

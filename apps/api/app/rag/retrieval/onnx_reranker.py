@@ -148,7 +148,7 @@ class ONNXCrossEncoder:
         except Exception as exc:
             logger.debug("Reranker batch fell back to 16", error=str(exc))
         try:
-            _tier = os.getenv("CITELATCH_TIER") or os.getenv("TRUSTRAG_TIER") or ""
+            _tier = os.getenv("CITELATCH_TIER") or ""
             _lean = (_tier.strip().lower() == "lean") or int(os.getenv("OMP_NUM_THREADS", "4")) <= 2
         except ValueError:
             _lean = False

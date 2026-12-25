@@ -10,11 +10,14 @@
 import { test, expect } from '@playwright/test'
 
 const LIVE_ENABLED = process.env.E2E_LIVE_STACK === '1'
-const EMAIL = process.env.E2E_TEST_EMAIL || 'p1verify@example.com'
-const PASSWORD = process.env.E2E_TEST_PASSWORD || 'VerifyPass123!@#'
+const EMAIL = process.env.E2E_TEST_EMAIL || ''
+const PASSWORD = process.env.E2E_TEST_PASSWORD || ''
 
 test.describe('live stack workbench flow', () => {
-  test.skip(!LIVE_ENABLED, 'Set E2E_LIVE_STACK=1 with running backend + LLM server to run')
+  test.skip(
+    !LIVE_ENABLED || !EMAIL || !PASSWORD,
+    'Set E2E_LIVE_STACK=1, E2E_TEST_EMAIL, and E2E_TEST_PASSWORD with a running stack to run',
+  )
 
   test('login → kbs → documents → playground → export → claims & conflicts', async ({
     page,

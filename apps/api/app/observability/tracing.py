@@ -32,10 +32,7 @@ def init_tracing() -> None:
     # off-box. Require explicit opt-in, not just a stray key in the env.
     if (
         langsmith_api_key
-        and (
-            os.getenv("CITELATCH_TRACING", "").lower() in ("1", "true", "on")
-            or os.getenv("TRUSTRAG_TRACING", "").lower() in ("1", "true", "on")
-        )
+        and os.getenv("CITELATCH_TRACING", "").lower() in ("1", "true", "on")
         and os.getenv("LANGCHAIN_TRACING_V2", "").lower() == "true"
     ):
         os.environ["LANGCHAIN_TRACING_V2"] = "true"
