@@ -4,7 +4,7 @@ import { openAnalysisStream } from '@/lib/httpClient'
 
 const TERMINAL_STATUSES = new Set(['completed', 'abstained', 'failed', 'outage'])
 const POLL_INTERVAL_MS = 2000
-const OBSERVATION_LIMIT_MS = 300_000
+const OBSERVATION_LIMIT_MS = 600_000
 const DETAIL_WAIT_MS = 10_000
 
 async function withDeadline(promise, ms) {

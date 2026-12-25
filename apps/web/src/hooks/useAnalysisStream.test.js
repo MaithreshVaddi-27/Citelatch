@@ -58,7 +58,7 @@ describe('useAnalysisStream reconciliation', () => {
     const callbacks = handlers()
 
     await act(() => result.current.startAnalysis(params, callbacks))
-    await vi.advanceTimersByTimeAsync(300_000)
+    await vi.advanceTimersByTimeAsync(600_000)
 
     expect(callbacks.onComplete).not.toHaveBeenCalled()
     expect(callbacks.onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({

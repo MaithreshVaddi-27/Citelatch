@@ -91,7 +91,7 @@ describe('PlaygroundPage analysis observation', () => {
       analysisService.trace.mockResolvedValue([])
       openAnalysisStream.mockResolvedValueOnce({ close: vi.fn() })
       await act(() => { fireEvent.click(run) })
-      await act(() => vi.advanceTimersByTimeAsync(300_000))
+      await act(() => vi.advanceTimersByTimeAsync(600_000))
 
       const warning = /may still be running; check Activity/
       const alert = screen.getByText(warning).closest('[role="alert"]')

@@ -13,7 +13,11 @@ import VerificationSeal from '@/components/landing/VerificationSeal'
  */
 export default function AuthLayout({ children, title, subtitle }) {
   return (
-    <main id="main-content" className="lx-auth" aria-label="Main content">
+    <>
+      <a href="#main-content" className="lx-skip-link">
+        Skip to content
+      </a>
+      <main id="main-content" className="lx-auth" aria-label="Main content">
       <div className="lx-auth__column">
         <Link to="/" className="lx-auth__back">
           <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -50,5 +54,6 @@ export default function AuthLayout({ children, title, subtitle }) {
         </div>
       </div>
     </main>
+    </>
   )
 }

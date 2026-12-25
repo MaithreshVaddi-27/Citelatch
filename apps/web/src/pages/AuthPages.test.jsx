@@ -40,13 +40,14 @@ describe('RegisterPage', () => {
     )
 
     const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(6)
     const unmet = items.filter((li) => !li.className.includes('--met'))
     expect(unmet).toHaveLength(5)
 
     setValue('#reg-password', 'CorrectHorse1!')
     expect(
       screen.getAllByRole('listitem').filter((li) => li.className.includes('--met')),
-    ).toHaveLength(5)
+    ).toHaveLength(6)
   })
 
   it('names what the password still needs, and focuses the field', async () => {

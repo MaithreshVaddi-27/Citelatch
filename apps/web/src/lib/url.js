@@ -7,11 +7,8 @@ export function isSafeHttpUrl(rawUrl, { allowRelative = false } = {}) {
   const trimmed = rawUrl.trim()
   if (!trimmed) return false
 
-  if (
-    allowRelative &&
-    (trimmed.startsWith('/') || trimmed.startsWith('#') || trimmed.startsWith('\\'))
-  ) {
-    // Reject protocol-relative forms: //evil.example, /\evil.example, \\evil.example
+  if (allowRelative && (trimmed.startsWith('/') || trimmed.startsWith('#'))) {
+    // Reject protocol-relative forms: //evil.example, /\evil.example
     // (browsers normalise backslashes to slashes).
     const second = trimmed[1]
     return second !== '/' && second !== '\\'

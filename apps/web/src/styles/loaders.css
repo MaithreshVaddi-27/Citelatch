@@ -12,7 +12,7 @@
 .thinking-orbs {
   display: inline-flex;
   align-items: center;
-  gap: calc(var(--icon-stroke) * 0.3);
+  gap: 0.35em;
   font-size: 10px; /* sizing unit for the orbs, never body text */
 }
 
