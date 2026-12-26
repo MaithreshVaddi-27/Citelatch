@@ -225,7 +225,21 @@ class ONNXBGEEmbeddings(Embeddings):
             except Exception:
                 step = max(1, int(os.getenv("EMBEDDING_BATCH_SIZE", "8") or 8))
         # Queries are short: cap padding length to avoid wasted compute.
+        # Warn loudly (instead of silently truncating) when a long query
+        # exceeds the dense cap (sparse leg still indexes all tokens).
         encode_max = min(self.max_seq_length, 128) if is_query else self.max_seq_length
+        if is_query:
+            for qtext in texts:
+                if len(qtext) > encode_max * 2:
+                    raw_ids = self.tokenizer.encode(
+                        qtext, add_special_tokens=True, truncation=False
+                    )
+                    if len(raw_ids) > encode_max:
+                        logger.warning(
+                            "Dense query truncated to max_length; sparse leg retains full query",
+                            tokens=len(raw_ids),
+                            max_length=encode_max,
+                        )
 
         for start in range(0, len(texts), step):
             sub = texts[start : start + step]

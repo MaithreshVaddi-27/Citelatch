@@ -513,6 +513,19 @@ def registry_status() -> dict[str, Any]:
     """
     cfg = get_model_config()
     settings = get_settings()
+    reranker_available = False
+    if cfg.reranker_enabled:
+        if cfg.reranker_use_onnx:
+            onnx_path = cfg.reranker_onnx_model_path
+            if onnx_path:
+                resolved_onnx = Path(onnx_path)
+            else:
+                api_base = Path(__file__).parent.parent.parent
+                cache_dir = (api_base / cfg.embedding_cache_dir).resolve()
+                resolved_onnx = _resolve_reranker_onnx_path(cache_dir, cfg.reranker_model)
+            reranker_available = resolved_onnx.exists()
+        else:
+            reranker_available = True
     return {
         "config_version": cfg.config_version,
         "llm_provider": cfg.llm_provider,
@@ -527,5 +540,7 @@ def registry_status() -> dict[str, Any]:
         "tavily_configured": bool(settings.tavily_api_key),
         "gemini_configured": bool(settings.gemini_api_key),
         "reranker_enabled": cfg.reranker_enabled,
+        "reranker_available": reranker_available,
+        "reranker_active": bool(cfg.reranker_enabled and reranker_available),
         "reranker_model": cfg.reranker_model if cfg.reranker_enabled else None,
     }

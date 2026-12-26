@@ -326,6 +326,14 @@ jobs:
           uv pip install --system --require-hashes -r "${{ runner.temp }}/requirements-ci.txt"
           uv pip install --system --no-deps -e .
 
+      - name: Run live-store integration tests (MongoDB + embedded Qdrant)
+        # P1-6: real mongo:7 service container + real embedded Qdrant (not mocked).
+        working-directory: apps/api
+        env:
+          RUN_LIVE_INTEGRATION: "1"
+          LIVE_MONGO_URI: mongodb://127.0.0.1:27017
+        run: pytest tests/test_live_stores_integration.py -v --no-cov
+
       - name: Start backend API
         working-directory: apps/api
         env:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -429,3 +430,61 @@ async def test_f20_unscoped_legacy_token_rejected_for_local_llm_status():
         await mcp_server.handle_tool_call(
             "local_llm_status", {"provider": "both", "service_token": token}
         )
+
+
+def test_f19_registry_status_reports_missing_onnx_reranker(tmp_path: Path):
+    """F-19: registry_status distinguishes configured reranker_enabled from available ONNX."""
+    from app.llm import model_registry
+
+    missing_onnx = str(tmp_path / "does-not-exist.onnx")
+    fake_cfg = SimpleNamespace(
+        config_version="1.39",
+        llm_provider="ollama",
+        llm_model="granite4.2:3b",
+        embedding_model="BAAI/bge-small-en-v1.5",
+        embedding_dimensionality=384,
+        embedding_version="1",
+        verification_provider="ollama",
+        verification_model="granite4.2:3b",
+        reranker_enabled=True,
+        reranker_use_onnx=True,
+        reranker_onnx_model_path=missing_onnx,
+        reranker_model="cross-encoder/ms-marco-MiniLM-L-6-v2",
+        embedding_cache_dir=".model_cache",
+    )
+    fake_settings = SimpleNamespace(search_provider="tavily", tavily_api_key="", gemini_api_key="")
+    with (
+        patch.object(model_registry, "get_model_config", return_value=fake_cfg),
+        patch.object(model_registry, "get_settings", return_value=fake_settings),
+    ):
+        status = model_registry.registry_status()
+    assert status["reranker_enabled"] is True
+    assert status["reranker_available"] is False
+    assert status["reranker_active"] is False
+
+
+def test_f18_dense_query_logs_warning_when_truncated():
+    """F-18: Long query exceeding 128 tokens emits a truncation warning."""
+    import numpy as np
+
+    from app.rag.embedding import engine as eng_mod
+
+    wrapper = object.__new__(eng_mod.ONNXBGEEmbeddings)
+    wrapper._is_bge = False
+    wrapper._query_instruction = ""
+    wrapper.max_seq_length = 512
+    wrapper.embedding_dim = 4
+    wrapper.embed_micro_batch_override = 1
+    wrapper.output_names = ["embeddings"]
+    fake_tok = MagicMock()
+    fake_tok.encode.return_value = list(range(200))
+    fake_tok.return_value = {
+        "input_ids": np.zeros((1, 128), dtype=np.int64),
+        "attention_mask": np.ones((1, 128), dtype=np.int64),
+    }
+    wrapper.tokenizer = fake_tok
+    wrapper.session = MagicMock(run=MagicMock(return_value=[np.zeros((1, 4), dtype=np.float32)]))
+    with patch.object(eng_mod.logger, "warning") as warn_mock:
+        wrapper.embed_query("word " * 100)
+    warn_mock.assert_called_once()
+    assert "truncated" in warn_mock.call_args.args[0].lower()
