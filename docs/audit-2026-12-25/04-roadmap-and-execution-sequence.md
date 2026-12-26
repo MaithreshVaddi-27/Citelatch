@@ -30,7 +30,7 @@ version freeze precedes final numbers.
 
 - Recovery mapping completeness (**F-09 FIXED**); context-compression: implement or delete config (F-07); fused-verify docs honesty (F-08 — label Gemini-only in yaml/README).
 - Chunking reload (**F-10 FIXED**); stale-point deletion on re-ingest (**F-11 FIXED**); self-heal status check + raw sparse BM25 (**F-12 FIXED 2026-12-26**); Tavily trace events (**F-13 FIXED**, `traceEvents.js` +7 events); query-time payload filters + `list_analysis_claims` owner check (**F-14 FIXED 2026-12-26**).
-- Staging JWT placeholder reject (**F-15 FIXED**); proxy-aware lockout identity (**F-16 FIXED**); reranker caching (**F-17 FIXED**); dense-leg token-cap disclosure (**F-18 FIXED 2026-12-26**); reranker-status honesty (**F-19 FIXED 2026-12-26**); MCP revocation-when-down + unscoped `local_llm_status` denied (**F-20 FIXED 2026-12-26**); de-mock production paths (F-21).
+- Staging JWT placeholder reject (**F-15 FIXED**); proxy-aware lockout identity (**F-16 FIXED**); reranker caching (**F-17 FIXED**); dense-leg token-cap disclosure (**F-18 FIXED 2026-12-26**); reranker-status honesty (**F-19 FIXED 2026-12-26**); MCP revocation-when-down + unscoped `local_llm_status` denied (**F-20 FIXED 2026-12-26**); de-mock `runtime.py` (**F-21 FIXED 2026-12-26**).
 - Staging CORS regex narrowing (S-01); rate-limit Redis-backed if scaling beyond 1 worker (S-02); AV deps honesty (F-30: bundle ClamAV or label EICAR-only in UI).
 - `experiments/scripts/` Ruff debt (99 errors); unify setup docs (`setup.sh` vs README).
 

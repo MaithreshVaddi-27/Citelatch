@@ -106,7 +106,7 @@ async def test_generation_abstention_on_empty_context():
     assert answer == "ABSTAIN"
 
 
-@patch("app.rag.generation.generator.get_llm")
+@patch("app.rag.generation.runtime.get_llm")
 @pytest.mark.asyncio
 async def test_generation_successful_call(mock_get_llm):
     # Mock LangChain ChatGoogleGenerativeAI call
@@ -137,7 +137,7 @@ async def test_generation_successful_call(mock_get_llm):
 async def test_ollama_generation_preserves_concise_answers(content, expected):
     from app.config import get_model_config
 
-    with patch("app.rag.generation.generator.get_llm") as get_llm:
+    with patch("app.rag.generation.runtime.get_llm") as get_llm:
         get_llm.return_value.ainvoke = AsyncMock(return_value=MagicMock(content=content))
         answer = await generate_grounded_answer(
             "When does the festival open?",
@@ -159,7 +159,7 @@ async def test_truncated_answer_is_a_generation_error(reason):
     response = MagicMock(
         content="Always allowed unless", response_metadata={"finish_reason": reason}
     )
-    with patch("app.rag.generation.generator.get_llm") as get_llm:
+    with patch("app.rag.generation.runtime.get_llm") as get_llm:
         get_llm.return_value.ainvoke = AsyncMock(return_value=response)
         with pytest.raises(GenerationError, match="truncated"):
             await generate_grounded_answer("Is it allowed?", [{"text": "Allowed unless closed."}])

@@ -355,6 +355,12 @@ class ModelConfig:
 
     @property
     def fused_decompose_verify(self) -> bool:
+        """Fuse claim decomposition and NLI verification into one call.
+
+        Only reachable when ``not is_small_model(...) and not is_reasoning_model(...)``
+        (e.g., cloud Gemini). All shipped local <=3B defaults fall back to separate
+        decomposition and verification calls even when this flag is true.
+        """
         val = self._get("verification", "fused_decompose_verify", required=False)
         env_val = os.environ.get("FUSED_DECOMPOSE_VERIFY")
         if env_val is not None:
@@ -871,9 +877,10 @@ class ModelConfig:
             return _parse_bool(env_val)
         return _parse_bool(value, True)
 
-    # ── Context Compression ─────────────────────────────────────────
+    # ── Context Compression (RESERVED / UNUSED — zero runtime callers) ──
     @property
     def context_compression_enabled(self) -> bool:
+        """Reserved config field; currently has zero runtime callers."""
         value = self._get("optimization", "context_compression_enabled", required=False)
         env_val = os.environ.get("CONTEXT_COMPRESSION_ENABLED")
         if env_val is not None:
