@@ -137,7 +137,7 @@ function CollectionRows({ kb, isOpen, onToggle, onDelete }) {
               onClick={onToggle}
               aria-expanded={isOpen}
               aria-controls={bodyId}
-              className="min-w-0 flex-1 text-left focus:outline-none focus-visible:underline"
+              className="min-w-0 flex-1 text-left focus-visible:underline"
             >
               <span className="block truncate text-silver-100 hover:text-gold-300 transition-colors">
                 {kb.name}

@@ -1,10 +1,11 @@
 /**
- * CiteLatch — Opt-in Live Stack Playwright E2E Workflow (I-14).
+ * CiteLatch — Opt-in Live Stack Route Smoke E2E (I-14).
  *
- * Exercises the full live workbench flow when `E2E_LIVE_STACK=1` is set
- * (backend + MongoDB + Qdrant + active local inference server):
- *   login -> /kbs upload -> /documents/:id chunks -> /playground SSE ->
- *   /analyses/:id trace -> JSON-LD export -> /claims & /conflicts.
+ * When `E2E_LIVE_STACK=1`, `E2E_TEST_EMAIL`, and `E2E_TEST_PASSWORD` are set
+ * against a running stack, verifies authenticated login and route rendering
+ * (`/dashboard`, `/knowledge-bases`, `/playground`, `/claims`, `/conflicts`)
+ * with zero console/page errors. Document upload, SSE streaming, and JSON-LD
+ * export are NOT yet exercised by this spec.
  */
 
 import { test, expect } from '@playwright/test'

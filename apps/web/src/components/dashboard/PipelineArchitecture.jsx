@@ -73,8 +73,9 @@ export function PipelineArchitecture() {
           The closed-loop reliability engine
         </h2>
         <p className="lx-body mt-2 max-w-[62ch]">
-          A deterministic pipeline that stops a hallucination leaving the
-          system, by verifying every claim before the answer is emitted.
+          A verification pipeline that checks each claim against retrieved
+          passages and withholds answers that fail policy, reducing—not
+          eliminating—unsupported output.
         </p>
       </div>
 

@@ -50,11 +50,11 @@ export const FOOTER = {
   legal: [
     {
       label: 'Licence',
-      href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/feature/citelatch-rebrand/LICENSE',
+      href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/e7f902d/LICENSE',
     },
     {
       label: 'Methodology',
-      href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/feature/citelatch-rebrand/docs/evaluation/methodology.md',
+      href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/e7f902d/docs/evaluation/methodology.md',
     },
     {
       label: 'Source',

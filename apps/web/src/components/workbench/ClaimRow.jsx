@@ -46,9 +46,9 @@ export default function ClaimRow({ claim, index, evidence, isExpanded, onToggle,
           aria-label={`Claim ${index}: ${isExpanded ? 'Collapse detail' : 'Expand detail'} — ${claim.text}`}
           className="flex min-w-0 flex-1 basis-44 cursor-pointer items-start justify-between gap-3 bg-transparent p-0 text-left"
         >
-          <p className="min-w-0 flex-1 break-words text-[var(--size-body)] leading-relaxed text-silver-100">
+          <span className="block min-w-0 flex-1 break-words text-[var(--size-body)] leading-relaxed text-silver-100">
             {claim.text}
-          </p>
+          </span>
           <span className="lx-icon-btn mt-0.5 h-8 w-8 shrink-0" aria-hidden="true">
             {isExpanded ? (
               <ChevronDown size={14} strokeWidth={1.75} />

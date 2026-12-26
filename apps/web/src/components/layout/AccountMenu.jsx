@@ -26,10 +26,32 @@ export function AccountMenu() {
   useEffect(() => {
     if (!isOpen) return undefined
 
+    const getItems = () =>
+      Array.from(panelRef.current?.querySelectorAll('[role="menuitem"]') ?? [])
+    const items = getItems()
+    if (items.length > 0) items[0].focus()
+
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         setIsOpen(false)
         triggerRef.current?.focus()
+        return
+      }
+      const menuItems = getItems()
+      if (!menuItems.length) return
+      const currentIdx = menuItems.indexOf(document.activeElement)
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        menuItems[(currentIdx + 1) % menuItems.length].focus()
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        menuItems[(currentIdx - 1 + menuItems.length) % menuItems.length].focus()
+      } else if (event.key === 'Home') {
+        event.preventDefault()
+        menuItems[0].focus()
+      } else if (event.key === 'End') {
+        event.preventDefault()
+        menuItems[menuItems.length - 1].focus()
       }
     }
 
