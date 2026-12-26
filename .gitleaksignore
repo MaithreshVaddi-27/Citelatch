@@ -47,3 +47,8 @@ b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e6-fixture-v131-202
 
 # Public Hugging Face git commit SHA for BAAI/bge-small-en-v1.5 (not a secret).
 5425d1c3e87a0f1a25e853d168f6759669728d89:scripts/setup/export_bge_onnx.py:generic-api-key:52
+
+# Public Hugging Face git commit SHAs for BAAI/bge-small-en-v1.5 and cross-encoder/ms-marco-MiniLM-L-6-v2
+# documented as commented examples in .env.example (match settings.py:147,155; not secrets).
+3d31ffde55321a016f7d2bab18d9300469112c7c:.env.example:generic-api-key:218
+3d31ffde55321a016f7d2bab18d9300469112c7c:.env.example:generic-api-key:219
