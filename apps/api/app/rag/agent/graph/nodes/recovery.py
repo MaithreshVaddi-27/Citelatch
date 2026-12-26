@@ -144,13 +144,19 @@ def _select_recovery_strategy(
 
     Mapping per UPGRADE_PLAN §8:
     - RETRIEVAL_FAILURE / RETRIEVAL_OUTAGE / RETRIEVAL_ERROR → query_rewrite
+      (note: verification_node already exhausts attempts on RETRIEVAL_OUTAGE)
     - LOW_COVERAGE / EVIDENCE_CONFLICT → re_retrieve (expand search)
     - VERIFICATION_TIMEOUT / VERIFICATION_ERROR / VERIFICATION_FAILURE → regenerate
     - GENERATION_ERROR → regenerate
+    - VERIFICATION_UNAVAILABLE / GENERATION_DEGENERATE → none (terminal, do not retry)
     - Fallback to config priority for undiagnosed failures
     """
     if diagnosis is None:
         diagnosis = state.get("diagnosis_type")
+
+    # Non-retryable terminal conditions: avoid wasting a query-rewrite round.
+    if diagnosis in ("VERIFICATION_UNAVAILABLE", "GENERATION_DEGENERATE"):
+        return "none"
 
     # Direct mapping from diagnosis to strategy
     if diagnosis in ("RETRIEVAL_FAILURE", "RETRIEVAL_OUTAGE", "RETRIEVAL_ERROR"):

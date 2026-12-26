@@ -259,6 +259,7 @@ async def test_pipeline_payload_carries_ocr_provenance():
 
     mock_client = MagicMock()
     mock_client.upsert = AsyncMock()
+    mock_client.delete = AsyncMock()
     mock_collection = MagicMock()
     mock_collection.find_one = AsyncMock(
         return_value={
@@ -312,6 +313,7 @@ async def test_pipeline_saves_page_image_once_per_page(tmp_path, monkeypatch):
     png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
     mock_client = MagicMock()
     mock_client.upsert = AsyncMock()
+    mock_client.delete = AsyncMock()
     mock_collection = MagicMock()
     mock_collection.find_one = AsyncMock(
         return_value={

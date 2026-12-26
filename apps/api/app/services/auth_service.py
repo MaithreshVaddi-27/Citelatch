@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
+from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from app.api.v1.schemas.auth import UserRegister, UserResponse
@@ -102,7 +103,9 @@ async def _is_locked_out(email: str, client_ip: str | None = None) -> bool:
         return True
     if await _is_doc_locked(coll, f"{email}|*", account_limit, now_dt):
         return True
-    return await _is_doc_locked(coll, email, per_ip_limit, now_dt)
+    if not client_ip:
+        return await _is_doc_locked(coll, email, per_ip_limit, now_dt)
+    return False
 
 
 async def _bump_failure_counter(
@@ -113,19 +116,24 @@ async def _bump_failure_counter(
     now_dt: datetime,
     client_ip: str | None,
 ) -> None:
-    existing = await coll.find_one({"_id": doc_id})
-    prior = int((existing or {}).get("count", 0))
+    updated = await coll.find_one_and_update(
+        {"_id": doc_id},
+        {
+            "$inc": {"count": 1},
+            "$set": {"client_ip": client_ip},
+        },
+        upsert=True,
+        return_document=ReturnDocument.AFTER,
+    )
+    count = int((updated or {}).get("count", 1))
+    prior = max(0, count - 1)
     # Exponential escalation: each full window of failures doubles the lockout.
     multiplier = 2 ** (prior // max(1, step))
     window = base_window * multiplier
     window_expires = datetime.fromtimestamp(now_dt.timestamp() + window, tz=UTC)
     await coll.update_one(
         {"_id": doc_id},
-        {
-            "$inc": {"count": 1},
-            "$set": {"window_expires": window_expires, "client_ip": client_ip},
-        },
-        upsert=True,
+        {"$max": {"window_expires": window_expires}},
     )
 
 

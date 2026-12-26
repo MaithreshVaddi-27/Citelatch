@@ -299,6 +299,29 @@ async def _index_parsed_chunks(
             batch = points[offset : offset + upsert_batch]
             await qdrant_client.upsert(collection_name=collection_name, points=batch)
 
+        # Prune stale trailing chunks from a previous longer ingest of the same
+        # document ID. Runs AFTER upsert so a transient failure never leaves the
+        # document without vectors.
+        if points:
+            stale_from_index = max(int(c["chunk_index"]) for c in chunks) + 1
+            await qdrant_client.delete(
+                collection_name=collection_name,
+                points_selector=models.FilterSelector(
+                    filter=models.Filter(
+                        must=[
+                            models.FieldCondition(
+                                key="document_id",
+                                match=models.MatchValue(value=doc_id_str),
+                            ),
+                            models.FieldCondition(
+                                key="chunk_index",
+                                range=models.Range(gte=stale_from_index),
+                            ),
+                        ]
+                    )
+                ),
+            )
+
         logger.info("Incremental indexing completed", doc_id=doc_id_str, chunks=len(points))
 
         # 5. Mark document completed (or degraded on partial OCR failure)

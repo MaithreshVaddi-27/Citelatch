@@ -484,10 +484,18 @@ def get_reranker():  # type: ignore[return]
     device = get_optimal_torch_device()
     logger.debug("Reranker target device", device=device)
 
+    cache_key = ("torch", cfg.reranker_model.lower(), str(device))
     try:
-        if settings.hf_token:
-            return CrossEncoder(cfg.reranker_model, token=settings.hf_token, device=device)
-        return CrossEncoder(cfg.reranker_model, device=device)
+        with _reranker_lock:
+            cached = _reranker_cache.get(cache_key)
+            if cached is not None:
+                return cached
+            if settings.hf_token:
+                instance = CrossEncoder(cfg.reranker_model, token=settings.hf_token, device=device)
+            else:
+                instance = CrossEncoder(cfg.reranker_model, device=device)
+            _reranker_cache[cache_key] = instance
+            return instance
     except Exception as exc:
         raise ConfigurationError(
             f"Failed to initialize reranker '{cfg.reranker_model}'",

@@ -391,14 +391,16 @@ class LayoutAwareChunkingStrategy(ChunkingStrategy):
 
 # Global strategy instance
 _chunking_strategy: ChunkingStrategy | None = None
+_chunking_strategy_name: str | None = None
 
 
 def get_chunking_strategy() -> ChunkingStrategy:
     """Get the global chunking strategy instance from models.yaml config."""
-    global _chunking_strategy
-    if _chunking_strategy is None:
-        strategy_name = _get_strategy_from_config()
+    global _chunking_strategy, _chunking_strategy_name
+    strategy_name = _get_strategy_from_config()
+    if _chunking_strategy is None or _chunking_strategy_name != strategy_name:
         _chunking_strategy = _create_strategy(strategy_name)
+        _chunking_strategy_name = strategy_name
     return _chunking_strategy
 
 
@@ -422,5 +424,6 @@ def _create_strategy(strategy_name: str) -> ChunkingStrategy:
 
 def clear_chunking_strategy() -> None:
     """Clear the cached chunking strategy (useful for config reloads)."""
-    global _chunking_strategy
+    global _chunking_strategy, _chunking_strategy_name
     _chunking_strategy = None
+    _chunking_strategy_name = None

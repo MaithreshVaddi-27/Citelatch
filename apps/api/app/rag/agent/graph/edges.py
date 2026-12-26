@@ -46,7 +46,12 @@ def should_recover(state: AgentState) -> str:
             mark_budget_exhausted(state)
         return "end"
     # Check budget exhaustion (set by recovery_node when budget exceeded)
-    if state.get("diagnosis_type") == "RECOVERY_BUDGET_EXHAUSTED":
+    # and terminal non-retryable failure diagnoses.
+    if state.get("diagnosis_type") in (
+        "RECOVERY_BUDGET_EXHAUSTED",
+        "VERIFICATION_UNAVAILABLE",
+        "GENERATION_DEGENERATE",
+    ):
         return "end"
     return "recover"
 

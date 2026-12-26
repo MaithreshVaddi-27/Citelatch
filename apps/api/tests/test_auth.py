@@ -275,16 +275,27 @@ async def test_distributed_failed_logins_trigger_account_lockout():
     async def fake_find_one(query):
         return store.get(query["_id"])
 
+    async def fake_find_one_and_update(query, update, upsert=False, return_document=None):
+        doc_id = query["_id"]
+        doc = store.setdefault(doc_id, {"_id": doc_id, "count": 0})
+        doc["count"] += update.get("$inc", {}).get("count", 0)
+        doc.update(update.get("$set", {}))
+        return dict(doc)
+
     async def fake_update_one(query, update, upsert=False):
         doc_id = query["_id"]
         doc = store.setdefault(doc_id, {"_id": doc_id, "count": 0})
         doc["count"] += update.get("$inc", {}).get("count", 0)
         doc.update(update.get("$set", {}))
+        for k, v in update.get("$max", {}).items():
+            if k not in doc or v > doc[k]:
+                doc[k] = v
 
     async def fake_delete_one(query):
         store.pop(query["_id"], None)
 
     mock_coll.find_one = AsyncMock(side_effect=fake_find_one)
+    mock_coll.find_one_and_update = AsyncMock(side_effect=fake_find_one_and_update)
     mock_coll.update_one = AsyncMock(side_effect=fake_update_one)
     mock_coll.delete_one = AsyncMock(side_effect=fake_delete_one)
 

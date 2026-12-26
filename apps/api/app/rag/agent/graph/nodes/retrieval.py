@@ -475,8 +475,26 @@ async def retrieval_node(state: AgentState) -> AgentState:
                             "sources": web_sources,
                         },
                     )
+                else:
+                    await _graph_mod.add_trace_event(
+                        state["analysis_id"],
+                        "web_search.completed",
+                        {
+                            "message": "Live web search returned 0 citations",
+                            "sources": [],
+                        },
+                    )
             except Exception as web_exc:
-                logger.error("Web search MCP grounding failed", error=str(web_exc))
+                err_msg = str(web_exc)[:200]
+                logger.error("Web search MCP grounding failed", error=err_msg)
+                await _graph_mod.add_trace_event(
+                    state["analysis_id"],
+                    "web_search.failed",
+                    {
+                        "message": f"Live web search failed: {err_msg}",
+                        "error": err_msg,
+                    },
+                )
 
         # Trace log outcomes
         corrupted_count = sum(

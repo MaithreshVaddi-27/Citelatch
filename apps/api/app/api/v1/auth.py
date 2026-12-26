@@ -46,7 +46,8 @@ async def login(request: Request, response: Response, schema: UserLogin) -> Toke
     JS token theft); the readable CSRF cookie is the double-submit half
     (see app/api/csrf.py). The JSON token stays for API clients/tests.
     """
-    client_ip = request.client.host if request.client else None
+    resolved_client = client_key(request)
+    client_ip = None if resolved_client == "unknown" else resolved_client
     token, user = await auth_service.authenticate_user(schema.email, schema.password, client_ip)
     settings = get_settings()
     max_age = settings.jwt_expiry_minutes * 60

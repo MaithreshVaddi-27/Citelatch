@@ -102,6 +102,7 @@ async def test_indexing_pipeline_execution(mock_create_indexes, mock_connect, mo
     mock_client = MagicMock()
     mock_client.collection_exists = MagicMock(return_value=True)
     mock_client.upsert = AsyncMock()
+    mock_client.delete = AsyncMock()
 
     # Mock embedding model
     mock_embeddings = MagicMock()
