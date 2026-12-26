@@ -21,7 +21,7 @@
     "check:tokens": "python3 ../../scripts/checks/check_token_drift.py"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.51.0",
+    "@tanstack/react-query": "^5.108.9",
     "axios": "^1.7.3",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
