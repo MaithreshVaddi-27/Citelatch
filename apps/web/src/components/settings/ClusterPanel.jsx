@@ -14,14 +14,14 @@ const SERVICES = [
     label: 'MongoDB',
     icon: Database,
     role: 'Document store, audit traces and verifiable claim state',
-    endpoint: '27017',
+    endpoint: null,
   },
   {
     key: 'qdrant',
     label: 'Qdrant',
     icon: Layers,
-    role: 'Dense and sparse hybrid vector collection indexing',
-    endpoint: '6333',
+    role: 'Dense and sparse hybrid vector collection indexing (embedded or remote)',
+    endpoint: null,
   },
 ]
 
@@ -51,7 +51,7 @@ export default function ClusterPanel({ health, isLoading, healthUnknown, onRetry
                 <dt className="lx-deflist__key flex items-center gap-2">
                   <Icon size={14} strokeWidth={1.5} aria-hidden="true" className="text-silver-500" />
                   <span className="text-silver-300">{label}</span>
-                  <span className="lx-micro">: {endpoint}</span>
+                  {endpoint && <span className="lx-micro">: {endpoint}</span>}
                 </dt>
                 <dd
                   className={
@@ -72,7 +72,7 @@ export default function ClusterPanel({ health, isLoading, healthUnknown, onRetry
               <span className="text-silver-300">Environment</span>
             </dt>
             <dd className="lx-deflist__value capitalize">
-              {health?.environment || 'development'}
+              {health?.environment || 'Unknown'}
             </dd>
           </div>
 
@@ -82,7 +82,7 @@ export default function ClusterPanel({ health, isLoading, healthUnknown, onRetry
               <span className="text-silver-300">Release</span>
             </dt>
             <dd className="lx-deflist__value">
-              {health?.version || (healthUnknown ? 'Unknown' : '0.1.0')}
+              {health?.version || 'Unknown'}
             </dd>
           </div>
         </dl>

@@ -25,7 +25,7 @@ except Exception:
 
 # Hermetic provider config: a developer's local .env (e.g. AI_PROVIDER=ollama)
 # must not leak into the suite — tests assert models.yaml defaults
-# (test_create_analysis expects llama_cpp). Pop, don't default: an ambient
+# (test_create_analysis expects ollama outside Apple Silicon). Pop, don't default: an ambient
 # value would otherwise win over setdefault and make results machine-dependent.
 for _leaky_var in (
     "AI_PROVIDER",

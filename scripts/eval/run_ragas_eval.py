@@ -105,7 +105,7 @@ def main() -> int:
         parser.error("Ragas judge must use an HTTP loopback URL without credentials")
 
     model_name = args.model or profile["model"]
-    client = AsyncOpenAI(api_key="local-only", base_url=base_url)
+    client = AsyncOpenAI(api_key=os.getenv("LOCAL_LLM_API_KEY") or "local-only", base_url=base_url)
     judge = llm_factory(model_name, provider="openai", client=client)
     scores = asyncio.run(run_metrics(samples, judge))
 

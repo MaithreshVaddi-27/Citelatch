@@ -1,4 +1,4 @@
-import { Zap, Activity } from 'lucide-react'
+import { Zap, Activity, AlertTriangle, X } from 'lucide-react'
 import { ThinkingOrbs } from '@/components/workbench/ThinkingOrbs'
 
 /**
@@ -13,15 +13,18 @@ export default function HardwarePanel({
   isOptimal,
   trimming,
   trimResult,
+  trimError = '',
   onTrim,
+  onDismissTrimError,
 }) {
   const memory = hardware?.memory ?? {}
-  const usage = memory.usage_pct ?? 0
+  const usage = memory.usage_pct
   const pressure = usage > 85
   // Nothing is known until the registry answers. A reading of zero is a
   // measurement, and reporting one for a machine we have not measured is a
   // claim the page cannot support.
-  const known = Boolean(hardware)
+  const known = Boolean(hardware?.machine)
+  const measured = known && !memory.estimated && Number.isFinite(usage)
 
   return (
     <section className="lx-panel-block" aria-labelledby="hardware-heading">
@@ -32,8 +35,8 @@ export default function HardwarePanel({
         </h2>
 
         <div className="flex items-center gap-3">
-          <span className={`lx-chip${isOptimal ? '' : ' lx-chip--alarm'}`}>
-            {isOptimal ? 'System healthy' : 'Resource pressure'}
+          <span className={`lx-chip${!measured || isOptimal ? '' : ' lx-chip--alarm'}`}>
+            {!measured ? 'Memory unavailable' : isOptimal ? 'System healthy' : 'Resource pressure'}
           </span>
           <button
             type="button"
@@ -51,13 +54,28 @@ export default function HardwarePanel({
         </div>
       </div>
 
-      {trimResult && (
-        <div className="border-b border-[color:var(--rule-faint)] px-5 py-2.5">
-          <p className="lx-micro">
-            Heap compacted. Process RSS is now {trimResult.after_mb} MB, freed{' '}
-            {trimResult.freed_mb} MB.
-          </p>
+      {trimError ? (
+        <div className="lx-message lx-message--alarm mx-5 mt-3" role="alert">
+          <AlertTriangle size={14} strokeWidth={1.75} className="lx-message__icon" aria-hidden="true" />
+          <span className="min-w-0 flex-1">{trimError}</span>
+          <button
+            type="button"
+            onClick={onDismissTrimError}
+            className="lx-icon-btn shrink-0"
+            aria-label="Dismiss compaction error"
+          >
+            <X size={13} strokeWidth={1.75} aria-hidden="true" />
+          </button>
         </div>
+      ) : (
+        trimResult && (
+          <div className="border-b border-[color:var(--rule-faint)] px-5 py-2.5">
+            <p className="lx-micro">
+              Heap compacted. Process RSS is now {trimResult.after_mb} MB, freed{' '}
+              {trimResult.freed_mb} MB.
+            </p>
+          </div>
+        )
       )}
 
       <div className="lx-panel-block__body">
@@ -79,20 +97,24 @@ export default function HardwarePanel({
           </div>
 
           <div className="lx-deflist__row">
-            <dt className="lx-deflist__key">Host memory</dt>
+            <dt className="lx-deflist__key">Host memory
+              {hardware?.sampled_at && <span className="lx-micro ml-2">{new Date(hardware.sampled_at * 1000).toLocaleTimeString()}</span>}
+            </dt>
             <dd
               className="lx-deflist__value"
               style={pressure ? { color: 'var(--color-crimson-300)' } : undefined}
             >
-              {known
+              {measured
                 ? `${memory.used_gb ?? '—'} / ${memory.total_gb ?? '—'} GB · ${usage}%`
-                : 'Detecting…'}
+                : '—'}
             </dd>
           </div>
 
           <div className="lx-deflist__row">
             <dt className="lx-deflist__key">Process RSS</dt>
-            <dd className="lx-deflist__value">{hardware?.process_rss_mb || 0} MB</dd>
+            <dd className="lx-deflist__value">
+              {known ? `${hardware.process_rss_mb ?? '—'} MB` : 'Detecting…'}
+            </dd>
           </div>
 
           <div className="lx-deflist__row">

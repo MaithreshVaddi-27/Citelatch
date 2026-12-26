@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRUSTRAG — compare a provider against the frozen baseline.
+# CiteLatch — compare a provider against the frozen baseline.
 #
 # One script per invocation keeps small-model and large-model runs
 # reproducible and separate: each provider gets its own results file and its
@@ -54,8 +54,8 @@ esac
 # Resolve the effective base URL + default model the same way the app does, so
 # a "provider is down" verdict here means the same thing it would in the API.
 read -r BASE_URL DEFAULT_MODEL <<<"$(cd "$ROOT_DIR/apps/api" && "$PY" -c "
-from app.core.config.model_config import get_model_config
-from app.core.config.settings import get_settings
+from app.config.model_config import get_model_config
+from app.config.settings import get_settings
 s = get_settings()
 cfg = get_model_config()
 p = '$PROVIDER'
@@ -114,7 +114,7 @@ fi
 
 exec "$PY" "$ROOT_DIR/scripts/eval/run_baseline_eval.py" \
   --out-dir "$OUT_DIR" \
-  --config-name "trustrag_baseline_${PROVIDER}" \
+  --config-name "citelatch_baseline_${PROVIDER}" \
   --description "Frozen baseline (baseline_v1) on ${PROVIDER}: ${EFFECTIVE_MODEL:-server default}" \
   "${EXTRA_ARGS[@]}" \
   "$@"

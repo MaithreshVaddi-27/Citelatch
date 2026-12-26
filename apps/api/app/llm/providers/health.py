@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Local LLM provider: health & status checks.
+CiteLatch — Local LLM provider: health & status checks.
 
 Probe functions for Ollama, llama.cpp, and MLX servers. Each returns a
 dict with connection status, discovered models, and a default model id.
@@ -60,6 +60,11 @@ __all__ = [
 ]
 
 
+def _openai_models_url(base_url: str) -> str:
+    base = base_url.rstrip("/")
+    return f"{base}/models" if base.endswith("/v1") else f"{base}/v1/models"
+
+
 async def _fetch_json_with_retry(
     endpoint: str,
     client: httpx.AsyncClient,
@@ -91,69 +96,52 @@ async def check_ollama_status(
     """Probe Ollama server status and discover installed models."""
     from app.llm.local_llm import discover_ollama_cli_models
 
-    cli_models = [m for m in await discover_ollama_cli_models() if not _is_embedding_model_name(m)]
-
     try:
-        # The pooled client is used as a plain object on purpose: `async with`
-        # would close it and discard the keep-alive connections.
         client = _shared_http_client(base_url, 10.0)
-        # Retry once on a transient timeout (a slow server), not on a refused
-        # connection (a server that is not running).
         res = await _fetch_json_with_retry(f"{base_url.rstrip('/')}/api/tags", client)
-        # Use status_code check for compatibility with test mocks (which may not have is_success)
-        if getattr(res, "status_code", 500) < 400:
-            data = res.json()
-            models = [m.get("name", "") for m in data.get("models", [])]
-            api_models = [m for m in models if m]
-            if api_models:
-                cli_models.extend(m for m in api_models if not _is_embedding_model_name(m))
-            # The CLI listing and the server listing report the same models, so
-            # merging them verbatim lists every model twice. The model dropdown
-            # renders this array as one <option> per entry: duplicates show as
-            # repeated choices and as repeated React keys.
-            cli_models = list(dict.fromkeys(cli_models))
-            merge_discovered_llms("ollama", cli_models, replace=True)
+        if res.status_code == 200:
+            # A healthy API is authoritative. A local CLI can target a different
+            # daemon and spawning it on every registry refresh adds latency.
+            names = (m.get("name") for m in res.json()["models"])
+            models = list(dict.fromkeys(m for m in names if m and not _is_embedding_model_name(m)))
+            merge_discovered_llms("ollama", models, replace=True)
             return {
                 "connected": True,
                 "provider": "ollama",
                 "base_url": base_url,
-                "models": cli_models,
-                "default_model": cli_models[0] if cli_models else "",
+                "models": models,
+                "default_model": models[0] if models else "",
             }
     except Exception as exc:
         logger.debug("Ollama status check failed", error=str(exc))
 
-    if cli_models:
-        merge_discovered_llms("ollama", cli_models, replace=True)
-        return {
-            "connected": True,
-            "provider": "ollama",
-            "base_url": base_url,
-            "models": cli_models,
-            "default_model": cli_models[0] if cli_models else "",
-        }
-
+    # Local weights can still be listed, but the configured server failed its probe.
+    cached = [
+        m for m in (await discover_ollama_cli_models() or []) if not _is_embedding_model_name(m)
+    ]
     return {
         "connected": False,
         "provider": "ollama",
         "base_url": base_url,
-        "models": [],
-        "default_model": "",
+        "models": list(dict.fromkeys(cached)),
+        "default_model": cached[0] if cached else "",
     }
 
 
 async def check_llamacpp_status(
     base_url: str = _DEFAULT_LLAMACPP_BASE_URL,
+    *,
+    include_cache: bool = True,
 ) -> dict[str, Any]:
     """Probe llama.cpp server status and discover cached models."""
-    cache_models = await discover_llamacpp_cache_models()
+    cache_models = (await discover_llamacpp_cache_models() or []) if include_cache else []
     try:
         api_models: list[str] = []
         connected = False
         try:
             # Pooled client, used as a plain object: `async with` would close it.
             client = _shared_http_client(base_url, 10.0)
-            res = await client.get(f"{base_url.rstrip('/')}/v1/models")
+            res = await client.get(_openai_models_url(base_url))
             if res.status_code == 200:
                 connected = True
                 data = res.json()
@@ -172,10 +160,15 @@ async def check_llamacpp_status(
         try:
             _preferred = get_model_config().llm_model_for("llama_cpp")
         except Exception:
-            _preferred = "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"
+            _preferred = ""
         default_model = _preferred if _preferred in combined else (combined[0] if combined else "")
 
-        merge_discovered_llms("llama_cpp", combined, replace=True)
+        # Replace only with a non-empty authoritative listing: an empty
+        # "combined" here usually means discovery failed (server down +
+        # CLI missing), and wiping the allowlist would block every model.
+        # Genuine full eviction happens via seed discovery at startup.
+        if combined:
+            merge_discovered_llms("llama_cpp", combined, replace=True)
 
         return {
             "connected": connected,
@@ -252,12 +245,13 @@ async def check_mlx_status(
     try:
         _preferred_mlx = get_model_config().llm_model_for("mlx")
     except Exception:
-        _preferred_mlx = "mlx-community/Llama-3.2-1B-Instruct-4bit"
+        _preferred_mlx = ""
     default_model = (
         _preferred_mlx if _preferred_mlx in combined else (combined[0] if combined else "")
     )
 
-    merge_discovered_llms("mlx", combined, replace=True)
+    if combined:
+        merge_discovered_llms("mlx", combined, replace=True)
 
     return {
         "connected": any_connected,
@@ -284,14 +278,14 @@ async def probe_local_llm_server(provider: str, base_url: str, timeout: float = 
         probe_url = f"{base}/api/tags"
         start_hint = "Start it with 'ollama serve' (then 'ollama pull <model>' if needed)."
     elif norm == "mlx":
-        probe_url = f"{base}/models" if base.endswith("/v1") else f"{base}/v1/models"
+        probe_url = _openai_models_url(base)
         start_hint = (
             "Start it with './scripts/servers/start_mlx_server.sh' or "
             "'mlx_lm.server --model <mlx-community/...-4bit> --port 8080' "
             "(Apple Silicon only; pip install mlx-lm)."
         )
     else:
-        probe_url = f"{base}/models" if base.endswith("/v1") else f"{base}/v1/models"
+        probe_url = _openai_models_url(base)
         start_hint = "Start it with './scripts/servers/start_local_llm.sh' (llama-server on :9931)."
     last_exc: Exception | None = None
     for _ in range(max(1, PROBE_ATTEMPTS)):

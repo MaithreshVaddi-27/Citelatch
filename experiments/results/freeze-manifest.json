@@ -1,0 +1,78 @@
+{
+  "manifest_version": "1.0",
+  "generated_at": "2026-12-12T16:39:27.396014+00:00",
+  "git": {
+    "commit": "48942b0f98264744a38ba2362328b502b2b56592",
+    "branch": "feature/trustrag-refined",
+    "dirty": false
+  },
+  "environment": {
+    "python_version": "3.11.15",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64"
+  },
+  "configs": {
+    "models_yaml": {
+      "path": "apps/api/config/models.yaml",
+      "present": true,
+      "sha256": "9cd07d47fb162439c228d5d3b62602ea1b3b69c0afc98fb13d27e2eee4346c97",
+      "bytes": 21053
+    },
+    "ports_yaml": {
+      "path": "config/ports.yaml",
+      "present": true,
+      "sha256": "0ded2035c4ef024ff6d702a31ee0a2ae321c37a759bd6ee69c7a362d78b926f7",
+      "bytes": 2170
+    },
+    "summary": {
+      "config_version": "1.30",
+      "llm_provider": "auto",
+      "llm_temperature": 0.0,
+      "llm_top_p": 0.9,
+      "llm_max_output_tokens": 512,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "embedding_dimensionality": 384,
+      "embedding_version": "1"
+    }
+  },
+  "qdrant_schema": {
+    "schema_source": {
+      "path": "apps/api/app/persistence/qdrant/__init__.py",
+      "present": true,
+      "sha256": "9014597bd4fc1778002ee5e5eec12c2f946a3d1866d6870f8128c91f106c7676",
+      "bytes": 10658
+    },
+    "dense_vector_dim": 384,
+    "dense_distance": "COSINE",
+    "sparse_vector_name": "sparse-text",
+    "sparse_modifier": "IDF"
+  },
+  "onnx_weights": [
+    {
+      "path": "apps/api/.model_cache/bge-small-en-v1.5.onnx",
+      "present": true,
+      "sha256": "a28850e98bb6b080240244aa19e1b8ffd003f8aff6fb16653b68f1887dead844",
+      "bytes": 134507602
+    },
+    {
+      "path": "apps/api/.model_cache/reranker-ms-marco-MiniLM-L-6-v2_int8.onnx",
+      "present": true,
+      "sha256": "8b0fe5bc3c5ddc752524552d8e081baa7726e389b1d23396e56ad31d69b88d52",
+      "bytes": 90964641
+    }
+  ],
+  "prompts": [
+    {
+      "path": "apps/api/app/rag/generation/prompt.py",
+      "present": true,
+      "sha256": "a8bef6eacb6f27ec436ed271b58579e0b682d52dc1268c267e8412cff4d8f377",
+      "bytes": 9079
+    },
+    {
+      "path": "apps/api/app/rag/verification/prompts.py",
+      "present": true,
+      "sha256": "39d275c99d2ff7784107e88f71bc93dfead3354adf1fa1d33ca81ccaf6445c94",
+      "bytes": 7258
+    }
+  ]
+}

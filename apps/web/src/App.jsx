@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
-import ErrorBoundary from '@/components/app/ErrorBoundary'
+import ErrorBoundary from '@/components/shared/ErrorBoundary'
 import { ThinkingOrbs } from '@/components/workbench/ThinkingOrbs'
 
 // Public Landing page
@@ -42,7 +42,11 @@ function PageLoading() {
  * in the Axios interceptor, which drops the user back here.
  */
 function RequireAuth({ children }) {
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, sessionRestoring } = useAuthStore()
+  // Cookie-session restore in flight (page reload): wait, don't bounce.
+  if (sessionRestoring && !isAuthenticated) {
+    return <PageLoading />
+  }
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />
   }
@@ -53,7 +57,10 @@ function RequireAuth({ children }) {
  * RedirectIfAuth — redirects authenticated users away from login/register.
  */
 function RedirectIfAuth({ children }) {
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, sessionRestoring } = useAuthStore()
+  if (sessionRestoring && !isAuthenticated) {
+    return <PageLoading />
+  }
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />
   }
@@ -61,28 +68,33 @@ function RedirectIfAuth({ children }) {
 }
 
 /**
- * Wraps a route element in an ErrorBoundary + per-route Suspense so a lazy
- * chunk load replaces only its route — never the whole sidebar/navbar tree.
+ * Wraps a route element in a location-keyed ErrorBoundary + per-route Suspense
+ * so a chunk load or render crash replaces only its route and resets on navigation.
  */
-function guarded(element) {
+function RouteBoundary({ children }) {
+  const { pathname } = useLocation()
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<PageLoading />}>{element}</Suspense>
+    <ErrorBoundary key={pathname}>
+      <Suspense fallback={<PageLoading />}>{children}</Suspense>
     </ErrorBoundary>
   )
 }
 
+function guarded(element) {
+  return <RouteBoundary>{element}</RouteBoundary>
+}
+
 const PATH_TITLES = {
-  '/': 'TRUSTRAG — AI Reliability & Hallucination Audit Workbench',
-  '/login': 'Sign In — TRUSTRAG',
-  '/register': 'Create Account — TRUSTRAG',
-  '/dashboard': 'Dashboard — TRUSTRAG',
-  '/playground': 'Playground — TRUSTRAG',
-  '/knowledge-bases': 'Knowledge Bases — TRUSTRAG',
-  '/evidence': 'Evidence Vault — TRUSTRAG',
-  '/claims': 'Claim Inspector — TRUSTRAG',
-  '/conflicts': 'Source & Claim Conflicts — TRUSTRAG',
-  '/settings': 'Settings — TRUSTRAG',
+  '/': 'CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation',
+  '/login': 'Sign In — CiteLatch',
+  '/register': 'Create Account — CiteLatch',
+  '/dashboard': 'Dashboard — CiteLatch',
+  '/playground': 'Playground — CiteLatch',
+  '/knowledge-bases': 'Knowledge Bases — CiteLatch',
+  '/evidence': 'Evidence Vault — CiteLatch',
+  '/claims': 'Claim Inspector — CiteLatch',
+  '/conflicts': 'Source & Claim Conflicts — CiteLatch',
+  '/settings': 'Settings — CiteLatch',
 }
 
 function TitleSync() {
@@ -90,8 +102,8 @@ function TitleSync() {
   useEffect(() => {
     const title = PATH_TITLES[pathname]
     if (title) document.title = title
-    else if (pathname.startsWith('/traces/')) document.title = 'Execution Trace — TRUSTRAG'
-    else if (pathname.startsWith('/documents/')) document.title = 'Document — TRUSTRAG'
+    else if (pathname.startsWith('/traces/')) document.title = 'Execution Trace — CiteLatch'
+    else if (pathname.startsWith('/documents/')) document.title = 'Document — CiteLatch'
   }, [pathname])
   return null
 }

@@ -1,7 +1,7 @@
 """
-TRUSTRAG — Model Context Protocol (MCP) Server.
+CiteLatch — Model Context Protocol (MCP) Server.
 
-Exposes TrustRAG as standardized MCP tools:
+Exposes CiteLatch as standardized MCP tools:
   - `search_knowledge_base`: Hybrid RAG retrieval with dense/sparse RRF fusion
   - `verify_claim`: NLI assertion auditor against retrieved citations
   - `list_knowledge_bases`: List collections and point counts
@@ -27,8 +27,10 @@ from app.llm.local_llm import (
     LOCAL_LLM_PROVIDERS,
     check_llamacpp_status,
     check_ollama_status,
+    get_discovered_llms,
 )
 from app.observability.logging import get_logger
+from app.persistence import mongodb as mongodb_mod
 from app.persistence.mongodb import Collections, connect_db, get_collection
 from app.rag.retrieval.retriever import retrieve_hybrid_chunks
 from app.rag.verification.verifier import batch_verify_claims_nli
@@ -38,7 +40,7 @@ from app.security.exceptions import (
     NotFoundError,
     RetrievalOutageError,
 )
-from app.security.security import decode_service_token
+from app.security.security import decode_service_token, jti_key
 from app.services import kb_service as kb_service_mod
 from app.services import search_service as search_service_mod
 
@@ -62,9 +64,9 @@ _SEARCH_INPUT_SCHEMA: dict = {
 # Standard MCP Tool Definitions
 MCP_TOOLS: list[dict[str, Any]] = [
     {
-        "name": "trustrag_search",
+        "name": "citelatch_search",
         "description": (
-            "Retrieve grounded evidence chunks from a TrustRAG Knowledge Base "
+            "Retrieve grounded evidence chunks from a CiteLatch Knowledge Base "
             "using hybrid dense+sparse search with RRF."
         ),
         "inputSchema": {
@@ -81,7 +83,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "trustrag_verify_claim",
+        "name": "citelatch_verify_claim",
         "description": (
             "Audit and verify factual assertions against evidence chunks "
             "(Supported, Contradicted, or Neutral)."
@@ -104,8 +106,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "trustrag_list_kbs",
-        "description": "List all active TrustRAG knowledge bases and their collection schemas.",
+        "name": "citelatch_list_kbs",
+        "description": "List all active CiteLatch knowledge bases and their collection schemas.",
         "inputSchema": {
             "type": "object",
             "properties": {},
@@ -184,10 +186,50 @@ def _require_service_token(arguments: dict[str, Any], *, _internal: bool = False
         raise AuthenticationError("Invalid service token") from exc
 
 
+# Per-tool permissions (same vocabulary as HTTP internal routes where one
+# exists). Spend tools (metered web search, LLM-backed verification/chat)
+# fail closed for unscoped legacy tokens; read tools keep legacy compat.
+TOOL_PERMISSIONS: dict[str, str | None] = {
+    "tavily_search": "web:search",
+    "citelatch_search": "search:read",
+    "citelatch_verify_claim": "verify:execute",
+    "citelatch_list_kbs": "search:read",
+    "local_llm_chat": "llm:chat",
+    "local_llm_status": "llm:chat",
+}
+_SPEND_TOOLS = {"tavily_search", "citelatch_verify_claim", "local_llm_chat"}
+# Unscoped legacy tokens must not access provider-topology status either.
+_SCOPED_REQUIRED_TOOLS = _SPEND_TOOLS | {"local_llm_status"}
+
+
+def _enforce_tool_permission(
+    payload: dict[str, Any], tool_name: str, *, _internal: bool = False
+) -> None:
+    """A token minted for one capability must not silently gain others."""
+    if _internal:
+        return
+    required = TOOL_PERMISSIONS.get(tool_name)
+    if required is None:
+        return
+    permissions = payload.get("permissions") or []
+    if required in permissions:
+        return
+    if permissions:
+        raise AuthenticationError(
+            f"Service token lacks required permission: {required}",
+            detail=f"tool {tool_name} requires {required}",
+        )
+    if tool_name in _SCOPED_REQUIRED_TOOLS:
+        raise AuthenticationError(
+            f"Service token lacks required permission: {required}",
+            detail=f"tool {tool_name} requires an explicitly scoped token",
+        )
+
+
 async def _enforce_kb_tenant(payload: dict[str, Any], kb_id: str) -> None:
     """Cross-tenant guard: a service token bound to a KB/user reads only that scope.
 
-    Mirrors the M-2 checks on internal_ingest_document. Unbound (service-level)
+    Mirrors the M-2 tenant-binding checks on the internal HTTP routes. Unbound (service-level)
     tokens keep full access; bound tokens are confined. Ownership failures map
     to AuthenticationError so bound callers can't probe KB existence.
     """
@@ -208,6 +250,21 @@ async def _enforce_kb_tenant(payload: dict[str, Any], kb_id: str) -> None:
             ) from exc
 
 
+async def _check_service_token_not_revoked(
+    payload: dict[str, Any], *, _internal: bool = False
+) -> None:
+    """Reject revoked service tokens; fail closed when MongoDB is disconnected."""
+    if _internal:
+        return
+    if not mongodb_mod.is_connected():
+        raise AuthenticationError(
+            "Service token revocation check unavailable (MongoDB disconnected)"
+        )
+    revoked = await get_collection(Collections.REVOKED_TOKENS).find_one({"_id": jti_key(payload)})
+    if revoked:
+        raise AuthenticationError("Service token has been revoked")
+
+
 async def handle_tool_call(
     tool_name: str, arguments: dict[str, Any], *, _internal: bool = False
 ) -> dict[str, Any]:
@@ -221,12 +278,16 @@ async def handle_tool_call(
     """
 
     if tool_name == "tavily_search":
-        _require_service_token(arguments, _internal=_internal)
+        payload = _require_service_token(arguments, _internal=_internal)
+        await _check_service_token_not_revoked(payload, _internal=_internal)
+        _enforce_tool_permission(payload, tool_name, _internal=_internal)
         count = _clamp_results(arguments.get("max_results", 5))
         res = await search_service_mod.tavily_search(arguments["query"], max_results=count)
         return {"content": [{"type": "text", "text": json.dumps(res, indent=2)}]}
-    if tool_name == "trustrag_search":
+    if tool_name == "citelatch_search":
         _payload = _require_service_token(arguments, _internal=_internal)
+        await _check_service_token_not_revoked(_payload, _internal=_internal)
+        _enforce_tool_permission(_payload, tool_name, _internal=_internal)
         kb_id = arguments["kb_id"]
         await _enforce_kb_tenant(_payload, kb_id)
         query = arguments["query"]
@@ -242,12 +303,12 @@ async def handle_tool_call(
                 query=query, kb_id=kb_id, top_k_override=top_k
             )
         except RetrievalOutageError as exc:
-            logger.error("trustrag_search outage", error=str(exc))
+            logger.error("citelatch_search outage", error=str(exc))
             return {
                 "content": [
                     {
                         "type": "text",
-                        "text": f"trustrag_search unavailable (retrieval outage): {exc}",
+                        "text": f"citelatch_search unavailable (retrieval outage): {exc}",
                     }
                 ]
             }
@@ -263,9 +324,11 @@ async def handle_tool_call(
         ]
         return {"content": [{"type": "text", "text": json.dumps(results, indent=2)}]}
 
-    elif tool_name == "trustrag_verify_claim":
-        _require_service_token(arguments, _internal=_internal)
-        claims = arguments["claims"][:20]
+    elif tool_name == "citelatch_verify_claim":
+        payload = _require_service_token(arguments, _internal=_internal)
+        await _check_service_token_not_revoked(payload, _internal=_internal)
+        _enforce_tool_permission(payload, tool_name, _internal=_internal)
+        claims = [str(c)[:2000] for c in arguments["claims"][:20]]
         evidence_texts = [t[:4000] for t in arguments["evidence_texts"][:20]]
         fake_chunks = [
             {"chunk_id": f"ev_{idx}", "text": text} for idx, text in enumerate(evidence_texts)
@@ -273,8 +336,10 @@ async def handle_tool_call(
         verdicts = await batch_verify_claims_nli(claims=claims, chunks=fake_chunks)
         return {"content": [{"type": "text", "text": json.dumps(verdicts, indent=2)}]}
 
-    elif tool_name == "trustrag_list_kbs":
+    elif tool_name == "citelatch_list_kbs":
         _payload = _require_service_token(arguments, _internal=_internal)
+        await _check_service_token_not_revoked(_payload, _internal=_internal)
+        _enforce_tool_permission(_payload, tool_name, _internal=_internal)
         coll = get_collection(Collections.KNOWLEDGE_BASES)
         # Bound tokens enumerate only their tenant's KBs; unbound service
         # tokens keep the full listing.
@@ -285,7 +350,12 @@ async def handle_tool_call(
                 raise AuthenticationError(
                     "Service token not authorized", detail="invalid bound user"
                 )
-            _filter = {"user_id": ObjectId(str(bound_user))}
+            _filter["user_id"] = ObjectId(str(bound_user))
+        bound_kb = _payload.get("bound_kb_id")
+        if bound_kb:
+            if not ObjectId.is_valid(str(bound_kb)):
+                raise AuthenticationError("Service token not authorized", detail="invalid bound KB")
+            _filter["_id"] = ObjectId(str(bound_kb))
         cursor = coll.find(_filter, {"name": 1, "description": 1, "document_count": 1})
         kbs = []
         async for doc in cursor:
@@ -300,7 +370,9 @@ async def handle_tool_call(
         return {"content": [{"type": "text", "text": json.dumps(kbs, indent=2)}]}
 
     elif tool_name == "local_llm_chat":
-        _require_service_token(arguments, _internal=_internal)
+        payload = _require_service_token(arguments, _internal=_internal)
+        await _check_service_token_not_revoked(payload, _internal=_internal)
+        _enforce_tool_permission(payload, tool_name, _internal=_internal)
         # Local-only tool: never route a service-token call to metered cloud
         # providers (a leaked token must not become a spend vector).
         provider = str(arguments.get("provider", "ollama") or "ollama").strip().lower()
@@ -310,6 +382,13 @@ async def handle_tool_call(
                 f"({sorted(LOCAL_LLM_PROVIDERS)}), got '{provider}'"
             )
         model = arguments.get("model")
+        if model:
+            discovered = get_discovered_llms(provider)
+            if model not in discovered:
+                raise ValueError(
+                    f"local_llm_chat model '{model}' is not installed for {provider} "
+                    f"(discovered: {sorted(discovered) or 'none — start the provider server'})"
+                )
         prompt = str(arguments["prompt"])[:8000]
         llm = model_registry_mod.get_llm(provider=provider, model=model)
         res = await invoke_counted(llm, prompt)
@@ -317,7 +396,9 @@ async def handle_tool_call(
         return {"content": [{"type": "text", "text": text}]}
 
     elif tool_name == "local_llm_status":
-        _require_service_token(arguments, _internal=_internal)
+        payload = _require_service_token(arguments, _internal=_internal)
+        await _check_service_token_not_revoked(payload, _internal=_internal)
+        _enforce_tool_permission(payload, tool_name, _internal=_internal)
         settings = get_settings()
         prov = arguments.get("provider", "both")
         status_res: dict[str, Any] = {}
@@ -341,7 +422,7 @@ async def handle_tool_call(
 async def run_stdio_mcp_server() -> None:
     """Standard JSON-RPC 2.0 stdio loop for Model Context Protocol."""
     await connect_db()
-    logger.info("TrustRAG MCP Server listening on stdio")
+    logger.info("CiteLatch MCP Server listening on stdio")
 
     reader = asyncio.StreamReader()
     protocol = asyncio.StreamReaderProtocol(reader)

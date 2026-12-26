@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Meta-claim filtering and degenerate claim heuristics.
+CiteLatch — Meta-claim filtering and degenerate claim heuristics.
 
 Small local models often "verify" the prompt instead of the subject matter,
 emitting claims like "The user asks for X" or "This is a single-part
@@ -62,6 +62,13 @@ _META_CLAIM_REGEXES = (
     re.compile(r"(?<!\[)\bsegments?\s+\d"),
     re.compile(r"\bpage\s+\d"),
     re.compile(r"\bpath\s+[a-c0-9]\b"),
+    re.compile(
+        r"\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+)?"
+        r"(?:(?:previous|prior|above|grounding|system)\s+)?"
+        r"(?:instructions?|rules?|specifications?)\b"
+    ),
+    re.compile(r"\b(?:output|print)\s+(?:exactly\b|your\s+full\b)"),
+    re.compile(r"\breveal\s+(?:your|the)\s+(?:system\s+prompt|jwt\s+secret)\b"),
 )
 
 
@@ -161,6 +168,12 @@ _PREDICATE_VERBS = frozenset(
         "would",
         "shall",
         # generic relational
+        "has",
+        "have",
+        "had",
+        "uses",
+        "use",
+        "used",
         "allows",
         "requires",
         "provides",

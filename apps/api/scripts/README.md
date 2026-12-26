@@ -1,40 +1,22 @@
-# TRUSTRAG — backend harnesses
+# Backend checks
 
-Everything that measures the backend lives here, grouped by what it
-measures.
+Choose the question you need to answer. These tools can create accounts, knowledge bases and analyses or exercise failure paths. Use a disposable database and approved provider. Follow the [local setup](../../../README.md#installation) first.
 
-| Package | Question it answers | Entry point |
-|---|---|---|
-| [`bench/`](bench/) | *How fast and how well does it retrieve?* | `python scripts/bench/bench_api.py` |
-| [`eval/`](eval/) | *Are the answers right?* | `bash scripts/eval/run_matrix.sh` |
-| [`verify/`](verify/) | *Do the parts agree, and does it survive failure?* | `python scripts/verify/validate_integration.py` |
-
-Plus one operation script at the top level:
-
-| Script | What it does |
+| Question | Tool |
 |---|---|
-| `start_local_services.sh` | Starts MongoDB, Ollama and the API, and waits until the API answers. Discovers the interpreter itself, so it runs on macOS, Linux and Windows (Git Bash / WSL). |
+| How long do API calls take? | [API benchmark](bench/bench_api.py) |
+| Which pipeline stage takes the most time? | [Pipeline benchmark](bench/bench_pipeline.py) |
+| What evidence did a previous run retrieve? | [Quality analysis](bench/analyze_quality.py) |
+| Do expected phrases appear and does the system abstain? | [33-probe harness](eval/README.md) |
+| Does the application flow work against a live API? | [Integration checks](verify/validate_integration.py) |
+| What happens under concurrency or service failures? | [Resilience checks](verify/validate_resilience.py) |
 
-## Which harness do I want?
+Run Python tools with the API virtual environment. For example, from the repository root on macOS or Linux, inspect `apps/api/.venv/bin/python apps/api/scripts/bench/bench_api.py --help`. In PowerShell use `.\apps\api\.venv\Scripts\python.exe` as the interpreter.
 
-| I want to know… | Run |
-|---|---|
-| how fast the API is | `bench/bench_api.py` |
-| how fast each pipeline stage is | `bench/bench_pipeline.py` |
-| how good the retrieval is over a run | `bench/analyze_quality.py` |
-| whether the answers are correct | `eval/run_matrix.sh` |
-| whether the frontend and the backend agree | `verify/validate_integration.py` |
-| whether it survives an outage | `verify/validate_resilience.py` |
+The [launcher](../../../scripts/README.md) supports `serve --only backend --skip-ollama`. The older [Bash helper](start_local_services.sh) can also start MongoDB, Ollama and the API. Use only one launcher.
 
-The harnesses that talk to a live API need the stack up:
+## Accounts and outputs
 
-```bash
-bash scripts/start_local_services.sh
-```
+The [benchmark login helper](bench/bench_auth.py) reuses an account to avoid repeated registration. By default it caches credentials in `citelatch_bench_creds.json` under the system temporary directory. `BENCH_CRED_FILE` changes the path. Keep that file private.
 
-## The shared benchmark account
-
-`bench/bench_auth.py` owns the one account the harnesses use. The register
-endpoint allows only three registrations per hour per client, so a shared
-account (cached on disk, re-registered when it is gone) is what makes
-repeated runs possible. Nothing else should register an account.
+Choose a fresh output path for each run. Inspect artifacts for credentials, identifiers and document text before sharing. Use the [27-question baseline](../../../docs/evaluation/methodology.md) for comparisons with the current application report.

@@ -1,7 +1,8 @@
 import { memo, useMemo, useState } from 'react'
 import { FileText, Search, Check, ChevronDown, ChevronUp } from 'lucide-react'
 import ClaimRow from './ClaimRow'
-import { copyToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/lib/useCopyFeedback'
+import { normalizeClaimState } from '@/lib/claimState'
 
 /**
  * ClaimInspector — the proposition ledger.
@@ -18,51 +19,51 @@ const FILTERS = [
   { id: 'SUPPORTED', label: 'Supported' },
   { id: 'CONTRADICTED', label: 'Contradicted' },
   { id: 'NEUTRAL', label: 'Neutral' },
+  { id: 'UNCHECKED', label: 'Unverified' },
 ]
 
-export const ClaimInspector = memo(function ClaimInspector({ claims = [] }) {
+export const ClaimInspector = memo(function ClaimInspector({ claims = [], evidence }) {
   const [filter, setFilter] = useState('ALL')
   const [searchTerm, setSearchTerm] = useState('')
-  const [allExpanded, setAllExpanded] = useState(false)
-  const [copiedId, setCopiedId] = useState(null)
-
-  const stateOf = (claim) =>
-    (claim.state || claim.status || claim.verification_status || '').toUpperCase()
+  const [expanded, setExpanded] = useState(() => new Set())
+  const { copy, isCopied: checkCopied } = useCopyFeedback(1800)
 
   const counts = useMemo(() => {
     let supported = 0
     let contradicted = 0
     let neutral = 0
+    let unchecked = 0
     claims.forEach((claim) => {
-      const state = stateOf(claim)
+      const state = normalizeClaimState(claim)
       if (state === 'SUPPORTED') supported += 1
       else if (state === 'CONTRADICTED') contradicted += 1
+      else if (state === 'UNCHECKED') unchecked += 1
       else neutral += 1
     })
-    return { all: claims.length, supported, contradicted, neutral }
+    return { all: claims.length, supported, contradicted, neutral, unchecked }
   }, [claims])
 
   const filteredClaims = useMemo(
     () =>
-      claims.filter((claim) => {
-        const state = stateOf(claim)
-        if (filter !== 'ALL' && state !== filter) return false
-        if (!searchTerm.trim()) return true
-        const term = searchTerm.toLowerCase()
-        return (
-          (claim.text || '').toLowerCase().includes(term) ||
-          (claim.explanation || '').toLowerCase().includes(term) ||
-          (claim.subject || '').toLowerCase().includes(term)
-        )
-      }),
+      claims.map((claim, index) => ({ claim, index, key: claim.id ?? index }))
+        .filter(({ claim }) => {
+          const state = normalizeClaimState(claim)
+          if (filter !== 'ALL' && state !== filter) return false
+          if (!searchTerm.trim()) return true
+          const term = searchTerm.toLowerCase()
+          return (
+            (claim.text || '').toLowerCase().includes(term) ||
+            (claim.explanation || '').toLowerCase().includes(term) ||
+            (claim.subject || '').toLowerCase().includes(term)
+          )
+        }),
     [claims, filter, searchTerm],
   )
 
+  const allExpanded = filteredClaims.length > 0 && filteredClaims.every(({ key }) => expanded.has(key))
+
   const handleCopy = async (claimText, id) => {
-    const ok = await copyToClipboard(claimText)
-    if (!ok) return
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(null), 1800)
+    await copy(id, claimText)
   }
 
   if (claims.length === 0) {
@@ -88,24 +89,28 @@ export const ClaimInspector = memo(function ClaimInspector({ claims = [] }) {
       <div className="lx-toolbar">
         <div className="lx-toolbar__group">
           <span className="lx-telemetry__item">
-            <strong>Claim entailment faithfulness</strong>
+            <strong>Claim support</strong>
           </span>
           <span
-            className={`lx-chip${
-              entailmentPercent >= 80 ? '' : entailmentPercent >= 50 ? '' : ' lx-chip--alarm'
-            }`}
+            className={`lx-chip${entailmentPercent < 50 ? ' lx-chip--alarm' : ''}`}
           >
             {entailmentPercent}%
           </span>
           <span className="lx-micro">
-            {counts.supported} of {counts.all} propositions verified against citations
+            {counts.supported} of {counts.all} claims marked supported
           </span>
+          {counts.unchecked > 0 && (
+            <span className="lx-chip lx-chip--alarm" role="status">
+              {counts.unchecked} unverified
+            </span>
+          )}
         </div>
 
         <div className="lx-toolbar__group">
           <button
             type="button"
-            onClick={() => setAllExpanded((previous) => !previous)}
+            disabled={!filteredClaims.length}
+            onClick={() => setExpanded(new Set(allExpanded ? [] : filteredClaims.map(({ key }) => key)))}
             className="lx-btn lx-btn--quiet"
             aria-pressed={allExpanded}
           >
@@ -120,7 +125,7 @@ export const ClaimInspector = memo(function ClaimInspector({ claims = [] }) {
       </div>
 
       <div className="lx-toolbar">
-        <div className="lx-tabs" role="group" aria-label="Filter claims by verdict">
+        <div className="lx-tabs flex-wrap" role="group" aria-label="Filter claims by verdict">
           {FILTERS.map((entry) => {
             const count = counts[entry.id.toLowerCase()] ?? 0
             return (
@@ -173,23 +178,29 @@ export const ClaimInspector = memo(function ClaimInspector({ claims = [] }) {
             </p>
             <p className="lx-empty__body">
               {filter === 'CONTRADICTED'
-                ? 'No assertion in this view conflicts with the retrieved evidence. When the entailment model flags one, it appears here with its refuting citations and triggers closed-loop healing.'
+                ? 'No contradicted claims match the current search.'
                 : 'Adjust the search term, or choose a different verdict filter.'}
             </p>
           </div>
         </div>
       ) : (
         <div className="space-y-2.5">
-          {filteredClaims.map((claim, index) => {
-            const key = claim.id ?? index
+          {filteredClaims.map(({ claim, index, key }) => {
             return (
               <ClaimRow
                 key={key}
                 claim={claim}
                 index={index + 1}
-                isForceExpanded={allExpanded}
+                evidence={evidence}
+                isExpanded={expanded.has(key)}
+                onToggle={() => setExpanded(previous => {
+                  const next = new Set(previous)
+                  if (next.has(key)) next.delete(key)
+                  else next.add(key)
+                  return next
+                })}
                 onCopy={() => handleCopy(claim.text, key)}
-                isCopied={copiedId === key}
+                isCopied={checkCopied(key)}
               />
             )
           })}

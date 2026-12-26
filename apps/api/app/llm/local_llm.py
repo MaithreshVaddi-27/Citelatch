@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Local LLM Client implementations for Ollama, llama.cpp, and MLX.
+CiteLatch — Local LLM Client implementations for Ollama, llama.cpp, and MLX.
 
 This module is a backward-compatible re-export shim. All implementation has
 been split into the ``app.llm.providers`` sub-package:
@@ -17,7 +17,6 @@ Existing imports (``from app.llm.local_llm import ...``) continue to work.
 
 from __future__ import annotations
 
-import asyncio
 import threading
 from pathlib import Path
 
@@ -51,6 +50,8 @@ from app.llm.providers.base import (
 )
 from app.llm.providers.capabilities import (
     _is_embedding_model_name,
+    is_deep_reasoning_model,
+    is_tiny_verifier_model,
 )
 from app.llm.providers.discovery import discover_hf_hub_gguf_models
 
@@ -66,16 +67,10 @@ from app.llm.providers.health import (
     probe_cloud_llm,
     probe_local_llm_server,
 )
-from app.observability.logging import get_logger
 
 # Module-level state for discovery (backward-compat: tests patch these)
 _DISCOVERED_LLMS: dict[str, set[str]] = {}
-_DISCOVERED_LLMS_LOCK = asyncio.Lock() if hasattr(asyncio, "Lock") else None
-try:
-    _DISCOVERED_LLMS_LOCK = threading.Lock()
-except Exception as exc:
-    logger = get_logger(__name__)
-    logger.debug("Failed to create threading lock for discovery state", error=str(exc))
+_DISCOVERED_LLMS_LOCK: threading.Lock = threading.Lock()
 _DISCOVERY_SNAPSHOT_PATH = Path(__file__).resolve().parents[2] / "data" / "discovered_models.json"
 
 
@@ -106,8 +101,10 @@ __all__ = [
     "get_discovered_llms",
     "get_global_semaphore",
     "httpx",
+    "is_deep_reasoning_model",
     "is_reasoning_model",
     "is_small_model",
+    "is_tiny_verifier_model",
     "load_discovery_snapshot",
     "local_cap_kwargs",
     "merge_discovered_llms",

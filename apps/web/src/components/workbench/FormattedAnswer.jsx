@@ -1,12 +1,13 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { clsx } from 'clsx'
+import { isSafeHttpUrl } from '@/lib/url'
 
 /**
  * FormattedAnswer — renders the model's Markdown output as a document.
  *
  * The markdown arrives from a model, so the renderer owns the typography
- * entirely: the prose rules live in `styles/app/markdown.css` rather than
+ * entirely: the prose rules live in `styles/workspace/markdown.css` rather than
  * in utility classes repeated here. That keeps one reading measure for
  * every answer the product produces.
  */
@@ -33,11 +34,22 @@ export function FormattedAnswer({ content, className = '' }) {
           li: ({ children }) => <li>{children}</li>,
           blockquote: ({ children }) => <blockquote>{children}</blockquote>,
           hr: () => <hr />,
-          a: ({ children, ...props }) => (
-            <a {...props} rel="noopener noreferrer" target="_blank">
-              {children}
-            </a>
-          ),
+          // Model-generated images: same-origin only. An external src would
+          // leak reader IP/UA to an arbitrary host (tracking pixel).
+          img: ({ src, alt }) =>
+            typeof src === 'string' && src.startsWith('/') && !src.startsWith('//') ? (
+              <img src={src} alt={alt || ''} loading="lazy" referrerPolicy="no-referrer" />
+            ) : (
+              <span>{alt}</span>
+            ),
+          a: ({ href, title, children }) =>
+            isSafeHttpUrl(href, { allowRelative: true }) ? (
+              <a href={href} title={title} rel="noopener noreferrer" target="_blank">
+                {children}
+              </a>
+            ) : (
+              <span>{children}</span>
+            ),
           code: ({ className: codeClass, children, ...props }) => {
             const isBlock = codeClass?.includes('language-')
             if (!isBlock) {

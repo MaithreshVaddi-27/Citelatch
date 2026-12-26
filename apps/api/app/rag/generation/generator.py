@@ -1,5 +1,5 @@
 """
-TRUSTRAG — grounded answer generation using local LLMs and Gemini.
+CiteLatch — grounded answer generation using local LLMs and Gemini.
 
 This module is a backward-compatible re-export shim. All implementation has
 been split into focused sub-modules:
@@ -40,8 +40,11 @@ from app.rag.generation.prompt import (
     GROUNDING_SYSTEM_PROMPT_SMALL,
     _grounding_prompt,
     neutralize_prompt_fences,
+    sanitize_untrusted_context,
+    strip_query_injection_directives,
 )
 from app.rag.generation.runtime import (
+    build_segment_provenance,
     generate_grounded_answer,
 )
 
@@ -50,6 +53,7 @@ __all__ = [
     "GROUNDING_SYSTEM_PROMPT_SMALL",
     "_grounding_prompt",
     "_invoke_kwargs_for_provider",
+    "build_segment_provenance",
     "calculate_dynamic_num_ctx",
     "encode_tokens",
     "extract_citations",
@@ -60,8 +64,10 @@ __all__ = [
     "get_llm",
     "neutralize_prompt_fences",
     "prune_context_tokens",
+    "sanitize_untrusted_context",
     "strip_citation_markers",
     "strip_invalid_citations",
+    "strip_query_injection_directives",
     "strip_scaffold_tags",
     "strip_stray_abstain",
     "strip_think_blocks",

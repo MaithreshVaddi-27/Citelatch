@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+title: "CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation"
+message: "If you use CiteLatch in your research or software, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Vaddi
+    given-names: Maithresh
+    email: maithreshvaddi16@gmail.com
+    affiliation: "Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India"
+  - family-names: Pandem
+    given-names: Varun Sai
+    email: varunsaip2005@gmail.com
+    affiliation: "Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India"
+  - family-names: Sutrave
+    given-names: Aakash
+    email: aakash123ash@gmail.com
+    affiliation: "Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India"
+  - family-names: Sriramula
+    given-names: Srishanth
+    email: Srishanthsriramula4@gmail.com
+    affiliation: "Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India"
+  - family-names: Challa
+    given-names: Sundeep Babu
+    email: sundeepchallakmit@gmail.com
+    affiliation: "Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India"
+  - family-names: P.
+    given-names: Kirankumar
+    email: kirankumar99511@gmail.com
+    affiliation: "Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India"
+repository-code: "https://github.com/MaithreshVaddi-27/Citelatch"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-25"
+keywords:
+  - retrieval-augmented generation
+  - selective abstention
+  - claim verification
+  - local LLM
+  - reproducibility
+  - provenance

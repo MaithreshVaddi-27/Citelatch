@@ -112,6 +112,30 @@ def test_parse_pdf_scanned_page_uses_ocr():
     mock_ocr.assert_called_once()
 
 
+@pytest.mark.parametrize(("pixel_cap", "render_dpis"), [(3_000_000, [150]), (1_000, [])])
+def test_parse_pdf_checks_pixel_cap_before_rasterizing(monkeypatch, pixel_cap, render_dpis):
+    from app.rag.ingestion import parser
+
+    monkeypatch.setattr(parser, "MAX_RENDER_PIXELS", pixel_cap)
+    # Use an ordinary page and a reduced cap so even the pre-fix renders are small.
+    actual_get_pixmap = fitz.Page.get_pixmap
+    attempted_dpis = []
+
+    def record_render(page, *, dpi):
+        attempted_dpis.append(dpi)
+        return actual_get_pixmap(page, dpi=dpi)
+
+    monkeypatch.setattr(fitz.Page, "get_pixmap", record_render)
+    ocr_result = OCRPageResult(text="scanned hello", confidence=0.9, used=True)
+    with patch.object(ocr_module, "ocr_image_bytes", return_value=ocr_result):
+        (page,) = parse_pdf(io.BytesIO(_pdf_bytes("ab")))
+
+    assert attempted_dpis == render_dpis
+    assert page["text"] == ("scanned hello" if render_dpis else "ab")
+    assert page["ocr_attempted"] is True
+    assert page["ocr_failed"] is (not render_dpis)
+
+
 def test_parse_pdf_mixed_pages_route_independently():
     ocr_result = OCRPageResult(text="scanned hello", confidence=0.9, used=True)
     with patch.object(ocr_module, "ocr_image_bytes", return_value=ocr_result):
@@ -209,11 +233,33 @@ def test_chunker_propagates_page_image_bytes():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("ocr_pages_failed", "expected_status"), [(0, "completed"), (2, "failed")])
+async def test_empty_extraction_reports_total_ocr_failure(ocr_pages_failed, expected_status):
+    from app.rag.ingestion.pipeline import index_parsed_chunks
+
+    collection = MagicMock()
+    collection.find_one = AsyncMock(return_value={"ocr_pages_failed": ocr_pages_failed})
+    collection.update_one = AsyncMock()
+    with patch("app.rag.ingestion.pipeline.get_collection", return_value=collection):
+        await index_parsed_chunks(
+            doc_id_str="64ee39d09c6292376e191983",
+            kb_id_str="64ee39d09c6292376e191982",
+            chunks=[],
+        )
+
+    status = collection.update_one.await_args.args[1]["$set"]
+    assert status["ingestion_status"] == expected_status
+    if ocr_pages_failed:
+        assert "OCR failed on 2 page(s)" in status["error_message"]
+
+
+@pytest.mark.asyncio
 async def test_pipeline_payload_carries_ocr_provenance():
     from app.rag.ingestion.pipeline import index_parsed_chunks
 
     mock_client = MagicMock()
     mock_client.upsert = AsyncMock()
+    mock_client.delete = AsyncMock()
     mock_collection = MagicMock()
     mock_collection.find_one = AsyncMock(
         return_value={
@@ -267,6 +313,7 @@ async def test_pipeline_saves_page_image_once_per_page(tmp_path, monkeypatch):
     png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
     mock_client = MagicMock()
     mock_client.upsert = AsyncMock()
+    mock_client.delete = AsyncMock()
     mock_collection = MagicMock()
     mock_collection.find_one = AsyncMock(
         return_value={
@@ -346,3 +393,68 @@ def test_ocr_config_defaults():
     assert cfg.ocr_store_page_images is True
     assert cfg.as_snapshot()["ocr_enabled"] is True
     assert cfg.as_snapshot()["ocr_store_page_images"] is True
+
+
+@pytest.mark.asyncio
+async def test_document_chunks_endpoint_exposes_ocr_metadata(monkeypatch):
+    from app.api.v1.documents import list_document_chunks_endpoint
+
+    class _FakeCursor:
+        def __init__(self, rows):
+            self._rows = rows
+
+        def sort(self, *_args):
+            return self
+
+        def skip(self, *_args):
+            return self
+
+        def limit(self, *_args):
+            return self
+
+        def __aiter__(self):
+            self._it = iter(self._rows)
+            return self
+
+        async def __anext__(self):
+            try:
+                return next(self._it)
+            except StopIteration as exc:
+                raise StopAsyncIteration from exc
+
+    doc_oid = ObjectId("64ee39d09c6292376e191983")
+    rows = [
+        {
+            "chunk_index": 0,
+            "page": 1,
+            "text": "Scanned text",
+            "ocr_used": True,
+            "ocr_confidence": 0.98,
+            "page_image_ref": "kb/doc/page-1.png",
+        },
+        {
+            "chunk_index": 1,
+            "page": 2,
+            "text": "Native text",
+        },
+    ]
+    mock_coll = MagicMock()
+    mock_coll.find.return_value = _FakeCursor(rows)
+    monkeypatch.setattr(
+        "app.api.v1.documents._get_owned_document",
+        AsyncMock(return_value=(doc_oid, {"_id": doc_oid})),
+    )
+    monkeypatch.setattr("app.api.v1.documents.get_collection", lambda _name: mock_coll)
+
+    chunks = await list_document_chunks_endpoint(
+        doc_id=str(doc_oid),
+        current_user={"_id": ObjectId("64ee39d09c6292376e191981")},
+    )
+    assert len(chunks) == 2
+    assert chunks[0].ocr_used is True
+    assert chunks[0].ocr_confidence == 0.98
+    assert chunks[0].has_page_image is True
+    assert "page_image_ref" not in chunks[0].model_dump()
+    assert chunks[1].ocr_used is False
+    assert chunks[1].ocr_confidence is None
+    assert chunks[1].has_page_image is False

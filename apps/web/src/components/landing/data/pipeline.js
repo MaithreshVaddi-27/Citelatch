@@ -1,5 +1,5 @@
 /**
- * TrustRAG — landing page content.
+ * CiteLatch — landing page content.
  *
  * Every string on the marketing page lives here so the components stay
  * presentational and the copy can be reviewed in one place.
@@ -7,10 +7,9 @@
  * Split by section. Each module owns one export; `data/index.js` re-exports
  * them for the components that want a single import.
  *
- * Benchmark figures carry their provenance in the `note` field. TrustRAG's
+ * Benchmark figures carry their provenance in the `note` field. CiteLatch's
  * own numbers are measured on the internal reliability fixture documented in
- * `docs/evaluation/`; competitor figures are published literature values.
- * Do not add a number without a source.
+ * `docs/evaluation/`. Do not add a number without a source.
  */
 
 import {
@@ -27,8 +26,9 @@ import {
  *
  * The first three run before the answer exists; the last three run after it
  * does. The verifier is natural-language inference against the cited
- * segments — `app/rag/verification/pipeline/nli.py`, served by the local
- * `ollama/gemma3:1b` model configured in `apps/api/config/models.yaml`.
+ * segments — `app/rag/verification/pipeline/nli.py`, served by the active
+ * local model configured in `apps/api/config/models.yaml` (at config 1.39:
+ * `granite4.2:3b` on Ollama, `Llama-3.2-3B-Instruct-4bit` on Apple Silicon MLX).
  */
 export const PIPELINE_STAGES = [
   {
@@ -59,7 +59,7 @@ export const PIPELINE_STAGES = [
     id: 'heal',
     icon: Brain,
     name: 'Self-heal',
-    desc: 'Below the reliability threshold the graph rewrites the query and re-retrieves, for at most two attempts.',
+    desc: 'On a non-PASS verdict the graph rewrites the query and re-retrieves, for at most one retry by default.',
   },
   {
     id: 'ground',
@@ -74,6 +74,6 @@ export const PIPELINE_STAGES = [
  */
 export const PIPELINE_OUTPUT = [
   { label: 'Supported claims', value: 'grounded' },
-  { label: 'Below threshold', value: 'recovered' },
+  { label: 'Non-PASS verdict', value: 'recovery attempted' },
   { label: 'Unrecoverable', value: 'withheld', tone: 'alarm' },
 ]

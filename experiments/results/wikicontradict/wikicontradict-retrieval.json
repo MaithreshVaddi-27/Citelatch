@@ -1,0 +1,2129 @@
+{
+  "dataset": "WikiContradict (ibm-research/Wikipedia_contradict_benchmark, MIT)",
+  "source_file": "data/wikicontradict/WikiContradict_dataset_v1_rag_qa.csv",
+  "n_items": 253,
+  "n_corpus_passages": 233,
+  "note": "E4-lite retrieval slice only: open-corpus pair recall + top1 side. No generator, no NLI verifier, no pipeline conflict behaviour. LEX TF-IDF fit transductively on corpus (disclosed).",
+  "metrics": {
+    "EMB": {
+      "pair@1": {
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.015
+        ]
+      },
+      "pair@3": {
+        "rate": 0.7509881422924901,
+        "wilson95": [
+          0.6942,
+          0.8003
+        ]
+      },
+      "pair@8": {
+        "rate": 0.758893280632411,
+        "wilson95": [
+          0.7026,
+          0.8075
+        ]
+      },
+      "pair@20": {
+        "rate": 0.7628458498023716,
+        "wilson95": [
+          0.7067,
+          0.8111
+        ]
+      },
+      "any@1": 0.9802371541501976,
+      "any@3": 1.0,
+      "any@8": 1.0,
+      "any@20": 1.0,
+      "mrr_first_gold": 0.9901185770750988
+    },
+    "LEX": {
+      "pair@1": {
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.015
+        ]
+      },
+      "pair@3": {
+        "rate": 0.6600790513833992,
+        "wilson95": [
+          0.5997,
+          0.7157
+        ]
+      },
+      "pair@8": {
+        "rate": 0.7391304347826086,
+        "wilson95": [
+          0.6817,
+          0.7894
+        ]
+      },
+      "pair@20": {
+        "rate": 0.7430830039525692,
+        "wilson95": [
+          0.6859,
+          0.793
+        ]
+      },
+      "any@1": 0.9683794466403162,
+      "any@3": 0.9960474308300395,
+      "any@8": 0.9960474308300395,
+      "any@20": 0.9960474308300395,
+      "mrr_first_gold": 0.9809245574841038
+    }
+  },
+  "top1_side_emb": {
+    "context1": 145,
+    "context2": 103,
+    "neither": 5
+  },
+  "paired_emb_minus_lex_pair8": {
+    "mean_diff": 0.019762845849802372,
+    "ci_low": 0.003952569169960474,
+    "ci_high": 0.039525691699604744,
+    "p_value": 0.0134
+  },
+  "holm_note": "single pre-registered comparison (EMB vs LEX pair@8); no family correction needed",
+  "by_contradict_type": {
+    "Explicit": {
+      "n": 161,
+      "emb_pair8": 0.7515527950310559,
+      "lex_pair8": 0.7453416149068323
+    },
+    "Implicit (reasoning required)": {
+      "n": 92,
+      "emb_pair8": 0.7717391304347826,
+      "lex_pair8": 0.7282608695652174
+    }
+  },
+  "per_query_raw": [
+    {
+      "question_ID": "1",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 0.3333333333333333,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "2",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "3",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "4",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "5",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "6",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "7",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "8",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "9",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "10",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "11",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "12",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "13",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "14",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "15",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "16",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "17",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 0.3333333333333333,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "18",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "19",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "20",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "21",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "22",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "23",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "24",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "25",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "26",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "27",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "29",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "28",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "31",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "30",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "33",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "32",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "34",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "35",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "37",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "36",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "39",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "38",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "41",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "40",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "43",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "42",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "44",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 0.007246376811594203,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "45",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "46",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "47",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "48",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 0.5
+    },
+    {
+      "question_ID": "49",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "50",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "51",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "52",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "53",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "54",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "56",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "55",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "57",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "59",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "58",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 0.5,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "61",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "60",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "63",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "62",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "65",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "64",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "67",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "66",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "69",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "68",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "71",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "70",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "73",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "72",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "74",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "76",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "75",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "77",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "79",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "78",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "81",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "80",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "83",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "82",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "85",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 0.5,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "84",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "87",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "86",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "89",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "88",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "91",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "90",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "93",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "92",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "95",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "94",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "97",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "96",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "99",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "98",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "101",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "100",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "103",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "102",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "105",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "104",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "107",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "106",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "109",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "108",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "111",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "110",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "113",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "112",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "115",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "114",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "117",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "116",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "119",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "118",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "121",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "120",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "123",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "122",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "125",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "124",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "126",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "128",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "127",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "130",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "129",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "131",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "133",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "132",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "135",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "134",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "137",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "138",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "136",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "140",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "141",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "142",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 0.5,
+      "emb_pair8": true,
+      "emb_mrr": 0.5
+    },
+    {
+      "question_ID": "139",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 0.5
+    },
+    {
+      "question_ID": "144",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "145",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "143",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "147",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "146",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "148",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "150",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 0.5
+    },
+    {
+      "question_ID": "149",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "152",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 0.5,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "151",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 0.5,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "154",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "153",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "156",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "155",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "158",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "157",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "160",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "159",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "162",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "163",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "161",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "165",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "164",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "167",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "168",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "169",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "170",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "171",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "166",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "173",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "174",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "172",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "176",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "175",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "178",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "179",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "177",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "181",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "182",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "180",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "184",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 0.5
+    },
+    {
+      "question_ID": "185",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "183",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "186",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "188",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "189",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "187",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "191",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "190",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "193",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "192",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "195",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "194",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "197",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "198",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "196",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "200",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "201",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "199",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "203",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "204",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "205",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "202",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "207",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "208",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "206",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "210",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "211",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "212",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "213",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "214",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "215",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "216",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "209",
+      "contradictType": "Explicit",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "218",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "219",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "220",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "217",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "222",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "223",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "221",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "225",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "226",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "227",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "224",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "229",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "230",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "228",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "232",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "233",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "231",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "235",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "236",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "237",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "238",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "239",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "240",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "241",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "242",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "243",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "234",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "245",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "244",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "247",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "246",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "249",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "248",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "251",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "250",
+      "contradictType": "Implicit (reasoning required)",
+      "lex_pair8": false,
+      "lex_mrr": 1.0,
+      "emb_pair8": false,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "253",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    },
+    {
+      "question_ID": "252",
+      "contradictType": "Explicit",
+      "lex_pair8": true,
+      "lex_mrr": 1.0,
+      "emb_pair8": true,
+      "emb_mrr": 1.0
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 """
-TRUSTRAG API — core settings.
+CiteLatch API — core settings.
 
 Reads from environment (via .env) and from config/models.yaml.
 Business code must import from this module — never read env vars directly.
@@ -38,8 +38,16 @@ _PORTS_YAML_PATH = _API_ROOT.parent.parent / "config" / "ports.yaml"
 # os.environ). Without this, .env values like AI_PROVIDER
 # were silently ignored and models.yaml defaults won. Loading .env into
 # os.environ here keeps both paths consistent.
-load_dotenv(_API_ROOT / ".env", override=False)
+# ONLY the repo-root .env is loaded. An apps/api/.env would shadow it
+# (later-file precedence in pydantic-settings; override=False here) and an
+# empty duplicate entry would silently erase real secrets — the exact
+# failure CONTRIBUTING.md warns about. Warn loudly if one exists.
 load_dotenv(_API_ROOT.parent.parent / ".env", override=False)
+if (_API_ROOT / ".env").exists():
+    logger.warning(
+        "apps/api/.env exists but is IGNORED (single repo-root .env is canonical); "
+        "delete it to avoid secret-shadowing confusion"
+    )
 
 
 def _load_ports_yaml() -> dict[str, int]:
@@ -106,20 +114,11 @@ class Settings(BaseSettings):
     Model/AI configuration is read from models.yaml via model_config property.
     """
 
-    # pydantic-settings applies env files in order with LATER files winning,
-    # so list least-precedence first. Anchored entries last guarantee Settings
-    # reads the same files as the module-level load_dotenv() calls
-    # (repo-root .env, then apps/api/.env wins) no matter which directory
-    # uvicorn/pytest starts from. CWD-relative entries stay as fallback for
-    # exotic layouts. Missing files are skipped.
+    # Single canonical env file: repo-root .env only (see load_dotenv note
+    # above). Anchored absolute path so Settings reads the same file no
+    # matter which directory uvicorn/pytest starts from. Missing = skipped.
     model_config = SettingsConfigDict(
-        env_file=(
-            "../../.env",
-            "../.env",
-            ".env",
-            str(_API_ROOT.parent.parent / ".env"),
-            str(_API_ROOT / ".env"),
-        ),
+        env_file=str(_API_ROOT.parent.parent / ".env"),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -128,14 +127,16 @@ class Settings(BaseSettings):
     # ── Application ───────────────────────────────────────────────────────────
     app_env: str = "development"
     log_level: str = "INFO"
-    app_name: str = "TRUSTRAG"
+    app_name: str = "CiteLatch"
     app_version: str = "0.1.0"
 
     # ── Security ──────────────────────────────────────────────────────────────
     jwt_secret: str
     jwt_expiry_minutes: int = 60
-    jwt_issuer: str = "trustrag-api"
-    jwt_audience: str = "trustrag-client"
+    # Session cookies: None = secure iff production (see cookie_is_secure).
+    cookie_secure: bool | None = None
+    jwt_issuer: str = "citelatch-api"
+    jwt_audience: str = "citelatch-client"
     cors_origins: str = "http://localhost:5173"
     login_max_attempts: int = 5
     login_lockout_seconds: int = 900  # 15 min
@@ -170,6 +171,11 @@ class Settings(BaseSettings):
         default=240,
         validation_alias=AliasChoices("RATE_LIMIT_PER_MINUTE"),
         description="API requests per minute per client (0 disables the limit)",
+    )
+    metrics_token: str = Field(
+        default="",
+        validation_alias=AliasChoices("METRICS_TOKEN"),
+        description="Optional bearer/header token for /api/v1/metrics when APP_ENV != development",
     )
 
     # ── Local LLM Providers (Ollama & llama.cpp) ──────────────────────────────
@@ -222,7 +228,7 @@ class Settings(BaseSettings):
 
     # ── MongoDB Atlas ──────────────────────────────────────────────────────────
     mongodb_uri: str
-    mongodb_database: str = "trustrag_db"
+    mongodb_database: str = "citelatch_db"
 
     # ── Qdrant ─────────────────────────────────────────────────────────────────
     qdrant_url: str = "http://localhost:6333"
@@ -275,12 +281,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def production_must_have_qdrant_key(self) -> Settings:
-        if self.app_env == "production":
-            if not self.qdrant_api_key:
-                raise ValueError("QDRANT_API_KEY must be set in production")
+        if self.app_env == "production" and not self.qdrant_api_key:
+            raise ValueError("QDRANT_API_KEY must be set in production")
+        if self.app_env in {"staging", "production"}:
             # The .env.example placeholder is 44 chars, so it clears the
             # length check above — without this it would silently become the
-            # production signing key for anyone who copies the template.
+            # signing key in staging/production for anyone who copies the template.
             if self.jwt_secret.upper().startswith(("REPLACE_WITH", "CHANGE_ME", "CHANGEME")):
                 raise ValueError(
                     "JWT_SECRET is still the .env.example placeholder. "
@@ -291,8 +297,36 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.app_env == "production"
 
+    def cookie_is_secure(self) -> bool:
+        """Secure flag for session cookies: explicit override wins, else production-only."""
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return self.is_production()
+
     def is_development(self) -> bool:
         return self.app_env == "development"
+
+
+_resolved_env_files_cache: tuple[str, tuple[str | Path, ...], tuple[str, ...]] | None = None
+
+
+def _get_resolved_env_files() -> tuple[str, ...]:
+    """Return deduplicated absolute paths for Settings.model_config['env_file']."""
+    global _resolved_env_files_cache
+    cwd = os.getcwd()
+    env_files = Settings.model_config.get("env_file") or ()
+    if isinstance(env_files, (str, Path)):
+        env_files_key: tuple[str | Path, ...] = (env_files,)
+    else:
+        env_files_key = tuple(env_files)
+
+    cached = _resolved_env_files_cache
+    if cached is not None and cached[0] == cwd and cached[1] == env_files_key:
+        return cached[2]
+
+    resolved = tuple(dict.fromkeys(os.path.abspath(p) for p in env_files_key))
+    _resolved_env_files_cache = (cwd, env_files_key, resolved)
+    return resolved
 
 
 def _settings_fingerprint() -> int:
@@ -307,14 +341,8 @@ def _settings_fingerprint() -> int:
     The file paths are resolved against the current working directory, so a
     change of working directory invalidates the cache too.
     """
-    fingerprint = hash(frozenset(os.environ.items()))
-    env_files = Settings.model_config.get("env_file") or ()
-    # Pydantic allows `env_file` to be a single path or a sequence of them.
-    # A single path is not iterable, so it is wrapped before the loop.
-    if isinstance(env_files, (str, Path)):
-        env_files = [env_files]
-    for path in env_files:
-        resolved = os.path.abspath(path)
+    fingerprint = hash(tuple(os.environ.items()))
+    for resolved in _get_resolved_env_files():
         try:
             stat = os.stat(resolved)
             fingerprint = hash((fingerprint, resolved, stat.st_mtime_ns, stat.st_size))

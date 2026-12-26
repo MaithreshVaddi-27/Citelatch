@@ -1,7 +1,8 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { Sparkles, Clock, Copy, Check, Download, AlertTriangle } from 'lucide-react'
 import { RecoveryTimeline } from '@/components/workbench/ExecutionTrace'
-import { copyToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/lib/useCopyFeedback'
+import { normalizeClaimState } from '@/lib/claimState'
 
 // The Markdown renderer and its parser stack are the heaviest dependency in
 // the app, and the answer is the only thing that needs them. Loading it on
@@ -24,7 +25,8 @@ const FormattedAnswer = lazy(() =>
  * that can precede it: a failed run and an abstention.
  */
 export function AnswerTab({ analysis, selectedProvider, recoveryRuns, onExportDossier }) {
-  const [copied, setCopied] = useState(false)
+  const { copy, isCopied } = useCopyFeedback(2000)
+  const copied = isCopied('main')
 
   if (!analysis) return null
 
@@ -35,10 +37,7 @@ export function AnswerTab({ analysis, selectedProvider, recoveryRuns, onExportDo
 
   const handleCopy = async () => {
     if (!analysis?.answer) return
-    const ok = await copyToClipboard(analysis.answer)
-    if (!ok) return
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    await copy('main', analysis.answer)
   }
 
   const failed =
@@ -140,14 +139,14 @@ export function AnswerTab({ analysis, selectedProvider, recoveryRuns, onExportDo
         </section>
       )}
 
-      {analysis.claims?.some(
-        (claim) => claim.state === 'NEUTRAL' || claim.state === 'CONTRADICTED',
-      ) && (
+      {analysis.claims?.some((claim) => {
+        const state = normalizeClaimState(claim)
+        return state !== 'SUPPORTED'
+      }) && (
         <div className="lx-message lx-message--alarm" role="alert">
           <AlertTriangle size={15} strokeWidth={1.75} className="lx-message__icon" aria-hidden="true" />
           <span>
-            Some claims could not be verified against the citation corpus. Open
-            the claims tab for the proposition-level breakdown.
+            Some claims lack confirmed support. Open Claims to review the verdicts and linked passages.
           </span>
         </div>
       )}

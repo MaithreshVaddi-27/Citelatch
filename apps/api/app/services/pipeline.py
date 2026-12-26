@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Analysis service: execution pipeline.
+CiteLatch — Analysis service: execution pipeline.
 
 Background RAG pipeline (``run_analysis_pipeline``) and analysis-run entry
 point (``create_analysis``). Extracted from ``analysis_service.py`` during the
@@ -15,9 +15,10 @@ module at call time.
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import AsyncGenerator, Mapping
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from bson import ObjectId
 from fastapi import BackgroundTasks
@@ -45,8 +46,13 @@ from app.observability.metrics import (
     record_tokens_estimated,
 )
 from app.persistence.mongodb import Collections
+from app.rag.generation.context import (  # noqa: F401 - re-exported via analysis_service shim
+    _SCAFFOLD_MARKERS,
+    _looks_like_scaffold_echo,
+)
 from app.rag.generation.generator import strip_citation_markers
 from app.rag.verification.verdict import (  # noqa: F401 - re-exported via analysis_service shim
+    DiagnosisType,
     ReliabilityStatus,
     Thresholds,
     VerdictResult,
@@ -79,37 +85,6 @@ def _shim_or(name, default):
 
 logger = get_logger(__name__)
 
-# ─── Degenerate output detection (moved here from services/degenerate.py) ───────
-# Detects prompt-echo / repetition-loop generations from small local models so
-# such text is never stored as a synthesis.
-_SCAFFOLD_MARKERS = (
-    # Verbatim CRAFT/TOON fence tokens from the grounding prompts.
-    "<context>",
-    "<premise>",
-    "<craft",
-    "<role>",
-    "<action>",
-    "<format>",
-    "<tone>",
-    "<loop>",
-    "answering_criteria",
-    "final_section",
-    "final_answer",
-    "final_output",
-    # Rendered section headings the prompt itself uses.
-    "### context",
-    "### role",
-    "### action",
-    "### format",
-    "### tone",
-    "segment 1 [source:",
-)
-
-# A short sentence repeated this many times is a decoding loop, not prose.
-_LOOP_REPEAT_THRESHOLD = 3
-# Phrases below this length are ignored by the loop detector.
-_LOOP_MIN_PHRASE_LEN = 20
-
 # Single user-facing refusal used for every non-TRUSTED terminal state.
 _UNVERIFIED_ANSWER = (
     "I couldn't verify an answer from this knowledge base: the retrieved "
@@ -117,38 +92,6 @@ _UNVERIFIED_ANSWER = (
     "than guessing. Try a more specific query or add documents covering this "
     "topic."
 )
-
-
-def _looks_like_scaffold_echo(answer: str | None) -> bool:
-    """Detect prompt-echo / repetition-loop generations."""
-    if not answer:
-        return False
-    lowered = answer.lower()
-    if any(m in lowered for m in _SCAFFOLD_MARKERS):
-        return True
-
-    flattened = lowered.replace("\n", " ")
-
-    # Same substantive sentence 3+ times = repetition loop.
-    seen: dict[str, int] = {}
-    for sentence in flattened.split(". "):
-        s = sentence.strip()
-        if len(s) < _LOOP_MIN_PHRASE_LEN:
-            continue
-        seen[s] = seen.get(s, 0) + 1
-        if seen[s] >= _LOOP_REPEAT_THRESHOLD:
-            return True
-
-    # One phrase repeated to fill the token cap.
-    words = flattened.split()
-    if len(words) >= 24:
-        for size in (4, 6, 8):
-            if len(words) % size:
-                continue
-            phrases = {" ".join(words[i : i + size]) for i in range(0, len(words), size)}
-            if len(phrases) == 1:
-                return True
-    return False
 
 
 # Lazy reference to the analysis_service shim (set at module bottom). Used to
@@ -223,7 +166,6 @@ def serialize_analysis(doc: Mapping[str, Any]) -> AnalysisResponse:
         status=doc.get("status", "pending"),
         answer=doc.get("answer"),
         answer_cited=doc.get("answer_cited"),
-        answer_withheld=doc.get("answer_withheld"),
         reliability=ReliabilitySummary(
             score=rel.get("score"),
             status=rel.get("status", "PENDING"),
@@ -240,6 +182,7 @@ def serialize_analysis(doc: Mapping[str, Any]) -> AnalysisResponse:
         llm_model=doc.get("llm_model"),
         embedding_provider="onnx",
         embedding_model=doc.get("embedding_model"),
+        token_usage=doc.get("token_usage"),
     )
 
 
@@ -373,6 +316,81 @@ async def create_analysis(
     effective_llm_model = schema.llm_model or cfg.llm_model_for(effective_llm_provider)
     effective_embedding_model = cfg.embedding_model
 
+    # Resolve EFFECTIVE verification runtime: matches the active engine unless
+    # decoupled via explicit config, OR upgraded away from an unsafe tiny <=2.6B
+    # local generator when a non-tiny verifier for the same provider is ready.
+    raw_verif_provider = (
+        cfg._get("verification", "provider", required=False) if hasattr(cfg, "_get") else None
+    )
+    has_explicit_verifier = bool(
+        (
+            isinstance(raw_verif_provider, str)
+            and raw_verif_provider.strip()
+            and raw_verif_provider.strip().lower() != "auto"
+        )
+        or os.environ.get("VERIFICATION_MODEL")
+        or os.environ.get("GEMINI_VERIFICATION_MODEL")
+    )
+    if effective_llm_provider == "mlx" and os.environ.get("MLX_VERIFICATION_MODEL", "").strip():
+        effective_verification_provider = "mlx"
+        effective_verification_model = cfg.verification_model_for("mlx")
+        if cfg.verification_enabled:
+            if effective_verification_model == effective_llm_model:
+                raise InputValidationError("MLX verifier must differ from the requested generator")
+            if effective_verification_model not in local_llm_mod.get_discovered_llms("mlx"):
+                raise InputValidationError("Configured MLX verifier was not discovered locally")
+    elif has_explicit_verifier:
+        effective_verification_provider = normalize_provider(
+            getattr(cfg, "verification_provider", None) or effective_llm_provider
+        )
+        verif_fn = getattr(cfg, "verification_model_for", None)
+        effective_verification_model = (
+            verif_fn(effective_verification_provider) if callable(verif_fn) else effective_llm_model
+        )
+    else:
+        effective_verification_provider = effective_llm_provider
+        effective_verification_model = effective_llm_model
+        if local_llm_mod.is_tiny_verifier_model(
+            effective_verification_model, effective_verification_provider
+        ):
+            verif_fn = getattr(cfg, "verification_model_for", None)
+            candidate_v_model = (
+                verif_fn(effective_verification_provider) if callable(verif_fn) else None
+            )
+            discovered_v = (
+                local_llm_mod.get_discovered_llms(effective_verification_provider)
+                if effective_verification_provider in local_llm_mod.LOCAL_LLM_PROVIDERS
+                else ()
+            )
+            if (
+                candidate_v_model
+                and candidate_v_model != effective_verification_model
+                and not local_llm_mod.is_tiny_verifier_model(
+                    candidate_v_model, effective_verification_provider
+                )
+                and (
+                    effective_verification_provider not in local_llm_mod.LOCAL_LLM_PROVIDERS
+                    or candidate_v_model in discovered_v
+                )
+            ):
+                logger.info(
+                    "Decoupled tiny generator from self-verification onto stronger verifier",
+                    provider=effective_verification_provider,
+                    generator_model=effective_llm_model,
+                    verifier_model=candidate_v_model,
+                )
+                effective_verification_model = candidate_v_model
+
+    self_verification_warning = local_llm_mod.is_tiny_verifier_model(
+        effective_verification_model, effective_verification_provider
+    )
+    if self_verification_warning:
+        logger.warning(
+            "Tiny local model assigned as claim verifier; self-verification risk elevated",
+            provider=effective_verification_provider,
+            model=effective_verification_model,
+        )
+
     # LOCAL-LLM PREFLIGHT: when the effective provider is a local inference
     # server, verify it answers in ~3s. Without this, a stopped ollama /
     # llama-server burns minutes of 120s timeouts across ~9 sequential calls
@@ -390,26 +408,11 @@ async def create_analysis(
             llm_base_url = settings.llamacpp_base_url
             probe_provider = "llama_cpp"
         await local_llm_mod.probe_local_llm_server(probe_provider, llm_base_url)
-    elif effective_llm_provider in ("gemini"):
-        # Cloud preflight: confirm the provider can serve the requested model
-        # before the analysis document is written, so a bad key or an unknown
-        # model fails fast with a 503 instead of a mid-run crash. The probe
-        # speaks the provider's own contract (see app.llm.providers.cloud_probe).
-        from app.llm.providers.cloud_probe import (
-            CLOUD_PROBE_TIMEOUT_SECONDS,
-            GEMINI_BASE_URL,
-        )
+    elif effective_llm_provider == "gemini":
+        # Check the selected model without spending a generation on a test prompt.
+        from app.llm.providers.cloud_probe import check_gemini_access
 
-        await local_llm_mod.probe_cloud_llm(
-            norm=effective_llm_provider,
-            model=effective_llm_model,
-            base_url=GEMINI_BASE_URL,
-            timeout=CLOUD_PROBE_TIMEOUT_SECONDS,
-            hint=(
-                "Check GEMINI_API_KEY in .env and that the model id is one of "
-                "the supported Gemini models."
-            ),
-        )
+        await check_gemini_access(effective_llm_model)
     analysis_doc = {
         "user_id": ObjectId(user_id_str),
         "knowledge_base_id": ObjectId(schema.knowledge_base_id),
@@ -428,9 +431,13 @@ async def create_analysis(
             **cfg.as_snapshot(),
             "llm_provider": effective_llm_provider,
             "llm_model": effective_llm_model,
+            "verification_provider": effective_verification_provider,
+            "verification_model": effective_verification_model,
+            "self_verification_warning": self_verification_warning,
         },
         "web_search_enabled": schema.enable_web_search,
         "web_search_provider": schema.web_search_provider,
+        "reference_time": schema.reference_time,
         "llm_provider": effective_llm_provider,
         "llm_model": effective_llm_model,
         "embedding_provider": "onnx",
@@ -441,24 +448,12 @@ async def create_analysis(
     analysis_doc["_id"] = result.inserted_id
     record_analysis_created()
 
-    # Emit initial started trace event
-    await svc.add_trace_event(
-        analysis_id_str=str(result.inserted_id),
-        event="analysis.started",
-        data={
-            "message": "Analysis run initiated",
-            "provider": effective_llm_provider,
-            "model": effective_llm_model,
-            "embedding_provider": "onnx",
-            "embedding_model": effective_embedding_model,
-        },
-    )
-
     # Queue background RAG execution pipeline (resolved via the shim so
     # tests that patch app.services.analysis_service.run_analysis_pipeline
-    # take effect here).
+    # take effect here). Scheduled immediately after insert_one so the persisted
+    # analysis cannot be left orphaned if telemetry/trace emission fails.
     background_tasks.add_task(
-        _svc_mod.run_analysis_pipeline,
+        svc.run_analysis_pipeline,
         analysis_id_str=str(result.inserted_id),
         kb_id_str=schema.knowledge_base_id,
         query=schema.query.strip(),
@@ -467,9 +462,32 @@ async def create_analysis(
         web_search_provider=schema.web_search_provider,
         llm_provider=effective_llm_provider,
         llm_model=effective_llm_model,
+        verification_provider=effective_verification_provider,
+        verification_model=effective_verification_model,
+        reference_time=schema.reference_time,
     )
 
-    return svc.serialize_analysis(analysis_doc)
+    # Emit initial started trace event (best-effort after background task is queued)
+    try:
+        await svc.add_trace_event(
+            analysis_id_str=str(result.inserted_id),
+            event="analysis.started",
+            data={
+                "message": "Analysis run initiated",
+                "provider": effective_llm_provider,
+                "model": effective_llm_model,
+                "embedding_provider": "onnx",
+                "embedding_model": effective_embedding_model,
+            },
+        )
+    except Exception as trace_exc:
+        logger.warning(
+            "Failed to record analysis.started trace event",
+            analysis_id=str(result.inserted_id),
+            error=str(trace_exc),
+        )
+
+    return cast(AnalysisResponse, svc.serialize_analysis(analysis_doc))
 
 
 # ─── Reads ───────────────────────────────────────────────────────────────────
@@ -490,7 +508,7 @@ async def get_analysis(analysis_id_str: str, user_id_str: str) -> AnalysisRespon
     if str(analysis["user_id"]) != user_id_str:
         raise AuthorizationError("Access denied", detail="You do not own this analysis record")
 
-    return svc.serialize_analysis(analysis)
+    return cast(AnalysisResponse, svc.serialize_analysis(analysis))
 
 
 async def list_analyses(user_id_str: str, limit: int = 50, skip: int = 0) -> list[AnalysisResponse]:
@@ -508,21 +526,21 @@ async def list_analyses(user_id_str: str, limit: int = 50, skip: int = 0) -> lis
     return results
 
 
-async def _fetch_claims(analysis_id_str: str) -> list[dict[str, Any]]:
+async def _fetch_claims(analysis_id_str: str) -> list[ClaimResponse]:
     """Fetch claims for a single analysis (internal, no ownership check)."""
     from app.services.claims_evidence import list_analysis_claims
 
     return await list_analysis_claims(analysis_id_str)
 
 
-async def _fetch_evidence(analysis_id_str: str) -> list[dict[str, Any]]:
+async def _fetch_evidence(analysis_id_str: str) -> list[EvidenceResponse]:
     """Fetch evidence for a single analysis (internal, no ownership check)."""
     from app.services.claims_evidence import list_analysis_evidence
 
     return await list_analysis_evidence(analysis_id_str)
 
 
-async def _fetch_trace(analysis_id_str: str) -> list[dict[str, Any]]:
+async def _fetch_trace(analysis_id_str: str) -> list[TraceEventResponse]:
     """Fetch trace events for a single analysis."""
     trace_coll = _get_collection(Collections.TRACE_EVENTS)
     cursor = trace_coll.find({"analysis_id": ObjectId(analysis_id_str)}).sort("timestamp", 1)
@@ -558,6 +576,24 @@ async def get_analysis_trace(analysis_id_str: str, user_id_str: str) -> list[Tra
     return results
 
 
+async def _fetch_provenance(
+    analysis_id_str: str,
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]] | None]:
+    """Fetch bounded retrieval-rank and prompt-segment provenance on detail reads."""
+    doc = await _get_collection(Collections.ANALYSES).find_one(
+        {"_id": ObjectId(analysis_id_str)},
+        {"retrieval_rank_snapshot": 1, "segment_provenance": 1},
+    )
+    if not isinstance(doc, Mapping):
+        return None, None
+    rank_snap = doc.get("retrieval_rank_snapshot")
+    seg_prov = doc.get("segment_provenance")
+    return (
+        rank_snap if isinstance(rank_snap, dict) else None,
+        seg_prov if isinstance(seg_prov, list) else None,
+    )
+
+
 async def get_analysis_detail(analysis_id_str: str, user_id_str: str) -> dict[str, Any]:
     """Fetch analysis + claims + evidence + trace in one round trip.
 
@@ -566,16 +602,20 @@ async def get_analysis_detail(analysis_id_str: str, user_id_str: str) -> dict[st
     """
     svc = _ensure_svc()
     analysis = await svc.get_analysis(analysis_id_str, user_id_str)
-    claims, evidence, trace = await asyncio.gather(
+    claims, evidence, trace, provenance = await asyncio.gather(
         _fetch_claims(analysis_id_str),
         _fetch_evidence(analysis_id_str),
         _fetch_trace(analysis_id_str),
+        _fetch_provenance(analysis_id_str),
     )
+    rank_snap, seg_prov = provenance
     return {
         "analysis": analysis,
         "claims": claims,
         "evidence": evidence,
         "trace": trace,
+        "retrieval_rank_snapshot": rank_snap,
+        "segment_provenance": seg_prov,
     }
 
 
@@ -590,20 +630,28 @@ async def add_trace_event(
     if data is None:
         data = {}
     trace_coll = _get_collection(Collections.TRACE_EVENTS)
+    evt_ts = datetime.now(UTC)
     evt_doc = {
         "analysis_id": ObjectId(analysis_id_str),
         "event": event,
-        "timestamp": datetime.now(UTC),
+        "timestamp": evt_ts,
         "data": data,
     }
     await trace_coll.insert_one(evt_doc)
 
-    # Publish to in-process SSE subscribers (replaces MongoDB polling)
+    # Publish to in-process SSE subscribers (replaces MongoDB polling).
+    # id/timestamp ride along so SSE replay can dedupe live vs persisted.
     await _shim_or("_publish_analysis_event", _publish_analysis_event)(
-        analysis_id_str, {"event": event, "data": data}
+        analysis_id_str,
+        {
+            "event": event,
+            "data": data,
+            "id": str(evt_doc["_id"]),
+            "timestamp": evt_ts.isoformat(),
+        },
     )
 
-    return svc.serialize_trace(evt_doc)
+    return cast(TraceEventResponse, svc.serialize_trace(evt_doc))
 
 
 async def sse_event_generator(
@@ -615,37 +663,73 @@ async def sse_event_generator(
     Frontend relies on this for real-time trace logging.
     If the connection drops, trace history is fully stored in MongoDB
     and retrieved via the get_analysis_trace function.
+
+    Order of operations matters: SUBSCRIBE FIRST (so nothing published
+    during startup is lost), then REPLAY the persisted trace, then stream
+    live events (deduped by event id). Termination is status-driven: the
+    old fixed 360-tick (~6 min) cap killed streams for 3-5 min pipelines
+    with recovery (budget 600s), while a pre-completed analysis streamed
+    only heartbeats. Now the loop ends on a terminal event or when the
+    persisted analysis status turns terminal (polled), with a generous
+    1-hour backstop for a wedged worker.
     """
     svc = _ensure_svc()
     # Verify access permission first
     await svc.get_analysis(analysis_id_str, user_id_str)
 
-    # Subscribe to real-time events
+    terminal_events = {
+        "analysis.completed",
+        "analysis.abstained",
+        "analysis.failed",
+        # The pipeline has already exited when it emits an outage, so nothing
+        # further will ever be published. Without this the generator spins on
+        # heartbeats until it hits the backstop, holding the subscriber queue
+        # for an analysis that is definitively over.
+        "analysis.outage",
+    }
+    terminal_statuses = {"completed", "abstained", "failed"}
+
+    # Subscribe BEFORE replay: events published during the fetch land in the
+    # queue and are deduped by id against the replayed set.
     queue = await _shim_or("_subscribe_to_analysis", _subscribe_to_analysis)(analysis_id_str)
 
     try:
+        replayed_ids: set[str] = set()
+        trace_coll = _get_collection(Collections.TRACE_EVENTS)
+        cursor = (
+            trace_coll.find({"analysis_id": ObjectId(analysis_id_str)})
+            .sort("timestamp", 1)
+            .limit(1000)
+        )
+        async for evt in cursor:
+            evt_id = str(evt["_id"])
+            replayed_ids.add(evt_id)
+            ts = evt.get("timestamp")
+            yield {
+                "event": evt.get("event", ""),
+                "data": evt.get("data", {}),
+                "id": evt_id,
+                "timestamp": ts.isoformat() if ts is not None else None,
+            }
+
+        async def _status() -> str | None:
+            doc = await _get_collection(Collections.ANALYSES).find_one(
+                {"_id": ObjectId(analysis_id_str)}, {"status": 1}
+            )
+            return doc.get("status") if doc else None
+
+        if await _status() in terminal_statuses:
+            return
+
         no_event_ticks = 0
-        terminal_events = {
-            "analysis.completed",
-            "analysis.abstained",
-            "analysis.failed",
-            # The pipeline has already exited when it emits an outage, so nothing
-            # further will ever be published. Without this the generator spins on
-            # heartbeats until no_event_ticks hits 360 (~6 minutes), holding the
-            # subscriber queue for an analysis that is definitively over.
-            "analysis.outage",
-        }
-        # Local 3B pipelines can run 3-5 min with recovery; keep the stream
-        # open past the worst case (frontend also runs fallback polling).
-        while no_event_ticks < 360:
+        while no_event_ticks < 3600:  # 1h backstop; status poll below ends it sooner
             try:
-                # Wait for event with timeout (1 second)
                 event_data = await asyncio.wait_for(queue.get(), timeout=1.0)
                 no_event_ticks = 0
+                if event_data.get("id") in replayed_ids:
+                    continue
                 yield event_data
-
-                # Terminal event checks
-                if event_data["event"] in terminal_events:
+                if event_data.get("event") in terminal_events:
                     return
             except TimeoutError:
                 no_event_ticks += 1
@@ -656,6 +740,18 @@ async def sse_event_generator(
                         "timestamp": datetime.now(UTC).isoformat(),
                         "data": {},
                     }
+                # Status poll: end the stream when the analysis is terminal
+                # even if its terminal event raced past us (pre-subscribe).
+                if no_event_ticks % 15 == 0 and await _status() in terminal_statuses:
+                    # Drain anything already queued (deduped), then finish.
+                    while not queue.empty():
+                        event_data = queue.get_nowait()
+                        if event_data.get("id") in replayed_ids:
+                            continue
+                        yield event_data
+                        if event_data.get("event") in terminal_events:
+                            break
+                    return
     finally:
         await _unsubscribe_from_analysis(analysis_id_str, queue)
 
@@ -672,13 +768,16 @@ async def run_analysis_pipeline(
     web_search_provider: str = "both",
     llm_provider: str | None = None,
     llm_model: str | None = None,
+    verification_provider: str | None = None,
+    verification_model: str | None = None,
+    reference_time: datetime | None = None,
 ) -> None:
     """
     Execute RAG retrieval and generation pipeline in the background.
 
     Phases:
       1. Retrieve segments using hybrid (dense + sparse) matching
-      2. Ground with live MCP web search (Tavily / DuckDuckGo) if enabled
+      2. Ground with live MCP web search (Tavily only) if enabled
       3. Apply temporal filters using parent document dates
       4. Rerank top matches using CrossEncoder
       5. Persist segments as Evidence models in MongoDB
@@ -700,31 +799,67 @@ async def run_analysis_pipeline(
         # 1. Execute Agentic LangGraph workflow (retrieval, NLI verify, and recovery loop)
         from app.rag.agent.graph import execute_agentic_rag_flow
 
-        final_state = await execute_agentic_rag_flow(
-            analysis_id_str=analysis_id_str,
-            kb_id_str=kb_id_str,
-            query=query,
-            user_id_str=user_id_str,
-            web_search_enabled=web_search_enabled,
-            web_search_provider=web_search_provider,
-            llm_provider=llm_provider,
-            llm_model=llm_model,
-        )
+        flow_kwargs: dict[str, Any] = {
+            "analysis_id_str": analysis_id_str,
+            "kb_id_str": kb_id_str,
+            "query": query,
+            "user_id_str": user_id_str,
+            "web_search_enabled": web_search_enabled,
+            "web_search_provider": web_search_provider,
+            "llm_provider": llm_provider,
+            "llm_model": llm_model,
+        }
+        import inspect
 
-        if final_state.get("diagnosis_type") == "RETRIEVAL_OUTAGE":
-            # Retrieval infrastructure outage — never present this as
-            # "no evidence found" / abstention. Store as failed with the
-            # outage detail so operators and users can tell it apart.
-            outage_failures = final_state.get("diagnosis_failures") or [
-                "Retrieval service unavailable"
-            ]
-            outage_answer = final_state.get("answer") or (
-                "The knowledge base search service is temporarily unavailable, "
-                "so I could not search for evidence. Please wait a few minutes "
-                "and try again — this is not a finding of 'no evidence'."
+        flow_sig = inspect.signature(execute_agentic_rag_flow)
+        if "verification_provider" in flow_sig.parameters:
+            flow_kwargs["verification_provider"] = verification_provider
+            flow_kwargs["verification_model"] = verification_model
+        if reference_time is not None and "reference_time" in flow_sig.parameters:
+            flow_kwargs["reference_time"] = reference_time
+
+        final_state = await execute_agentic_rag_flow(**flow_kwargs)
+
+        if final_state.get("diagnosis_type") in (
+            "RETRIEVAL_OUTAGE",
+            "GENERATION_ERROR",
+            "VERIFICATION_ERROR",
+        ):
+            diag_type = str(final_state.get("diagnosis_type"))
+            if diag_type == "RETRIEVAL_OUTAGE":
+                default_fail = "Retrieval service unavailable"
+                fail_answer = (
+                    "The knowledge base search service is temporarily unavailable, "
+                    "so I could not search for evidence. Please wait a few minutes "
+                    "and try again — this is not a finding of 'no evidence'."
+                )
+                trace_evt = "analysis.outage"
+            elif diag_type == "VERIFICATION_ERROR":
+                default_fail = "Claim verification failed"
+                fail_answer = (
+                    "Claim verification failed due to an internal or inference error. "
+                    "Verify verifier availability and retry."
+                )
+                trace_evt = "analysis.failed"
+            else:
+                default_fail = "LLM generation failed"
+                fail_answer = (
+                    "Answer generation failed because the selected inference provider "
+                    "could not complete the request. Verify provider availability and retry."
+                )
+                trace_evt = "analysis.failed"
+            outage_failures = final_state.get("diagnosis_failures") or [default_fail]
+            outage_answer = (
+                final_state.get("answer")
+                if (
+                    final_state.get("answer")
+                    and final_state.get("answer") != "ABSTAIN"
+                    and diag_type == "RETRIEVAL_OUTAGE"
+                )
+                else fail_answer
             )
             await analyses_coll.update_one(
-                {"_id": analysis_id},
+                {"_id": analysis_id, "status": {"$in": ["pending", "processing"]}},
                 {
                     "$set": {
                         "status": "failed",
@@ -732,20 +867,41 @@ async def run_analysis_pipeline(
                         "error_message": outage_failures[0],
                         "reliability": {"score": 0.0, "status": "FAILED"},
                         "diagnosis": {
-                            "type": "RETRIEVAL_OUTAGE",
+                            "type": diag_type,
                             "failures": outage_failures,
                         },
+                        "retrieval_rank_snapshot": final_state.get("retrieval_rank_snapshot"),
+                        "segment_provenance": [],
+                        "token_usage": final_state.get("token_usage"),
                         "updated_at": datetime.now(UTC),
                     }
                 },
             )
-            await svc.add_trace_event(
-                analysis_id_str,
-                "analysis.outage",
-                {"message": outage_failures[0]},
-            )
+            try:
+                await svc.add_trace_event(
+                    analysis_id_str,
+                    trace_evt,
+                    {"message": outage_failures[0]},
+                )
+            except Exception:
+                logger.warning("Post-failure trace event failed", exc_info=True)
             _record_completed("failed")
             return
+
+        # Reconcile stored claims to the surviving verification round so
+        # prior recovery attempts never leave duplicate or stale claims.
+        kept_claims = final_state.get("claims") or []
+        kept_ids = [
+            c.get("_id") for c in kept_claims if isinstance(c, dict) and c.get("_id") is not None
+        ]
+        if kept_ids:
+            try:
+                claims_coll = _get_collection(Collections.CLAIMS)
+                await claims_coll.delete_many(
+                    {"analysis_id": analysis_id, "_id": {"$nin": kept_ids}}
+                )
+            except Exception:
+                logger.debug("Stale recovery claim cleanup skipped", exc_info=True)
 
         answer = final_state["answer"]
         cfg = _get_model_config()
@@ -756,7 +912,7 @@ async def run_analysis_pipeline(
             abstain_below=cfg.abstain_below,
         )
 
-        verdict = _svc_mod.verdict_from_state(final_state, thresholds)
+        verdict = svc.verdict_from_state(final_state, thresholds)
 
         if verdict.reliability_status == ReliabilityStatus.ABSTAINED:
             # Never store the bare "ABSTAIN" token as the user-facing answer.
@@ -765,7 +921,7 @@ async def run_analysis_pipeline(
             )
             # Update database first, then publish trace event
             await analyses_coll.update_one(
-                {"_id": analysis_id},
+                {"_id": analysis_id, "status": {"$in": ["pending", "processing"]}},
                 {
                     "$set": {
                         "status": "abstained",
@@ -778,15 +934,21 @@ async def run_analysis_pipeline(
                             "type": verdict.diagnosis_type.value,
                             "failures": verdict.diagnosis_failures,
                         },
+                        "retrieval_rank_snapshot": final_state.get("retrieval_rank_snapshot"),
+                        "segment_provenance": final_state.get("segment_provenance") or [],
+                        "token_usage": final_state.get("token_usage"),
                         "updated_at": datetime.now(UTC),
                     }
                 },
             )
-            await svc.add_trace_event(
-                analysis_id_str,
-                "analysis.abstained",
-                {"message": "Agent reasoning resulted in abstention"},
-            )
+            try:
+                await svc.add_trace_event(
+                    analysis_id_str,
+                    "analysis.abstained",
+                    {"message": "Agent reasoning resulted in abstention"},
+                )
+            except Exception:
+                logger.warning("Post-abstain trace event failed", exc_info=True)
             _record_completed("abstained")
         else:
             # GROUNDING GATE (audit G-1). The verdict engine has already decided
@@ -807,20 +969,23 @@ async def run_analysis_pipeline(
                     score=verdict.reliability_score,
                     diagnosis=verdict.diagnosis_type.value,
                 )
-                await svc.add_trace_event(
-                    analysis_id_str,
-                    "analysis.grounding_gate",
-                    {
-                        "message": (
-                            "Answer was not fully supported by retrieved evidence "
-                            f"({verdict.reliability_status.value}, "
-                            f"score={verdict.reliability_score:.2f}); "
-                            "presenting abstention instead of ungrounded text."
-                        ),
-                        "reliability_status": verdict.reliability_status.value,
-                        "reliability_score": verdict.reliability_score,
-                    },
-                )
+                try:
+                    await svc.add_trace_event(
+                        analysis_id_str,
+                        "analysis.grounding_gate",
+                        {
+                            "message": (
+                                "Answer was not fully supported by retrieved evidence "
+                                f"({verdict.reliability_status.value}, "
+                                f"score={verdict.reliability_score:.2f}); "
+                                "presenting abstention instead of ungrounded text."
+                            ),
+                            "reliability_status": verdict.reliability_status.value,
+                            "reliability_score": verdict.reliability_score,
+                        },
+                    )
+                except Exception:
+                    logger.warning("Grounding gate trace event failed", exc_info=True)
             # DEGENERATE-STUB GUARD 2026-09-06: when verification fails with zero
             # claims, the stored "answer" can be a context-overflow stub (e.g. the
             # single word "The"). Presenting that as a synthesis is dishonest —
@@ -833,11 +998,14 @@ async def run_analysis_pipeline(
                     "Degenerate prompt-echo generation detected, abstaining",
                     analysis_id=analysis_id_str,
                 )
-                await svc.add_trace_event(
-                    analysis_id_str,
-                    "generation.degenerate",
-                    {"message": "Model echoed prompt scaffolding; answer discarded"},
-                )
+                try:
+                    await svc.add_trace_event(
+                        analysis_id_str,
+                        "generation.degenerate",
+                        {"message": "Model echoed prompt scaffolding; answer discarded"},
+                    )
+                except Exception:
+                    logger.warning("Degenerate generation trace event failed", exc_info=True)
             if scaffold_echo or (
                 verdict.reliability_status == ReliabilityStatus.FAILED
                 and not (final_state.get("claims") or [])
@@ -848,6 +1016,25 @@ async def run_analysis_pipeline(
             if scaffold_echo or gated:
                 # A withheld or degenerate answer is not a completed synthesis.
                 stored_status = "abstained"
+            reliability_payload = (
+                {"score": 0.0, "status": ReliabilityStatus.FAILED.value}
+                if scaffold_echo
+                else {
+                    "score": verdict.reliability_score,
+                    "status": verdict.reliability_status.value,
+                }
+            )
+            diagnosis_payload = (
+                {
+                    "type": DiagnosisType.GENERATION_DEGENERATE.value,
+                    "failures": ["Generated answer echoed prompt scaffolding and was discarded."],
+                }
+                if scaffold_echo
+                else {
+                    "type": verdict.diagnosis_type.value,
+                    "failures": verdict.diagnosis_failures,
+                }
+            )
             # USER-FACING CLEANUP: verification already consumed the [Segment N]
             # markers (claims carry their own evidence_ids; the Evidence tab is
             # unaffected), so the stored prose drops them — readers see normal
@@ -860,34 +1047,38 @@ async def run_analysis_pipeline(
                 stored_answer = strip_citation_markers(stored_answer)
             # Update database first, then publish trace event with answer
             await analyses_coll.update_one(
-                {"_id": analysis_id},
+                {"_id": analysis_id, "status": {"$in": ["pending", "processing"]}},
                 {
                     "$set": {
                         "status": stored_status,
                         "answer": stored_answer,
                         "answer_cited": answer_cited,
                         "answer_withheld": answer if (gated or scaffold_echo) else None,
-                        "reliability": {
-                            "score": verdict.reliability_score,
-                            "status": verdict.reliability_status.value,
-                        },
-                        "diagnosis": {
-                            "type": verdict.diagnosis_type.value,
-                            "failures": verdict.diagnosis_failures,
-                        },
+                        "reliability": reliability_payload,
+                        "diagnosis": diagnosis_payload,
+                        "retrieval_rank_snapshot": final_state.get("retrieval_rank_snapshot"),
+                        "segment_provenance": final_state.get("segment_provenance") or [],
+                        "token_usage": final_state.get("token_usage"),
                         "updated_at": datetime.now(UTC),
                     }
                 },
             )
-            await svc.add_trace_event(
-                analysis_id_str,
-                "analysis.abstained" if stored_status == "abstained" else "analysis.completed",
-                {
-                    "message": "Answer generation completed successfully",
-                    "answer": stored_answer,
-                    "verdict": verdict.diagnosis_type.value,
-                },
-            )
+            try:
+                await svc.add_trace_event(
+                    analysis_id_str,
+                    "analysis.abstained" if stored_status == "abstained" else "analysis.completed",
+                    {
+                        "message": (
+                            "No answer was released"
+                            if stored_status == "abstained"
+                            else "Answer generation completed successfully"
+                        ),
+                        "answer": stored_answer,
+                        "verdict": diagnosis_payload["type"],
+                    },
+                )
+            except Exception:
+                logger.warning("Post-completion trace event failed", exc_info=True)
             _record_completed(stored_status)
 
     except Exception as exc:
@@ -917,14 +1108,8 @@ async def run_analysis_pipeline(
         else:
             client_msg = f"Pipeline execution error ({type(exc).__name__}). Check server logs."
 
-        await svc.add_trace_event(
-            analysis_id_str,
-            "analysis.failed",
-            {"message": client_msg},
-        )
-
         await analyses_coll.update_one(
-            {"_id": analysis_id},
+            {"_id": analysis_id, "status": {"$in": ["pending", "processing"]}},
             {
                 "$set": {
                     "status": "failed",
@@ -933,6 +1118,14 @@ async def run_analysis_pipeline(
                 }
             },
         )
+        try:
+            await svc.add_trace_event(
+                analysis_id_str,
+                "analysis.failed",
+                {"message": client_msg},
+            )
+        except Exception:
+            logger.warning("Post-failure trace event failed", exc_info=True)
         _record_completed("failed")
 
 

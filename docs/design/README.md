@@ -1,18 +1,7 @@
-# Design documentation
+# Design guidance
 
-The canonical, maintained design system is
-[`docs/design/dark-luxury/`](dark-luxury/README.md): foundations → tokens →
-components → patterns → accessibility → voice → verification → pages. The live
-brand kit lives in [`brand/`](../../brand/README.md), and the shipped components
-follow [`apps/web/DESIGN.md`](../../apps/web/DESIGN.md).
+Start with the [web implementation notes](../../apps/web/DESIGN.md) when changing a component. The [design system](dark-luxury/README.md) covers foundations, tokens, patterns, accessibility and voice. Use [brand assets](../../assets/brand/README.md) for logos and icons.
 
-The current UI decision record is the 2026-11-25 pair:
+For data displays, follow the [dashboard definitions](../../README.md#read-the-dashboard). Keep missing values distinct from zero and show which run or time window a metric describes. Read the [evaluation guide](../evaluation/methodology.md) before quoting a score.
 
-- [`UI_RE_DEEP_AUDIT`](UI_RE_DEEP_AUDIT_2026-11-25.md) — verification of the
-  shipped system, the top three findings and the full evidence register.
-- [`UI_RE_DEEP_PLAN`](UI_RE_DEEP_PLAN_2026-11-25.md) — the executed cleanup plan,
-  implementation log and final verification.
-
-Earlier audits, revised plans, palette proposals and historical concept SVGs
-have been removed; their history remains in git. Do not treat them as styling
-sources.
+The November 25 [audit](ui-deep-audit-2026-11-25.md) and [implementation plan](ui-deep-plan-2026-11-25.md) describe that revision. Check the [current routes](../../apps/web/src/App.jsx) and [pages](../../apps/web/src/pages/) before relying on an older screenshot or inventory.

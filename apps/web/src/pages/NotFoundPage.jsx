@@ -3,7 +3,11 @@ import { ArrowLeft } from 'lucide-react'
 
 export default function NotFoundPage() {
   return (
-    <main className="lx-auth">
+    <>
+      <a href="#main-content" className="lx-skip-link">
+        Skip to content
+      </a>
+      <main id="main-content" className="lx-auth">
       <div className="text-center max-w-md">
         <p className="lx-micro">Error 404</p>
 
@@ -21,5 +25,6 @@ export default function NotFoundPage() {
         </div>
       </div>
     </main>
+    </>
   )
 }

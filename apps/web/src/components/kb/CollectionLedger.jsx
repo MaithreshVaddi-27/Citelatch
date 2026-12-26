@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Trash2, AlertTriangle, X } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import DocumentTable from './DocumentTable'
 import ConfirmDialog from '@/components/kb/ConfirmDialog'
@@ -18,20 +18,37 @@ import { kbService } from '@/services/api'
  * One collection opens at a time. Opening it reveals its documents and the
  * upload control, which keeps exactly one primary action on screen.
  */
-export default function CollectionLedger({ collections }) {
+export default function CollectionLedger({ collections, expandedId, setExpandedId }) {
   const queryClient = useQueryClient()
-  const [expandedId, setExpandedId] = useState(null)
   const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleteError, setDeleteError] = useState(null)
 
   const deleteMutation = useMutation({
     mutationFn: kbService.delete,
+    onMutate: () => setDeleteError(null),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['knowledgeBases'] }),
+    onError: (err) => setDeleteError(err?.message || 'Failed to delete the collection.'),
   })
 
   return (
     <>
+      {deleteError && (
+        <div className="lx-message lx-message--alarm mb-4" role="alert">
+          <AlertTriangle size={14} strokeWidth={1.75} className="lx-message__icon" aria-hidden="true" />
+          <span className="min-w-0 flex-1">{deleteError}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteError(null)}
+            className="lx-icon-btn shrink-0"
+            aria-label="Dismiss delete error"
+          >
+            <X size={13} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       <div className="lx-panel-block">
-        <div className="overflow-x-auto">
+        <div className="lx-collection-table overflow-x-auto">
           <table className="lx-table lx-table--stack">
             <thead>
               <tr>
@@ -115,14 +132,22 @@ function CollectionRows({ kb, isOpen, onToggle, onDelete }) {
                 <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
               )}
             </button>
-            <span className="min-w-0">
-              <span className="block truncate text-silver-100">{kb.name}</span>
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-expanded={isOpen}
+              aria-controls={bodyId}
+              className="min-w-0 flex-1 text-left focus-visible:underline"
+            >
+              <span className="block truncate text-silver-100 hover:text-gold-300 transition-colors">
+                {kb.name}
+              </span>
               {kb.description && (
                 <span className="mt-0.5 block text-[var(--size-micro)] text-silver-500">
                   {kb.description}
                 </span>
               )}
-            </span>
+            </button>
           </span>
         </td>
         <td className="lx-table__num" data-label="Documents">
@@ -132,7 +157,7 @@ function CollectionRows({ kb, isOpen, onToggle, onDelete }) {
           {kb.embedding_model ? shortModelId(kb.embedding_model) : 'Not pinned'}
         </td>
         <td className="lx-table__id" data-label="Created">
-          {kb.created_at
+          {Number.isFinite(Date.parse(kb.created_at))
             ? `${formatDistanceToNow(new Date(kb.created_at))} ago`
             : '—'}
         </td>

@@ -35,6 +35,13 @@ class KBResponse(BaseModel):
     embedding_dim: int | None = None
 
 
+class KBRollbackResponse(KBResponse):
+    cleanup_incomplete: bool = Field(
+        default=False,
+        description="The snapshot was promoted, but removal of the original KB reported a failure.",
+    )
+
+
 class DocResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -43,8 +50,20 @@ class DocResponse(BaseModel):
     filename: str
     file_size: int
     content_hash: str
+    version: str | None = None
     ingestion_status: str  # pending, processing, completed, failed
+    chunk_count: int | None = None
     error_message: str | None = None
     effective_from: datetime | None = None
     effective_until: datetime | None = None
     created_at: datetime
+
+
+class DocChunkResponse(BaseModel):
+    chunk_index: int
+    page: int = 1
+    text: str
+    char_count: int = 0
+    ocr_used: bool = False
+    ocr_confidence: float | None = None
+    has_page_image: bool = False

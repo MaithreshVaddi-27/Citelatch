@@ -1,9 +1,9 @@
 """
-TRUSTRAG — Production Modes & Configuration Hardening Tests.
+CiteLatch — Production Modes & Configuration Hardening Tests.
 
 Validates the two serving profiles and operational guardrails:
 1. Default Production Mode:
-   - Local-only Ollama gemma3:1b with XML CRAFT contrastive prompting.
+   - Linux defaults to ollama with granite4.2:3b for generation and verification.
    - Hybrid dense (BGE ONNX) + sparse (BM25) retrieval with RRF.
    - ONNX reranker disabled by default (no overhead when not beneficial).
    - RERANKER_ENABLED env override support.
@@ -38,16 +38,17 @@ from app.rag.agent.graph import (
 class TestDefaultProductionModeConfig:
     """Verifies default production mode configuration in models.yaml and ModelConfig."""
 
-    def test_default_production_models_yaml_settings(self) -> None:
+    def test_linux_default_production_settings(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("app.config.model_config.platform.system", lambda: "Linux")
+        for name in ("AI_PROVIDER", "LLM_PROVIDER", "OLLAMA_MODEL"):
+            monkeypatch.setenv(name, "")
         cfg = get_model_config()
-        # Default LLM is gemma3:1b via ollama
+        expected_model = "granite4.2:3b"
         assert cfg.llm_provider == "ollama"
-        assert cfg.llm_model == "gemma3:1b"
-        assert cfg.llm_model_for("ollama") == "gemma3:1b"
-
-        # Verification uses gemma3:1b via ollama
+        assert cfg.llm_model == expected_model
+        assert cfg.llm_model_for("ollama") == expected_model
         assert cfg.verification_provider == "ollama"
-        assert cfg.verification_model == "gemma3:1b"
+        assert cfg.verification_model == expected_model
 
         # Reranker is disabled by default
         assert cfg.reranker_enabled is False
@@ -130,13 +131,15 @@ class TestDeepReasoningModeGating:
         )
         assert request.llm_model == "qwen3:1.7b"
 
-    def test_default_model_remains_gemma(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_ollama_request_without_model_uses_default_ollama_model(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         from app.api.v1.schemas.analysis import AnalysisCreate
-        from app.config import get_model_config
 
+        monkeypatch.setenv("OLLAMA_MODEL", "")
         monkeypatch.setattr(
             "app.llm.local_llm.get_discovered_llms",
-            lambda provider: frozenset(["gemma3:1b"]) if provider == "ollama" else frozenset(),
+            lambda provider: frozenset(["granite4.2:3b"]) if provider == "ollama" else frozenset(),
         )
 
         request = AnalysisCreate(
@@ -146,8 +149,7 @@ class TestDeepReasoningModeGating:
         )
         assert request.llm_provider == "ollama"
         cfg = get_model_config()
-        assert cfg.llm_model == "gemma3:1b"
-        assert cfg.llm_model_for("ollama") == "gemma3:1b"
+        assert cfg.llm_model_for("ollama") == "granite4.2:3b"
         assert cfg.deep_reasoning_mode is False
 
 
@@ -209,3 +211,102 @@ class TestNLIStableParsing:
         assert parsed_str is not None
         parsed = json.loads(parsed_str)
         assert parsed["label"] == "SUPPORTED"
+
+
+class TestDeepReasoningCrossProviderAndHardwareConsistency:
+    """I-06: consistent qwen3 gating across local providers + hardware alignment."""
+
+    @pytest.mark.parametrize(
+        ("provider", "model_id"),
+        [
+            ("ollama", "qwen3:1.7b"),
+            ("llama_cpp", "bartowski/Qwen_Qwen3-1.7B-GGUF:Q4_K_M"),
+            ("mlx", "mlx-community/Qwen3-1.7B-MLX-8bit"),
+        ],
+    )
+    def test_qwen3_variants_gated_across_all_local_providers(
+        self, monkeypatch: pytest.MonkeyPatch, provider: str, model_id: str
+    ) -> None:
+        from app.api.v1.schemas.analysis import AnalysisCreate
+
+        monkeypatch.delenv("DEEP_REASONING_MODE", raising=False)
+        monkeypatch.setattr(
+            "app.llm.local_llm.get_discovered_llms",
+            lambda p: frozenset([model_id]) if p == provider else frozenset(),
+        )
+        with pytest.raises(ValidationError, match=r"deep-reasoning mode to be enabled"):
+            AnalysisCreate(
+                knowledge_base_id="64ee39d09c6292376e191983",
+                query="Explain policy",
+                llm_provider=provider,
+                llm_model=model_id,
+            )
+
+        monkeypatch.setenv("DEEP_REASONING_MODE", "true")
+        ok = AnalysisCreate(
+            knowledge_base_id="64ee39d09c6292376e191983",
+            query="Explain policy",
+            llm_provider=provider,
+            llm_model=model_id,
+        )
+        assert ok.llm_model == model_id
+
+    @pytest.mark.asyncio
+    async def test_models_providers_filters_qwen3_across_llamacpp_and_mlx(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.api.v1.models import get_providers_endpoint
+
+        monkeypatch.delenv("DEEP_REASONING_MODE", raising=False)
+
+        async def _stub_ollama(_url: str):
+            return {
+                "connected": True,
+                "models": ["gemma3:1b", "qwen3:1.7b"],
+                "default_model": "gemma3:1b",
+            }
+
+        async def _stub_llamacpp(_url: str):
+            lfm = "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"
+            qwen_gguf = "bartowski/Qwen_Qwen3-1.7B-GGUF:Q4_K_M"
+            return {
+                "connected": True,
+                "models": [lfm, qwen_gguf],
+                "cache_models": [lfm, qwen_gguf],
+                "default_model": lfm,
+            }
+
+        async def _stub_mlx(_url: str):
+            llama_mlx = "mlx-community/Llama-3.2-3B-Instruct-4bit"
+            qwen_mlx = "mlx-community/Qwen3-1.7B-MLX-8bit"
+            return {
+                "connected": True,
+                "models": [llama_mlx, qwen_mlx],
+                "cache_models": [llama_mlx, qwen_mlx],
+                "default_model": llama_mlx,
+            }
+
+        monkeypatch.setattr("app.api.v1.models.check_ollama_status", _stub_ollama)
+        monkeypatch.setattr("app.api.v1.models.check_llamacpp_status", _stub_llamacpp)
+        monkeypatch.setattr("app.api.v1.models.check_mlx_status", _stub_mlx)
+
+        res = await get_providers_endpoint(_user={})
+        lfm = "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"
+        assert res["providers"]["ollama"]["models"] == ["gemma3:1b"]
+        assert res["providers"]["llama_cpp"]["models"] == [lfm]
+        assert res["providers"]["llama_cpp"]["cache_models"] == [lfm]
+        assert res["providers"]["mlx"]["models"] == ["mlx-community/Llama-3.2-3B-Instruct-4bit"]
+
+    def test_hardware_lean_tier_recommends_verified_lfm25_default(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.core.system.hardware import detect_hardware_profile
+
+        monkeypatch.setattr(
+            "app.core.system.hardware.get_system_memory_info",
+            lambda: {"total_gb": 8.0, "used_gb": 4.0, "free_gb": 4.0, "usage_pct": 50.0},
+        )
+        profile = detect_hardware_profile()
+        assert (
+            profile["recommendations"]["primary_llm"] == "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M"
+        )

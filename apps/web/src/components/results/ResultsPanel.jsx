@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { Download, Cpu, Globe } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Download, Cpu, Globe, AlertTriangle, X } from 'lucide-react'
 import { ReliabilityBadge } from '@/components/workbench/ReliabilityBadge'
 import VerificationSeal from '@/components/landing/VerificationSeal'
 import { PipelineTelemetryHUD } from '@/components/workbench/PipelineTelemetryHUD'
@@ -7,7 +7,7 @@ import { ExecutionTrace } from '@/components/workbench/ExecutionTrace'
 import { EmptyState } from '@/components/workbench/EmptyState'
 import { shortModelId, providerShortLabel } from '@/lib/modelLabels'
 import { compactTraceEvents } from '@/components/workbench/traceEvents'
-import api from '@/lib/api'
+import api from '@/lib/httpClient'
 import { AnswerTab } from './AnswerTab'
 import { EvidenceTab } from './EvidenceTab'
 import { ClaimsTab } from './ClaimsTab'
@@ -43,12 +43,31 @@ export function ResultsPanel({
   analysisStatus,
 }) {
   const tabRefs = useRef({})
+  const revokeTimerRef = useRef(null)
+  const [exportError, setExportError] = useState('')
+
+  useEffect(() => () => window.clearTimeout(revokeTimerRef.current), [])
+
+  const handleTabKeyDown = (event, currentIndex) => {
+    let nextIndex = null
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % TABS.length
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + TABS.length) % TABS.length
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = TABS.length - 1
+    if (nextIndex == null) return
+
+    event.preventDefault()
+    const nextTab = TABS[nextIndex]
+    setActiveTab(nextTab.id)
+    tabRefs.current[nextTab.id]?.focus()
+  }
 
   const handleExportDossier = async () => {
     if (!analysis?.id) return
+    setExportError('')
     try {
       const data = await api
-        .get(`/api/v1/analyses/${analysis.id}/export?format=jsonld`)
+        .get(`/api/v1/analyses/${encodeURIComponent(analysis.id)}/export?format=jsonld`)
         .then((r) => r.data)
       const blob = new Blob([JSON.stringify(data, null, 2)], {
         type: 'application/ld+json',
@@ -56,11 +75,13 @@ export function ResultsPanel({
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = `trustrag-audit-${analysis.id}.jsonld`
+      anchor.download = `citelatch-audit-${analysis.id}.jsonld`
       anchor.click()
-      URL.revokeObjectURL(url)
+      window.clearTimeout(revokeTimerRef.current)
+      revokeTimerRef.current = window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (err) {
-      console.error('Failed to export dossier', err)
+      console.error('Failed to export dossier', err?.message || err)
+      setExportError(err?.message || 'Failed to export the verification audit report.')
     }
   }
 
@@ -139,11 +160,11 @@ export function ResultsPanel({
               </span>
               <span>
                 Evidence{' '}
-                <span className="text-silver-300">{analysis.evidence?.length || 0} chunks</span>
+                <span className="text-silver-300">{analysis.evidenceUnavailable ? 'unavailable' : analysis.evidence?.length ?? 0}</span>
               </span>
               <span>
                 Claims{' '}
-                <span className="text-silver-300">{analysis.claims?.length || 0} assertions</span>
+                <span className="text-silver-300">{analysis.claimsUnavailable ? 'unavailable' : analysis.claims?.length ?? 0}</span>
               </span>
             </div>
           </div>
@@ -187,7 +208,7 @@ export function ResultsPanel({
 
       <div className="shrink-0 border-b border-[color:var(--rule-faint)] px-5 py-3">
         <div className="lx-tabs" role="tablist" aria-label="Analysis readings">
-          {TABS.map((tab) => (
+          {TABS.map((tab, index) => (
             <button
               key={tab.id}
               ref={(el) => {
@@ -198,13 +219,29 @@ export function ResultsPanel({
               id={`results-tab-${tab.id}`}
               aria-selected={activeTab === tab.id}
               aria-controls={`results-panel-${tab.id}`}
+              tabIndex={activeTab === tab.id ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
               className="lx-tab"
             >
               {tab.label}
             </button>
           ))}
         </div>
+        {exportError && (
+          <div className="lx-message lx-message--alarm mt-3" role="alert">
+            <AlertTriangle size={14} strokeWidth={1.75} className="lx-message__icon" aria-hidden="true" />
+            <span className="min-w-0 flex-1">{exportError}</span>
+            <button
+              type="button"
+              onClick={() => setExportError('')}
+              className="lx-icon-btn shrink-0"
+              aria-label="Dismiss export error"
+            >
+              <X size={13} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
 
       <div

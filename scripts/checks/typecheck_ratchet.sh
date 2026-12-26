@@ -14,6 +14,14 @@ else
   CEILING="$(cat "$CEILING_FILE" 2>/dev/null || echo 0)"
 fi
 
+# Fail closed: a non-integer ceiling or a missing mypy must never read as PASS.
+case "$CEILING" in
+  ''|*[!0-9]*)
+    echo "FAIL: mypy ceiling is not a non-negative integer: '$CEILING'" >&2
+    exit 2
+    ;;
+esac
+
 PY="${PYTHON:-.venv/bin/python}"
 if [ ! -x "$PY" ] && [ -x ".venv/Scripts/python.exe" ]; then
   PY=".venv/Scripts/python.exe"
@@ -23,9 +31,19 @@ elif [ ! -x "$PY" ]; then
   PY="python3"
 fi
 
-OUTPUT="$("$PY" -m mypy --python-version 3.12 app/ 2>&1)"
+if ! "$PY" -c 'import mypy' 2>/dev/null; then
+  echo "FAIL: mypy is not available for $PY (refusing to pass blind)" >&2
+  exit 2
+fi
+
+OUTPUT="$("$PY" -m mypy app/ 2>&1)"
+STATUS=$?
 COUNT="$(printf '%s\n' "$OUTPUT" | grep -cE '^(app|apps)/.*: error:' || true)"
 
+if [ "$STATUS" -gt 1 ] || { [ "$STATUS" -ne 0 ] && [ "$COUNT" -eq 0 ]; }; then
+  printf '%s\n' "$OUTPUT" >&2
+  exit "$STATUS"
+fi
 echo "$OUTPUT" | tail -1
 echo "mypy errors: ${COUNT} (ceiling ${CEILING})"
 

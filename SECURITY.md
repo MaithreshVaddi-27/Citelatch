@@ -1,52 +1,20 @@
-# SECURITY — TRUSTRAG
+# Reporting a security issue
 
-## Reporting Vulnerabilities
+Please keep vulnerability details out of public issues, pull requests and discussions.
 
-**Do not report security vulnerabilities via GitHub Issues.**
+If GitHub offers **Report a vulnerability** in this repository’s Security tab, use that private form. Otherwise, contact a maintainer through an established private channel. If you have no private contact, ask the maintainer to provide one without describing the vulnerability in public.
 
-Email: [security@trustrag.example.com] (replace with actual contact)
+## What to include
 
-Include:
-- Description of the vulnerability
-- Steps to reproduce
-- Potential impact
-- (Optional) Suggested fix
+- The affected commit, operating system and deployment mode.
+- The smallest reproduction you can make with synthetic data in an isolated environment you control.
+- What you expected, what happened and which users or data could be affected.
+- Redacted logs or request IDs if they help explain the issue.
 
-You will receive a response within 48 hours.
+Remove credentials, cookies, tokens, private documents, model prompts and database connection strings. Stop testing if you encounter another user’s data. Coordinate disclosure with the maintainer.
 
----
+## Running CiteLatch safely
 
-## Supported Versions
+Keep local services private. Set a fresh `JWT_SECRET` and review [deployment checks](docs/deployment/deployment-guide.md) before exposing a service. Check what leaves the machine when you opt into Gemini, web search or tracing. A model can still accept a false claim.
 
-| Version | Supported |
-|---------|-----------|
-| 0.x (current) | ✅ |
-
----
-
-## Security Controls Summary
-
-See [docs/security/security-controls.md](docs/security/security-controls.md) for the full controls matrix.
-
-Key controls:
-- JWT authentication (all routes except `/health` and `/auth/*`)
-- bcrypt password hashing (12 rounds)
-- IDOR prevention (ownership checked per resource)
-- Prompt injection defense (UNTRUSTED DATA labeling in prompts)
-- RFC HTTP/HTTPS scheme URL sanitization (rejects `javascript:`, `data:`, `file:`, `vbscript:` from search citations)
-- Tabnabbing & reverse window opener protection (`target="_blank" rel="noopener noreferrer"`)
-- Query bounds & timeout guards (500-character ceiling, 8.0s timeout limit)
-- Zero secret disclosure (health check and config snapshots expose boolean flags only)
-- Rate limiting per IP
-- No raw stack traces to clients
-- Secret scrubbing in logs
-- CI security scanning (pip-audit, npm audit, Bandit)
-
----
-
-## Responsible Disclosure
-
-We follow coordinated responsible disclosure. We ask that:
-1. You give us reasonable time to fix before public disclosure
-2. You do not exploit vulnerabilities in production
-3. You do not access or modify user data without permission
+See the [controls and tests](docs/security/security-controls.md), [threat model](docs/security/threat-model.md) and [security workflow](.github/workflows/security.yml).

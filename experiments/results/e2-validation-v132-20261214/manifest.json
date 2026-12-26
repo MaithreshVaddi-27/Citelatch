@@ -1,0 +1,48 @@
+{
+  "scope": "Local synthetic diagnostics only",
+  "source_hashes": {
+    "apps/api/app/services/pipeline.py": "08fd1a898887b977a6fec1c4565786a9ff6a4ff01315bcb2be3601cbbd9b7b13",
+    "apps/api/app/config/model_config.py": "96d694a0602d24aec34a20fc50bbd76dc8f975882d8700e6eb23f4f1eaf14e88",
+    "apps/api/app/llm/model_registry.py": "6b1bf7d4617d25024dbcc994bf2b28aee66f568a9ed6c9c4a14ae7a1692805e7",
+    "apps/api/app/llm/providers/capabilities.py": "e11e1a4c236aaafc0f843c695023d24a1761e30eda4d337ccb3002495aa75477",
+    "apps/api/app/rag/agent/graph/nodes/verification.py": "7bb15ba46434e2d1977c161c23a8682121f834f4c1c00434773571b634929666",
+    "apps/api/app/rag/verification/pipeline/orchestrator.py": "43fa5c0e5ff0a3e8d04a5cd3df981db4fab0169f3d61793904af414a607a9e6d",
+    "apps/api/app/rag/verification/pipeline/nli.py": "b92b8ae8ace9833563c6bf321afb63c03e68970fdf96fe04c5d01e532a4675f2",
+    "apps/api/app/rag/verification/pipeline/decomposition.py": "0ac3dabecdf6e0aefb858357306f22c04af83309cd3278d52fddb9c10e5373ac",
+    "apps/api/app/rag/verification/meta.py": "879f64545a424f20cd5f57e0a62160205e780ba0b8cc8854e3225d0f02127741",
+    "apps/api/app/rag/verification/triple.py": "cc211a3ad69d148dd25d05035ed2c310dbe7c010b5a35c0cdfd436d914297fda",
+    "apps/api/app/rag/verification/prompts.py": "39d275c99d2ff7784107e88f71bc93dfead3354adf1fa1d33ca81ccaf6445c94",
+    "apps/api/config/models.yaml": "c6ceedd3609da9193196d934730ea8e92fe042e39ccce49bed4faee572ea696f"
+  },
+  "file_hashes": {
+    "B1-config.json": "be89370aca7f4ec9deffc48d55f1de08365fb09ee8b6feaf8be2c376c5b50b59",
+    "B1-desks.json": "7b95c811479023b8c5ea63d0cc58329259c8cd88d4de81af97d1580933b0ab9d",
+    "B2-config.json": "050d83c5f3e3c6ee167c3761325a6a6976a1f483be8413ba9655d49159e35f37",
+    "B2-desks.json": "c0374dfcd1acfe95676e0ff4208bf587790da8acd701ee5ae9a9efe6a573117d",
+    "B3-code.json": "facf90599a845ad033ac2fdf9cdbb88ebfc12785168fdc4e6fc9194a1aa6a5f5",
+    "B3-config.json": "ff88f3591b3d936f816430dec045df0845b3dcb94a63410cd51ab6c278ce846c",
+    "B3-conflict.json": "57c0ab63745739f274f54841ca36e86da7ece59404b7c4dfa0733537ed1e628f",
+    "B3-desks.json": "7993588c351a2c20d332a8d58ef64556b189bb45507925023e7bbf570b2beeca",
+    "B3-missing.json": "13c6606a26ba881616e93e5041cd3b3e2d0ebf18e59f6521a883b8dce3a64422",
+    "T-Full-config.json": "31056579d46bd93593b30d3911b2d2a650ea89cb640b0c2659cec09299a235bb",
+    "T-Full-conflict.json": "912b3775fdce1cff0802c463be5c6e0067bf4999f3efd8f913285b850ac7def3",
+    "T-Full-desks.json": "89a3ae4bb83bb18650f918fe2807536faa5e6a11123795326e055f3ddb14fe16",
+    "T-Full-missing.json": "871f7b71bdabc1ed23a26884eaf2a558dfe597ab98af233d6af540f874eeda2b",
+    "direct.jsonl": "b29b1c0fcafa48bc80ab000015faa564c9c73f60632150ae3cb71bcf1a45dfbe",
+    "driver-sources.json": "e19daff01eae8e296aa4d1395c0fd1a6fdeed361626491459dc6513dc6cef5fb",
+    "fixture.json": "02073995e84e4d1685bb555cb64ce860835ef81ca6e9ec0bc9bc08c46fd1c157",
+    "models.json": "33f27f965dbef2e50f7d4370639bc55217a84d54f16632919023120271917804",
+    "negative.json": "379126c978f1a096d15089756264c4a7b240529a91fa9228a1045fa86fda3106",
+    "observations.jsonl": "44329751b2e09ca2f32d595442825d141a26e56d03ef146e69ec5181b45095c9"
+  },
+  "private_log_hashes": {
+    "api-B1.log": "0d758af54e24a4882b4179adb4c2761add26a81e10699f0a298ae1d6755f3b36",
+    "api-B2.log": "1183980b1cb0e1a1fe403f8cff0510db1deffba210a0d96b0bcb7975647b6e48",
+    "api-B3.log": "b303409d90109b91e114123a14d405175db374f5b3c5cee96c54265f13ee3aa6",
+    "api-T-Full.log": "9eaa3976a8591338943d70707a16f0853f8353a0af3a352f0e672a15244e4b61",
+    "direct.log": "66c7685d8ba6cec442f072368e5e759b174eec6b30ade379b372cc0945c9adb4",
+    "mlx.log": "708e9e43380f37e748fe1e08372ae8a6afe07f41385b1a3bc5694ef199d6ecc1"
+  },
+  "schema_error_count": 0,
+  "chat_http_200": 26
+}

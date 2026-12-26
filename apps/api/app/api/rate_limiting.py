@@ -1,5 +1,5 @@
 """
-TRUSTRAG — API rate limiting.
+CiteLatch — API rate limiting.
 
 The limiter was configured but **never enforced**. slowapi applies
 ``default_limits`` only through ``SlowAPIMiddleware``, and the middleware was
@@ -32,6 +32,9 @@ Two decisions worth stating:
 
 from __future__ import annotations
 
+import ipaddress
+import os
+import re
 import threading
 import time
 from collections.abc import Iterable
@@ -70,20 +73,58 @@ EXCLUDED_PATHS = frozenset(
 _RATE_LIMIT_BODY = {"error": {"code": "RATE_LIMITED", "message": "Too many requests. Slow down."}}
 
 
+def _trusted_proxy_nets() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
+    """Operator-configured proxy networks (TRUSTED_PROXIES: IPs or CIDRs).
+
+    RFC1918 ranges are deliberately NOT trusted implicitly: any LAN-adjacent
+    client sits in one, and could rotate spoofed XFF headers to bypass the
+    limiter. Behind a proxy (Render/Cloudflare/VPC), set TRUSTED_PROXIES to
+    the proxy's CIDR(s); without it, the direct peer is the bucket key
+    (fail-safe for abuse, at the cost of a shared bucket behind the proxy).
+    """
+    nets = []
+    for entry in os.environ.get("TRUSTED_PROXIES", "").split(","):
+        entry = entry.strip()
+        if not entry:
+            continue
+        try:
+            nets.append(ipaddress.ip_network(entry, strict=False))
+        except ValueError:
+            continue
+    return nets
+
+
+def _is_trusted_proxy(peer_host: str | None) -> bool:
+    if not peer_host:
+        return False
+    try:
+        ip = ipaddress.ip_address(peer_host)
+    except ValueError:
+        return False
+    return any(ip in net for net in _trusted_proxy_nets())
+
+
 def client_key(request: Request) -> str:
     """Identify the client for rate limiting.
 
-    Prefers the forwarded client address (set by a reverse proxy) and falls
-    back to the direct peer address.
+    Honors X-Forwarded-For only from an explicitly trusted proxy
+    (TRUSTED_PROXIES), walking the chain right-to-left past trusted hops:
+    the client is the first UNtrusted hop. Left-most entries are
+    client-controlled and spoofable, so they are never taken at face value
+    when a trusted chain is present.
     """
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        # "client, proxy1, proxy2" — the left-most entry is the original client.
-        candidate = forwarded.split(",")[0].strip()
-        if candidate:
-            return candidate
-    if request.client and request.client.host:
-        return request.client.host
+    peer_host = request.client.host if request.client and request.client.host else None
+    if _is_trusted_proxy(peer_host):
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+            for hop in reversed(hops):
+                if not _is_trusted_proxy(hop):
+                    return hop
+            if hops:
+                return hops[0]
+    if peer_host:
+        return peer_host
     return "unknown"
 
 
@@ -134,6 +175,18 @@ class FixedWindowLimiter:
             self._hits.clear()
 
 
+# Collapse dynamic ID path segments so /analyses/<oid1> and /analyses/<oid2>
+# share one rate-limit bucket per client instead of creating unbounded buckets.
+_OBJECTID_SEGMENT_RE = re.compile(r"/[0-9a-fA-F]{24}(?=/|$)")
+_INT_SEGMENT_RE = re.compile(r"/\d+(?=/|$)")
+
+
+def _normalize_rate_limit_path(path: str) -> str:
+    """Collapse resource IDs in URL paths into stable route buckets."""
+    normalized = _OBJECTID_SEGMENT_RE.sub("/:id", path)
+    return _INT_SEGMENT_RE.sub("/:id", normalized)
+
+
 class GlobalRateLimitMiddleware(BaseHTTPMiddleware):
     """Enforce the per-client request budget.
 
@@ -155,7 +208,18 @@ class GlobalRateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         limiter: FixedWindowLimiter = request.app.state.rate_limiter
-        allowed, remaining, retry_after = limiter.check(client_key(request), path)
+        bucket_path = _normalize_rate_limit_path(path)
+        key = client_key(request)
+        # Global per-client bucket in addition to the per-path one: without it
+        # the effective ceiling is limit x number-of-paths.
+        g_allowed, _g_remaining, g_retry = limiter.check(key, "__global__")
+        if not g_allowed:
+            return JSONResponse(
+                status_code=429,
+                content=_RATE_LIMIT_BODY,
+                headers={"Retry-After": str(g_retry)},
+            )
+        allowed, remaining, retry_after = limiter.check(key, bucket_path)
         if not allowed:
             return JSONResponse(
                 status_code=429,

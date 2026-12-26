@@ -1,5 +1,5 @@
 """
-TRUSTRAG API — dependency injection helpers.
+CiteLatch API — dependency injection helpers.
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from typing import Any, cast
 
 from bson import ObjectId
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 
 from app.persistence.mongodb import Collections, get_collection
@@ -20,6 +20,13 @@ oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl="/api/v1/auth/login",
     auto_error=False,  # We raise custom exception instead of plain 401
 )
+
+# Session cookies (httpOnly cookie auth — see app/api/csrf.py). The access
+# cookie carries the same JWT the Bearer header does; Bearer remains fully
+# supported for API clients, tests, and service tokens.
+ACCESS_COOKIE = "citelatch_access"
+CSRF_COOKIE = "citelatch_csrf"
+CSRF_HEADER = "x-csrf-token"
 
 
 async def _raise_if_token_revoked(payload: dict, *, detail: str) -> None:
@@ -34,12 +41,20 @@ async def _raise_if_token_revoked(payload: dict, *, detail: str) -> None:
         raise AuthenticationError("Token has been revoked", detail=detail)
 
 
-async def get_current_user(token: str | None = Depends(oauth2_scheme)) -> Mapping[str, Any]:
+async def get_current_user(
+    # Bare `Request` annotation (FastAPI injects it); default None keeps
+    # direct python calls (health metrics check) working with token= only.
+    request: Request = None,  # type: ignore[assignment]
+    token: str | None = Depends(oauth2_scheme),
+) -> Mapping[str, Any]:
     """
     Validate incoming JWT token and return the current user's document.
 
-    Raises AuthenticationError (which maps to 401) on failures.
+    Accepts the Bearer header OR the httpOnly access cookie (browser
+    sessions). Raises AuthenticationError (which maps to 401) on failures.
     """
+    if not token and request is not None:
+        token = request.cookies.get(ACCESS_COOKIE)
     if not token:
         raise AuthenticationError("Not authenticated", detail="Missing Authorization header")
 
@@ -120,9 +135,9 @@ def require_service_permission(permission: str):
     Create a dependency that requires a specific service permission.
 
     Usage:
-        @router.post("/internal/ingest")
-        async def internal_ingest(
-            payload: dict = Depends(require_service_permission("ingest:write"))
+        @router.post("/internal/search")
+        async def internal_search(
+            payload: dict = Depends(require_service_permission("search:read"))
         ):
             ...
     """

@@ -67,14 +67,14 @@ export function useModelSelection(providersData) {
     if (!selectedProvider) return
     try {
       localStorage.setItem(
-        'trustrag.playground.engine',
+        'citelatch.playground.engine',
         JSON.stringify({
           provider: selectedProvider,
           model: selectedModel,
           ts: Date.now(),
         }),
       )
-      window.dispatchEvent(new CustomEvent('trustrag:engine-change'))
+      window.dispatchEvent(new CustomEvent('citelatch:engine-change'))
     } catch {
       // private-mode storage denial must never break the workbench
     }

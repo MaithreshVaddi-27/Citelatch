@@ -7,6 +7,7 @@ import DocumentPage from './DocumentPage'
 const { kbService } = vi.hoisted(() => ({
   kbService: {
     getDocument: vi.fn(),
+    getDocumentChunks: vi.fn(),
     get: vi.fn(),
   },
 }))
@@ -72,6 +73,7 @@ describe('DocumentPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     kbService.getDocument.mockResolvedValue(DOC)
+    kbService.getDocumentChunks.mockResolvedValue([])
     kbService.get.mockResolvedValue(COLLECTION)
   })
 
@@ -149,6 +151,15 @@ describe('DocumentPage', () => {
     expect(untilRow.querySelector('dd').textContent).not.toBe('—')
   })
 
+  it('follows an active upload to completion before loading its segments', async () => {
+    kbService.getDocument.mockResolvedValueOnce({ ...DOC, ingestion_status: 'processing' })
+    renderPage()
+    expect(await screen.findByText('Indexing')).toBeVisible()
+    expect(kbService.getDocumentChunks).not.toHaveBeenCalled()
+    expect(await screen.findByText('Indexed', {}, { timeout: 3500 })).toBeVisible()
+    await waitFor(() => expect(kbService.getDocumentChunks).toHaveBeenCalledTimes(1))
+  })
+
   it('shows the backend error message when an ingestion failed', async () => {
     kbService.getDocument.mockResolvedValue({
       ...DOC,
@@ -164,11 +175,39 @@ describe('DocumentPage', () => {
     expect(screen.getByText('Ingestion failed')).toBeInTheDocument()
   })
 
+  it('distinguishes partial indexing from an ingestion failure', async () => {
+    kbService.getDocument.mockResolvedValue({
+      ...DOC,
+      ingestion_status: 'degraded',
+      error_message: 'OCR failed on 2 pages.',
+    })
+
+    renderPage()
+
+    expect(await screen.findByText('OCR failed on 2 pages.')).toBeInTheDocument()
+    expect(screen.queryByText('Ingestion failed')).not.toBeInTheDocument()
+    expect(screen.getByText('Partially indexed')).toBeInTheDocument()
+    expect(screen.queryByText('Processing')).not.toBeInTheDocument()
+  })
+
   it('offers a way back to the corpus ledger', async () => {
     renderPage()
 
     await waitFor(() => {
       expect(screen.getByRole('link', { name: /All collections/ })).toBeInTheDocument()
     })
+  })
+
+  it('renders indexed segments and chunk count when populated', async () => {
+    kbService.getDocument.mockResolvedValue({ ...DOC, chunk_count: 2 })
+    kbService.getDocumentChunks.mockResolvedValue([
+      { chunk_index: 0, page: 1, text: 'RelayNode listens on TCP 7443.', char_count: 30 },
+    ])
+
+    renderPage()
+
+    expect(await screen.findByText('RelayNode listens on TCP 7443.')).toBeInTheDocument()
+    const chunkRow = screen.getByText('Indexed chunks').closest('.lx-deflist__row')
+    expect(chunkRow.querySelector('dd').textContent).toBe('2')
   })
 })

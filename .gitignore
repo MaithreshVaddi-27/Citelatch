@@ -4,11 +4,12 @@
 # silently untrackable.
 .env
 .env.*
+.envrc.local
+.env-*
 !.env.example
-!**/.env.example
 # Test env is committed on purpose: synthetic dummies only, so the suite is
 # hermetic and never reads a developer's real .env.
-!**/.env.test
+!/apps/api/.env.test
 *.pem
 *.key
 *.p12
@@ -65,9 +66,7 @@ celerybeat-schedule
 celerybeat.pid
 *.sage.py
 /app
-.venv
 .venv*
-apps/api/.venv/
 env/
 venv/
 ENV/
@@ -90,8 +89,6 @@ cython_debug/
 coverage.xml
 coverage/
 htmlcov/
-apps/web/coverage/
-apps/api/coverage/
 *.cover
 *.py,cover
 nosetests.xml
@@ -100,7 +97,6 @@ junit.xml
 playwright-report/
 blob-report/
 playwright/.cache/
-test-results/.last-run.json
 
 # ─── Ruff cache ───────────────────────────────────────────────────────────────
 .ruff_cache/
@@ -120,13 +116,9 @@ apps/web/*.local
 .stylelintcache
 *.tsbuildinfo
 
-# Frontend-generated output, named explicitly so a change to a generic rule
-# above cannot start tracking build or test artefacts again.
+# Frontend builds
 apps/web/dist/
 apps/web/dist-ssr/
-apps/web/test-results/
-apps/web/playwright-report/
-apps/web/coverage/
 
 .yarn/cache
 .yarn/unplugged
@@ -199,9 +191,7 @@ apps/api/app/data/qdrant/
 # Model weights are NEVER committed — every machine fetches them once via
 # scripts/setup/bootstrap.py into apps/api/.model_cache/ (override: MODEL_CACHE_DIR).
 .cache/
-.cache/huggingface/
 .model_cache/
-apps/api/.model_cache/
 models/
 *.bin
 *.pt
@@ -218,10 +208,6 @@ llama-server.log
 *.mlx.server.log
 mlx-server.log
 mlx_lm.server.log
-# Legacy SQLite cache dir — the embedding/answer cache was removed; kept so a
-# stale dev DB on someone's machine is never committed.
-apps/api/data/cache/
-
 # ─── Security scan output ─────────────────────────────────────────────────────
 bandit-report.json
 safety-report.json
@@ -229,7 +215,7 @@ trivy-report.json
 trivy-results.sarif
 semgrep-report.json
 pip-audit-report.json
-# pip-audit's DEFAULT output format is report.html (security.yml runs it unflagged).
+# Local HTML scan reports.
 report.html
 
 # ─── Package manager lockfiles ────────────────────────────────────────────────
@@ -274,13 +260,7 @@ audit-*.png
 .codegraph/
 .playwright-mcp/
 
-# ─── A nested checkout of an unrelated project ─────────────────────────────────
-# `.kev` was a full clone of a different project (a fine-tuning/eval
-# framework, 2.1 GB) sitting inside this repository, tracked as a submodule
-# gitlink with no `.gitmodules` entry — so a fresh clone got an empty `.kev/`
-# with no way to populate it, and the working tree carried two gigabytes of
-# unrelated code. It was moved out of the repository; the ignore rule keeps a
-# local copy from being re-added by accident.
+# Local tools and unrelated nested checkouts
 .kev/
 # Project-id/credential scratch dirs written by external CLIs into the repo root.
 .freebuff/
@@ -291,23 +271,55 @@ audit-*.png
 # ─── SQLite runtime caches (embedding disk cache, etc.) ───────────────────────
 *.sqlite
 *.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 *.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
 *.db
 *.db-wal
 *.db-shm
 *.rdb
+*.ses
 
 # ─── Evaluation run artifacts (runner JSON output; methodology stays tracked) ──
-docs/evaluation/results/
-# NOTE: docs/backend/*_results.json ARE tracked on purpose. The living backend
-# log cites them as frozen evidence snapshots; do not add a rule here.
+# Preserve the reviewed manual smoke report.
+/docs/evaluation/results/*
+!/docs/evaluation/results/llama_cpp/
+/docs/evaluation/results/llama_cpp/*
+!/docs/evaluation/results/llama_cpp/manual-smoke-2026-12-08.md
+experiments/results/e1/cache/
+experiments/results/_cache/
+# Default outputs from apps/api/scripts/{bench,eval,verify} when launched from either
+# working directory. Keep reviewed docs/engineering/benchmark-results/ visible.
+trustrag_bench_creds.json
+citelatch_bench_creds.json
+/bench_results.json
+/bench_api_results.json
+/quality_results.json
+/eval_accuracy_v2*.json
+/apps/api/bench_results.json
+/apps/api/bench_api_results.json
+/apps/api/quality_results.json
+/resilience_results.json
+/apps/api/resilience_results.json
+/docs/backend/integration_results.json
+/apps/api/eval_accuracy_v2*.json
 
 # ─── Cross-platform launcher scratch state ─────────────────────────────────────
 # serve.py keeps PIDs and logs in the OS temp dir, but honour an explicit
 # in-repo override used by local debugging.
 .trustrag-serve/
+.citelatch-serve/
 
 # ─── k6 / load-test raw output ────────────────────────────────────────────────
 load-test/*.har
 load-test/results/
 
+# Manuscript build products. Keep the reviewed PDF and source figures tracked.
+/docs/research-paper/main.aux
+/docs/research-paper/main.fdb_latexmk
+/docs/research-paper/main.fls
+/docs/research-paper/main.pdf
+/docs/research-paper/main.synctex.gz

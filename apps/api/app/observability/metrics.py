@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Lightweight Prometheus-style metrics (no new dependencies).
+CiteLatch — Lightweight Prometheus-style metrics (no new dependencies).
 
 In-memory counters + latency accumulators, rendered in Prometheus text
 exposition format at GET /metrics. Thread-safe via a single lock.
@@ -146,50 +146,52 @@ def render_prometheus() -> str:
     """Render counters in Prometheus text exposition format."""
     snap = snapshot()
     lines: list[str] = []
-    lines.append("# HELP trustrag_http_requests_total HTTP requests by method/path/status.")
-    lines.append("# TYPE trustrag_http_requests_total counter")
+    lines.append("# HELP citelatch_http_requests_total HTTP requests by method/path/status.")
+    lines.append("# TYPE citelatch_http_requests_total counter")
     for (method, path, status), val in sorted(snap["http_requests"].items()):
         lines.append(
-            f'trustrag_http_requests_total{{method="{_label(method)}",'
+            f'citelatch_http_requests_total{{method="{_label(method)}",'
             f'path="{_label(path)}",status="{_label(status)}"}} {val}'
         )
-    lines.append("# HELP trustrag_http_request_duration_ms_sum Total HTTP latency ms.")
-    lines.append("# TYPE trustrag_http_request_duration_ms_sum counter")
+    lines.append("# HELP citelatch_http_request_duration_ms_sum Total HTTP latency ms.")
+    lines.append("# TYPE citelatch_http_request_duration_ms_sum counter")
     for (method, path), val in sorted(snap["http_duration_ms_sum"].items()):
         lines.append(
-            f'trustrag_http_request_duration_ms_sum{{method="{_label(method)}",'
+            f'citelatch_http_request_duration_ms_sum{{method="{_label(method)}",'
             f'path="{_label(path)}"}} {val:.2f}'
         )
-    lines.append("# HELP trustrag_http_request_duration_ms_count HTTP request count for avg.")
-    lines.append("# TYPE trustrag_http_request_duration_ms_count counter")
+    lines.append("# HELP citelatch_http_request_duration_ms_count HTTP request count for avg.")
+    lines.append("# TYPE citelatch_http_request_duration_ms_count counter")
     for (method, path), val in sorted(snap["http_duration_ms_count"].items()):
         lines.append(
-            f'trustrag_http_request_duration_ms_count{{method="{_label(method)}",'
+            f'citelatch_http_request_duration_ms_count{{method="{_label(method)}",'
             f'path="{_label(path)}"}} {val}'
         )
-    lines.append("# HELP trustrag_analyses_created_total Analyses created.")
-    lines.append("# TYPE trustrag_analyses_created_total counter")
-    lines.append(f"trustrag_analyses_created_total {snap['analyses_created_total']}")
-    lines.append("# HELP trustrag_analyses_completed_total Analyses completed by status.")
-    lines.append("# TYPE trustrag_analyses_completed_total counter")
+    lines.append("# HELP citelatch_analyses_created_total Analyses created.")
+    lines.append("# TYPE citelatch_analyses_created_total counter")
+    lines.append(f"citelatch_analyses_created_total {snap['analyses_created_total']}")
+    lines.append("# HELP citelatch_analyses_completed_total Analyses completed by status.")
+    lines.append("# TYPE citelatch_analyses_completed_total counter")
     for status, val in sorted(snap["analyses_completed"].items()):
-        lines.append(f'trustrag_analyses_completed_total{{status="{_label(status)}"}} {val}')
-    lines.append("# HELP trustrag_recovery_attempts_total Recovery attempts by strategy.")
-    lines.append("# TYPE trustrag_recovery_attempts_total counter")
+        lines.append(f'citelatch_analyses_completed_total{{status="{_label(status)}"}} {val}')
+    lines.append("# HELP citelatch_recovery_attempts_total Recovery attempts by strategy.")
+    lines.append("# TYPE citelatch_recovery_attempts_total counter")
     for strategy, val in sorted(snap["recovery_attempts"].items()):
-        lines.append(f'trustrag_recovery_attempts_total{{strategy="{_label(strategy)}"}} {val}')
-    lines.append("# HELP trustrag_verification_claims_total Verified claims by verdict.")
-    lines.append("# TYPE trustrag_verification_claims_total counter")
+        lines.append(f'citelatch_recovery_attempts_total{{strategy="{_label(strategy)}"}} {val}')
+    lines.append("# HELP citelatch_verification_claims_total Verified claims by verdict.")
+    lines.append("# TYPE citelatch_verification_claims_total counter")
     for verdict, val in sorted(snap["verification_claims"].items()):
-        lines.append(f'trustrag_verification_claims_total{{verdict="{verdict}"}} {val}')
-    lines.append("# HELP trustrag_tokens_estimated_total Sum of pre-request token estimates.")
-    lines.append("# TYPE trustrag_tokens_estimated_total counter")
-    lines.append(f"trustrag_tokens_estimated_total {snap['tokens_estimated_total']}")
-    lines.append("# HELP trustrag_budget_rejections_total Pre-request budget rejections by reason.")
-    lines.append("# TYPE trustrag_budget_rejections_total counter")
+        lines.append(f'citelatch_verification_claims_total{{verdict="{verdict}"}} {val}')
+    lines.append("# HELP citelatch_tokens_estimated_total Sum of pre-request token estimates.")
+    lines.append("# TYPE citelatch_tokens_estimated_total counter")
+    lines.append(f"citelatch_tokens_estimated_total {snap['tokens_estimated_total']}")
+    lines.append(
+        "# HELP citelatch_budget_rejections_total Pre-request budget rejections by reason."
+    )
+    lines.append("# TYPE citelatch_budget_rejections_total counter")
     for reason, val in sorted(snap["budget_rejections"].items()):
-        lines.append(f'trustrag_budget_rejections_total{{reason="{_label(reason)}"}} {val}')
-    lines.append("# HELP trustrag_uptime_seconds Process uptime seconds.")
-    lines.append("# TYPE trustrag_uptime_seconds gauge")
-    lines.append(f"trustrag_uptime_seconds {snap['uptime_seconds']}")
+        lines.append(f'citelatch_budget_rejections_total{{reason="{_label(reason)}"}} {val}')
+    lines.append("# HELP citelatch_uptime_seconds Process uptime seconds.")
+    lines.append("# TYPE citelatch_uptime_seconds gauge")
+    lines.append(f"citelatch_uptime_seconds {snap['uptime_seconds']}")
     return "\n".join(lines) + "\n"

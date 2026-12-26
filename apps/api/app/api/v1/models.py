@@ -1,10 +1,11 @@
 """
-TRUSTRAG API — Model discovery & local provider status endpoints.
+CiteLatch API — Model discovery & local provider status endpoints.
 """
 
 from __future__ import annotations
 
 import asyncio
+from importlib.util import find_spec
 from typing import Any, cast
 
 from fastapi import APIRouter, Depends
@@ -13,13 +14,17 @@ from app.api.deps import get_current_user
 from app.config import get_model_config
 from app.config.settings import get_ports, get_settings
 from app.core.system import memory as memory_mod
-from app.core.system.hardware import get_cached_hardware_profile
+from app.core.system.hardware import get_live_hardware_profile
 from app.llm.local_llm import (
     check_llamacpp_status,
     check_mlx_status,
     check_ollama_status,
+    is_deep_reasoning_model,
 )
+from app.llm.model_registry import onnx_model_status
+from app.llm.providers.cloud_probe import check_gemini_access
 from app.observability.logging import get_logger
+from app.security.exceptions import ConfigurationError
 
 logger = get_logger(__name__)
 
@@ -49,10 +54,19 @@ async def _safe_provider_status(check_fn, base_url: str, provider: str) -> dict[
 
 def _safe_hardware_profile() -> dict[str, Any]:
     try:
-        return get_cached_hardware_profile()
+        return get_live_hardware_profile()
     except Exception as exc:
         logger.warning("Hardware profile failed; degrading to empty", error=str(exc))
         return {}
+
+
+def _filter_provider_models(models: list[str], cfg: Any) -> list[str]:
+    """Hide deep-reasoning models across local providers unless enabled."""
+    deep_mode = bool(getattr(cfg, "deep_reasoning_mode", False))
+    deep_model = getattr(cfg, "deep_reasoning_model", None)
+    if deep_mode or len(models) <= 1:
+        return models
+    return [m for m in models if not is_deep_reasoning_model(m, deep_model)]
 
 
 @router.get("/providers", summary="Get status of AI providers and available models")
@@ -77,15 +91,30 @@ async def get_providers_endpoint(
         _safe_provider_status(check_mlx_status, settings.mlx_base_url, "mlx"),
     )
 
+    active_model = cfg.llm_model
+    for provider, info in (
+        ("ollama", ollama_info),
+        ("llama_cpp", llamacpp_info),
+        ("mlx", mlx_info),
+    ):
+        available = info.get("models", [])
+        preferred = cfg.preferred_local_model(provider, available)
+        if preferred in available:
+            info["default_model"] = preferred
+            if provider == cfg.llm_provider:
+                active_model = preferred
+
     # Embeddings are single-engine (ONNX BGE from models.yaml) — no provider
     # choice. The UI renders this as a fixed badge, not a selector.
     # NOTE: `embedding_providers` (plural choice map) was removed — single
     # default only. `embedding` below is informational (what is active).
+    weights = onnx_model_status()
     embedding_info = {
         "provider": "onnx",
         "name": "ONNX BGE (local, torch-free)",
         "type": "local",
-        "connected": True,
+        "connected": weights["embedding_onnx_present"],
+        "weights_present": weights["embedding_onnx_present"],
         "default_model": cfg.embedding_model,
         "model": cfg.embedding_model,
         "dim": cfg.embedding_dimensionality,
@@ -93,7 +122,7 @@ async def get_providers_endpoint(
 
     return {
         "active_provider": cfg.llm_provider,
-        "active_model": cfg.llm_model,
+        "active_model": active_model,
         "active_embedding_provider": "onnx",
         "active_embedding_model": cfg.embedding_model,
         # Canonical port registry (repo-root config/ports.yaml)
@@ -105,7 +134,7 @@ async def get_providers_endpoint(
                 "connected": ollama_info.get("connected", False),
                 "base_url": settings.ollama_base_url,
                 "default_model": ollama_info.get("default_model", ""),
-                "models": ollama_info.get("models", []),
+                "models": _filter_provider_models(ollama_info.get("models", []), cfg),
                 "error": ollama_info.get("error"),
             },
             "llama_cpp": {
@@ -114,8 +143,8 @@ async def get_providers_endpoint(
                 "connected": llamacpp_info.get("connected", False),
                 "base_url": settings.llamacpp_base_url,
                 "default_model": llamacpp_info.get("default_model", ""),
-                "models": llamacpp_info.get("models", []),
-                "cache_models": llamacpp_info.get("cache_models", []),
+                "models": _filter_provider_models(llamacpp_info.get("models", []), cfg),
+                "cache_models": _filter_provider_models(llamacpp_info.get("cache_models", []), cfg),
                 "error": llamacpp_info.get("error"),
             },
             "mlx": {
@@ -124,14 +153,17 @@ async def get_providers_endpoint(
                 "connected": mlx_info.get("connected", False),
                 "base_url": settings.mlx_base_url,
                 "default_model": mlx_info.get("default_model", ""),
-                "models": mlx_info.get("models", []),
-                "cache_models": mlx_info.get("cache_models", []),
+                "models": _filter_provider_models(mlx_info.get("models", []), cfg),
+                "cache_models": _filter_provider_models(mlx_info.get("cache_models", []), cfg),
                 "error": mlx_info.get("error"),
             },
             "gemini": {
                 "name": "Google Gemini (Cloud)",
                 "type": "cloud",
-                "connected": bool(settings.gemini_api_key),
+                # Registry refresh must never contact a cloud provider.
+                "connected": None,
+                "configured": bool(settings.gemini_api_key.strip()),
+                "adapter_installed": find_spec("langchain_google_genai") is not None,
                 # Single source of truth: models.yaml llm.supported_models_gemini
                 # + llm.model_gemini. A yaml edit propagates here with no code change.
                 "default_model": cfg.llm_model
@@ -141,8 +173,20 @@ async def get_providers_endpoint(
             },
         },
         "embedding": embedding_info,
-        "hardware": _safe_hardware_profile(),
+        "hardware": await asyncio.to_thread(_safe_hardware_profile),
     }
+
+
+@router.post("/gemini/check", summary="Check the configured Gemini model without generating text")
+async def check_gemini_endpoint(_user=Depends(get_current_user)) -> dict[str, str]:
+    if find_spec("langchain_google_genai") is None:
+        raise ConfigurationError("Install the API cloud extra and restart the API to use Gemini.")
+    cfg = get_model_config()
+    model = cfg.llm_model_for("gemini")
+    if model not in cfg.supported_gemini_models:
+        raise ConfigurationError("The configured Gemini model is absent from the server allowlist.")
+    await check_gemini_access(model)
+    return {"model": model, "status": "accessible"}
 
 
 @router.get("/hardware", summary="Hardware acceleration and resource health profile")
@@ -152,7 +196,7 @@ async def get_hardware_endpoint(
     """
     Return host hardware profile, GPU/MPS acceleration status, and system health recommendations.
     """
-    return get_cached_hardware_profile()
+    return await asyncio.to_thread(get_live_hardware_profile)
 
 
 @router.post("/memory/trim", summary="Trigger proactive heap compaction and GC")

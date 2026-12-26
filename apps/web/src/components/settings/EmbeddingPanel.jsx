@@ -4,7 +4,7 @@ import { Layers, Sparkles } from 'lucide-react'
  * EmbeddingPanel — the vector engine and the MCP surface.
  *
  * Two things that belong on one screen because they are the two ways
- * TrustRAG is reached from outside the browser: embedded vectors, and
+ * CiteLatch is reached from outside the browser: embedded vectors, and
  * the tool protocol.
  *
  * The vector engine's readings come from the registry. It used to print
@@ -12,8 +12,8 @@ import { Layers, Sparkles } from 'lucide-react'
  * description of one particular deployment, presented as a reading.
  */
 const TOOLS = [
-  { name: 'trustrag_search', role: 'Hybrid RRF search' },
-  { name: 'trustrag_verify_claim', role: 'NLI verification' },
+  { name: 'citelatch_search', role: 'Hybrid RRF search' },
+  { name: 'citelatch_verify_claim', role: 'NLI verification' },
   { name: 'tavily_search', role: 'AI web grounding' },
   { name: 'local_llm_chat', role: 'Ollama / llama.cpp MCP' },
 ]
@@ -39,7 +39,7 @@ export default function EmbeddingPanel({ activeModel, embedding }) {
           <div className="lx-deflist__row">
             <dt className="lx-deflist__key">Provider</dt>
             <dd className="lx-deflist__value">
-              {known ? provider.toUpperCase() : 'Detecting…'}
+              {known ? provider?.toUpperCase() ?? '—' : 'Detecting…'}
             </dd>
           </div>
 
@@ -55,7 +55,7 @@ export default function EmbeddingPanel({ activeModel, embedding }) {
             <dd className="lx-deflist__value">
               {known
                 ? `${type === 'cloud' ? 'cloud' : 'local'} · ${
-                    embedding.connected ? 'reachable' : 'unreachable'
+                    embedding.weights_present == null ? 'unknown' : embedding.weights_present ? 'weights present' : 'weights missing'
                   }`
                 : 'Detecting…'}
             </dd>
@@ -80,11 +80,11 @@ export default function EmbeddingPanel({ activeModel, embedding }) {
             <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" className="text-silver-500" />
             Model Context Protocol interface
           </h3>
-          <span className="lx-chip">stdio and in-process active</span>
+          <span className="lx-chip">Available integrations</span>
         </div>
 
         <p className="lx-body-sm mt-2 max-w-[72ch]">
-          A standardized MCP server exposes TrustRAG and the local LLM tools to
+          A standardized MCP server exposes CiteLatch and the local LLM tools to
           Cursor, Claude Desktop, Antigravity IDE and external agents.
         </p>
 

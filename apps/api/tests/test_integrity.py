@@ -64,3 +64,23 @@ async def test_audit_evidence_integrity_success():
 
         # Chunk 2: missing record in DB
         assert audited[2]["integrity_status"] == "CORRUPTED"
+
+
+@pytest.mark.asyncio
+async def test_audit_missing_ref_hash_is_unverified_not_silent():
+    """Record present but text_hash absent -> UNVERIFIED (never silent/verified)."""
+    doc_id = ObjectId("64ee39d09c6292376e191981")
+    chunks = [{"document_id": str(doc_id), "chunk_index": 0, "text": "some text"}]
+    mock_cursor = MagicMock()
+
+    async def mock_async_gen():
+        yield {"document_id": doc_id, "chunk_index": 0, "text_hash": None}
+
+    mock_cursor.__aiter__ = MagicMock(side_effect=mock_async_gen)
+    mock_collection = MagicMock()
+    mock_collection.find = MagicMock(return_value=mock_cursor)
+
+    with patch("app.rag.verification.integrity.get_collection", return_value=mock_collection):
+        audited = await audit_evidence_integrity(chunks)
+
+    assert audited[0]["integrity_status"] == "UNVERIFIED"

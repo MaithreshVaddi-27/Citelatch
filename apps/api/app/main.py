@@ -1,5 +1,5 @@
 """
-TRUSTRAG API — FastAPI application factory.
+CiteLatch API — FastAPI application factory.
 
 Responsibilities:
   - Application lifecycle (startup/shutdown)
@@ -16,6 +16,7 @@ Security notes:
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import uuid
 from collections.abc import AsyncGenerator
@@ -30,6 +31,7 @@ from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 from slowapi.errors import RateLimitExceeded
 
+from app.api.csrf import CsrfMiddleware
 from app.api.rate_limiting import install_rate_limiting
 from app.api.router import api_router
 from app.config.model_config import get_model_config
@@ -37,7 +39,9 @@ from app.config.settings import get_settings
 from app.core.system.hardware import get_cached_hardware_profile
 from app.core.system.memory import get_memory_usage_mb
 from app.llm.local_llm import (
+    check_llamacpp_status,
     close_local_llm_clients,
+    get_discovered_llms,
     load_discovery_snapshot,
     seed_local_model_discovery,
 )
@@ -45,6 +49,7 @@ from app.llm.model_registry import (
     get_embedding_model,
     onnx_model_status,
 )
+from app.llm.onnx_runtime import resolve_intra_op_threads
 from app.observability.logging import configure_logging, get_logger
 from app.observability.tracing import init_tracing, tracing_middleware
 from app.persistence.mongodb import connect_db, create_indexes, disconnect_db
@@ -53,6 +58,7 @@ from app.security.exceptions import (
     AnalysisNotFoundError,
     AuthenticationError,
     AuthorizationError,
+    CiteLatchError,
     ConfigurationError,
     ConflictError,
     DatabaseError,
@@ -61,7 +67,6 @@ from app.security.exceptions import (
     InputValidationError,
     LLMUnavailableError,
     NotFoundError,
-    TrustRAGError,
     UnsupportedFormatError,
     VectorStoreError,
 )
@@ -139,20 +144,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Enforce strict offline operation for all auxiliary tools & telemetry.
     # Offline loading is only forced when weights and tokenizer are both cached —
     # a fresh machine must be allowed to download the tokenizer once.
-    import os
-
-    os.environ["LANGCHAIN_TRACING_V2"] = "false"
+    # Default OFF, but never clobber an operator's explicit opt-in:
+    # init_tracing() also requires CITELATCH_TRACING + a LangSmith key, and
+    # an unconditional overwrite here made tracing impossible to enable.
+    os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
     # Low-RAM / inference-speed guards (production default, all platforms):
     # - TOKENIZERS_PARALLELISM=false prevents Rust tokenizer thread-pool
     #   fork-bloat next to asyncio.to_thread + torch (saves ~100-300 MB RSS).
     # - OMP_NUM_THREADS caps ONNX intra-op pools (embeddings + reranker each
     #   cap at 4 internally; this bounds any other native lib sharing the pool).
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    try:
-        _cpu = os.cpu_count() or 4
-        os.environ.setdefault("OMP_NUM_THREADS", str(max(1, min(4, _cpu))))
-    except Exception:
-        os.environ.setdefault("OMP_NUM_THREADS", "4")
+    os.environ.setdefault("OMP_NUM_THREADS", str(resolve_intra_op_threads(0)))
     try:
         _model_cached = _embedding_stack_is_cached(get_model_config())
     except Exception:
@@ -167,7 +169,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         os.environ["HF_TOKEN"] = settings.hf_token
         os.environ["HUGGING_FACE_HUB_TOKEN"] = settings.hf_token
 
-    logger.info("TRUSTRAG API starting (Local Offline Mode)", env=settings.app_env)
+    logger.info("CiteLatch API starting (Local Offline Mode)", env=settings.app_env)
 
     # BE-H3: Log the EFFECTIVE model configuration at startup.
     # Env vars take precedence over models.yaml, so this log line removes any
@@ -209,38 +211,94 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # P1-18: reap analyses orphaned by restart/--reload/OOM. In-flight runs
     # stay "processing" forever without this; mark them failed with a message.
+    # Multi-worker startups or operators opting out disable the reaper so a
+    # booting worker never kills an analysis running inside another worker.
     try:
-        from datetime import UTC as _UTC
-        from datetime import datetime as _dt
+        _web_concurrency = int(os.environ.get("WEB_CONCURRENCY", "1") or "1")
+    except ValueError:
+        _web_concurrency = 1
+    _disable_reaper = os.environ.get("DISABLE_STARTUP_REAPER", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    if _web_concurrency == 1 and not _disable_reaper:
+        try:
+            from datetime import UTC as _UTC
+            from datetime import datetime as _dt
 
-        from app.persistence.mongodb import Collections as _Colls
-        from app.persistence.mongodb import get_collection as _get_coll
+            from app.persistence.mongodb import Collections as _Colls
+            from app.persistence.mongodb import get_collection as _get_coll
 
-        _analyses = _get_coll(_Colls.ANALYSES)
-        _reaped = await _analyses.update_many(
-            {"status": "processing"},
-            {
-                "$set": {
-                    "status": "failed",
-                    "error_message": "Server restarted during analysis; please retry.",
-                    "updated_at": _dt.now(_UTC),
-                }
-            },
-        )
-        if getattr(_reaped, "modified_count", 0):
-            logger.warning(
-                "Reaped orphaned processing analyses",
-                count=_reaped.modified_count,
+            _analyses = _get_coll(_Colls.ANALYSES)
+            _reaped = await _analyses.update_many(
+                {"status": {"$in": ["pending", "processing"]}},
+                {
+                    "$set": {
+                        "status": "failed",
+                        "error_message": "Server restarted during analysis; please retry.",
+                        "updated_at": _dt.now(_UTC),
+                    }
+                },
             )
-    except Exception as _reap_exc:
-        logger.debug("Analysis reaper skipped", error=str(_reap_exc))
+            if getattr(_reaped, "modified_count", 0):
+                logger.warning(
+                    "Reaped orphaned in-flight analyses",
+                    count=_reaped.modified_count,
+                )
+        except Exception as _reap_exc:
+            logger.debug("Analysis reaper skipped", error=str(_reap_exc))
+    else:
+        logger.debug(
+            "Analysis reaper skipped",
+            web_concurrency=_web_concurrency,
+            disable_reaper=_disable_reaper,
+        )
 
     # Seed the local-model discovery cache from the persisted snapshot so a
     # pre-run `scripts/setup/bootstrap.py` (or any earlier process) is
     # honored before the server answers its first request.
     load_discovery_snapshot()
 
-    logger.info("TRUSTRAG API ready")
+    # Llama App can serve IDs absent from the llama-server CLI cache. Populate
+    # the validator before the first POST, even when no UI has visited /models.
+    served_llamacpp = None
+    if cfg.llm_provider == "llama_cpp":
+        try:
+            status_info = await asyncio.wait_for(
+                check_llamacpp_status(settings.llamacpp_base_url, include_cache=False), timeout=3
+            )
+            served_llamacpp = status_info["models"]
+        except TimeoutError:
+            logger.warning("Llama model discovery timed out, continuing with cached models")
+
+    # On a true cold start (no snapshot yet), run bounded discovery before
+    # yielding so the first POST /api/v1/analyses does not race into a
+    # spurious 422 "No models discovered" (F-04). Warm restarts skip straight
+    # to background refresh with zero added latency.
+    initial_discovery_done = False
+    if cfg.llm_provider in ("ollama", "mlx", "llama_cpp") and not get_discovered_llms(
+        cfg.llm_provider
+    ):
+        try:
+            await asyncio.wait_for(
+                seed_local_model_discovery(served_llamacpp=served_llamacpp),
+                timeout=4.0,
+            )
+            initial_discovery_done = True
+        except TimeoutError:
+            logger.warning(
+                "Initial local model discovery timed out; continuing in background",
+                provider=cfg.llm_provider,
+            )
+        except Exception as disc_err:
+            logger.warning(
+                "Initial local model discovery deferred to background",
+                provider=cfg.llm_provider,
+                error=str(disc_err),
+            )
+
+    logger.info("CiteLatch API ready")
 
     # Initialize tracing (LangSmith, OpenTelemetry, etc.)
     init_tracing()
@@ -273,8 +331,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         # heavy startups contend on first boot; RSS around each step turns the
         # next OOM report into a breakdown instead of a guess. Discovery still
         # re-persists the snapshot so already-running processes stay in sync.
-        logger.info("Startup warmup: discovery", rss_mb=get_memory_usage_mb())
-        await seed_local_model_discovery()
+        if not initial_discovery_done:
+            logger.info("Startup warmup: discovery", rss_mb=get_memory_usage_mb())
+            await seed_local_model_discovery(served_llamacpp=served_llamacpp)
         logger.info("Startup warmup: hardware", rss_mb=get_memory_usage_mb())
         await _warmup_hardware()
         logger.info("Startup warmup: embeddings", rss_mb=get_memory_usage_mb())
@@ -288,7 +347,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # ── Shutdown ─────────────────────────────────────────────────────────
     if not warmup_task.done():
         warmup_task.cancel()
-    logger.info("TRUSTRAG API shutting down")
+    logger.info("CiteLatch API shutting down")
     await close_local_llm_clients()
     await close_qdrant_client()
     await disconnect_db()
@@ -335,23 +394,23 @@ def _register_exception_handlers(app: FastAPI) -> None:
         request: Request, exc: UnsupportedFormatError
     ) -> JSONResponse:
         return _error_response(
-            status.HTTP_422_UNPROCESSABLE_ENTITY, "UNSUPPORTED_FORMAT", exc.message
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "UNSUPPORTED_FORMAT", exc.message
         )
 
     @app.exception_handler(FileTooLargeError)
     async def file_too_large_handler(request: Request, exc: FileTooLargeError) -> JSONResponse:
-        return _error_response(
-            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "FILE_TOO_LARGE", exc.message
-        )
+        return _error_response(status.HTTP_413_CONTENT_TOO_LARGE, "FILE_TOO_LARGE", exc.message)
 
     @app.exception_handler(IngestionError)
     async def ingestion_error_handler(request: Request, exc: IngestionError) -> JSONResponse:
-        return _error_response(status.HTTP_422_UNPROCESSABLE_ENTITY, "INGESTION_ERROR", exc.message)
+        return _error_response(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "INGESTION_ERROR", exc.message
+        )
 
     @app.exception_handler(InputValidationError)
     async def input_validation_handler(request: Request, exc: InputValidationError) -> JSONResponse:
         return _error_response(
-            status.HTTP_422_UNPROCESSABLE_ENTITY, "VALIDATION_ERROR", exc.message
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "VALIDATION_ERROR", exc.message
         )
 
     @app.exception_handler(LLMUnavailableError)
@@ -359,7 +418,7 @@ def _register_exception_handlers(app: FastAPI) -> None:
         # Actionable by design: the message names only the configured base URL
         # plus the start command (no secrets) so the UI can alert the user to
         # start their local inference server instead of timing out silently.
-        logger.warning("Local LLM server unavailable", error=exc.message)
+        logger.warning("LLM provider unavailable", error=exc.message)
         return _error_response(status.HTTP_503_SERVICE_UNAVAILABLE, "LLM_UNAVAILABLE", exc.message)
 
     @app.exception_handler(ConfigurationError)
@@ -414,8 +473,8 @@ def _register_exception_handlers(app: FastAPI) -> None:
             "Vector store unavailable. Please try again.",
         )
 
-    @app.exception_handler(TrustRAGError)
-    async def trustrag_error_handler(request: Request, exc: TrustRAGError) -> JSONResponse:
+    @app.exception_handler(CiteLatchError)
+    async def citelatch_error_handler(request: Request, exc: CiteLatchError) -> JSONResponse:
         logger.error("Unhandled domain error", error=exc.message, exc_info=True)
         return _error_response(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -438,7 +497,7 @@ def _register_exception_handlers(app: FastAPI) -> None:
         except Exception:
             message = "Request validation failed."
         return _error_response(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             "VALIDATION_ERROR",
             message,
         )
@@ -526,10 +585,10 @@ def create_app() -> FastAPI:
         # NOTE: no custom default_response_class — FastAPI ≥0.115 serializes
         # typed endpoints directly to JSON bytes via Pydantic (faster than a
         # custom ORJSONResponse, which is deprecated and warns per request).
-        # Disable automatic /docs in production to reduce attack surface
-        docs_url="/docs" if not settings.is_production() else None,
-        redoc_url="/redoc" if not settings.is_production() else None,
-        openapi_url="/openapi.json" if not settings.is_production() else None,
+        # Disable automatic /docs outside development to reduce attack surface
+        docs_url="/docs" if settings.is_development() else None,
+        redoc_url="/redoc" if settings.is_development() else None,
+        openapi_url="/openapi.json" if settings.is_development() else None,
     )
 
     # ── Rate limiting (P1-19) ────────────────────────────────────────────
@@ -541,8 +600,8 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)
 
     # ── CORS ───────────────────────────────────────────────────────────────
-    # SEC-H-A: In production, only explicit CORS_ORIGINS allowed.
-    # Wildcard platform regex (vercel.app, netlify.app, pages.dev) only for dev/staging.
+    # SEC-H-A: In staging and production, only explicit CORS_ORIGINS allowed.
+    # Wildcard platform regex (vercel.app, netlify.app, pages.dev) only for local dev.
     cors_kwargs: dict[str, Any] = {
         "allow_origins": settings.cors_origins_list,
         "allow_credentials": True,
@@ -553,14 +612,18 @@ def create_app() -> FastAPI:
             "Accept",
             "X-Request-ID",
             "X-Requested-With",
+            "X-CSRF-Token",
         ],
         "expose_headers": ["X-Request-ID", "Content-Type", "Content-Disposition"],
     }
-    if not settings.is_production():
+    if settings.is_development():
         cors_kwargs["allow_origin_regex"] = (
             r"^https:\/\/([a-zA-Z0-9_\-]+\.)*(pages\.dev|vercel\.app|netlify\.app)$"
         )
     app.add_middleware(CORSMiddleware, **cors_kwargs)
+
+    # CSRF double-submit check for cookie-authenticated mutations.
+    app.add_middleware(CsrfMiddleware)
 
     # ── GZip compression (threshold 1KB, skips small responses) ──────────────
     app.add_middleware(GZipMiddleware, minimum_size=1000)

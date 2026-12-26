@@ -1,5 +1,5 @@
 """
-TRUSTRAG — models.yaml registry (single source of truth for IDs/params).
+CiteLatch — models.yaml registry (single source of truth for IDs/params).
 
 Secrets stay in .env; this module reads model IDs, thresholds, and tuning
 parameters. See app.config.settings for env-sourced Settings.
@@ -8,7 +8,9 @@ parameters. See app.config.settings for env-sourced Settings.
 from __future__ import annotations
 
 import os
+import platform
 import threading as _threading
+from collections.abc import Collection
 from typing import Any
 
 import structlog
@@ -73,18 +75,52 @@ class ModelConfig:
     def config_version(self) -> str:
         return str(self._get("runtime", "config_version"))
 
+    def _provider_for_stage(self, section: str) -> str:
+        override = _blank_as_none("AI_PROVIDER") or _blank_as_none("LLM_PROVIDER")
+        provider = normalize_provider(override or self._get(section, "provider", required=False))
+        if provider != "auto":
+            return provider or "ollama"
+        if platform.system() == "Darwin" and platform.machine() == "arm64":
+            return "mlx"
+        return "ollama"
+
     # ── LLM ─────────────────────────────────────────────────────────────────
     @property
     def llm_provider(self) -> str:
-        val = self._get("llm", "provider", required=False)
-        env_val = os.environ.get("AI_PROVIDER") or os.environ.get("LLM_PROVIDER")
-        if env_val:
-            return env_val.lower()
-        return str(val or "ollama").lower()
+        return self._provider_for_stage("llm")
 
     @property
     def llm_model(self) -> str:
         return self.llm_model_for(self.llm_provider)
+
+    @property
+    def standard_local_model(self) -> str:
+        """3B-class llama.cpp weights for standard/high RAM tiers (hardware profile)."""
+        self._get("llm")
+        return str(
+            self._get("llm", "model_standard_llamacpp", required=False)
+            or self.llm_model_for("llama_cpp")
+        )
+
+    def preferred_local_model(self, provider: str, available: Collection[str]) -> str:
+        """Resolve the API default without enabling an undiscovered model."""
+        default = self.llm_model_for(provider)
+        if provider == "ollama" and _blank_as_none("OLLAMA_MODEL"):
+            return default
+        if provider == "mlx" and _blank_as_none("MLX_MODEL"):
+            return default
+        if provider == "llama_cpp" and (
+            _blank_as_none("LLAMACPP_MODEL") or _blank_as_none("LLAMA_CPP_MODEL")
+        ):
+            return default
+        preferred = self._get("llm", "preferred_local_models", provider, required=False)
+        if isinstance(preferred, list):
+            for model in preferred:
+                if isinstance(model, str) and model in available:
+                    return model
+        if len(available) == 1:
+            return next(iter(available))
+        return default
 
     def llm_model_for(self, provider: str) -> str:
         """Resolve the model id for an explicit provider (not the configured one)."""
@@ -112,10 +148,10 @@ class ModelConfig:
             # MLX server cannot serve (exact-match routing → 404).
             # Required yaml key — fail fast if absent.
             return str(self._get("llm", "model_mlx"))
-        env_model = os.environ.get("LLM_MODEL") or os.environ.get("GEMINI_MODEL")
+        env_model = _blank_as_none("GEMINI_MODEL") or _blank_as_none("LLM_MODEL")
         if env_model:
             return env_model
-        if p in ("gemini"):
+        if p == "gemini":
             # Never fall back to llm.model here: it is a local GGUF id, not a
             # Gemini model id. Override via LLM_MODEL env or model_gemini yaml.
             return str(self._get("llm", "model_gemini"))
@@ -244,11 +280,7 @@ class ModelConfig:
     # ── Verification ──────────────────────────────────────────────────────
     @property
     def verification_provider(self) -> str:
-        val = self._get("verification", "provider", required=False)
-        env_val = os.environ.get("AI_PROVIDER") or os.environ.get("LLM_PROVIDER")
-        if env_val:
-            return env_val.lower()
-        return str(val or "ollama").lower()
+        return self._provider_for_stage("verification")
 
     @property
     def verification_model(self) -> str:
@@ -272,6 +304,9 @@ class ModelConfig:
                 or str(self._get("verification", "model"))
             )
         if p == "mlx":
+            verifier = _blank_as_none("MLX_VERIFICATION_MODEL")
+            if verifier:
+                return verifier.strip()
             env_model = os.environ.get("MLX_MODEL")
             if env_model:
                 return env_model
@@ -284,7 +319,7 @@ class ModelConfig:
         )
         if env_model:
             return env_model
-        if p in ("gemini"):
+        if p == "gemini":
             # Never fall back to verification.model / llm.model (local GGUF ids).
             return str(
                 self._get("verification", "model_gemini", required=False)
@@ -301,7 +336,13 @@ class ModelConfig:
         """
         val = self._get("llm", "supported_models_gemini")
         if isinstance(val, list) and val:
-            return [str(m) for m in val]
+            models = [str(m) for m in val]
+            # The analysis schema already accepts an operator-set Gemini model.
+            # Discovery and the access probe must expose that same choice.
+            override = _blank_as_none("GEMINI_MODEL") or _blank_as_none("LLM_MODEL")
+            if override and override not in models:
+                models.append(override)
+            return models
         raise KeyError("Required key 'llm.supported_models_gemini' missing from models.yaml")
 
     @property
@@ -314,11 +355,35 @@ class ModelConfig:
 
     @property
     def fused_decompose_verify(self) -> bool:
+        """Fuse claim decomposition and NLI verification into one call.
+
+        Only reachable when ``not is_small_model(...) and not is_reasoning_model(...)``
+        (e.g., cloud Gemini). All shipped local <=3B defaults fall back to separate
+        decomposition and verification calls even when this flag is true.
+        """
         val = self._get("verification", "fused_decompose_verify", required=False)
         env_val = os.environ.get("FUSED_DECOMPOSE_VERIFY")
         if env_val is not None:
             return _parse_bool(env_val)
         return _parse_bool(val, True)
+
+    @property
+    def verification_enabled(self) -> bool:
+        """Eval-arm switch (E0): VERIFICATION_ENABLED=0 disables claim
+        verification entirely (B1/B2 baselines deliver the raw answer)."""
+        env_val = os.environ.get("VERIFICATION_ENABLED")
+        if env_val is not None:
+            return _parse_bool(env_val)
+        return True
+
+    @property
+    def temporal_filter_enabled(self) -> bool:
+        """Eval-arm switch (E0): TEMPORAL_FILTER_ENABLED=0 disables
+        effective-date window drops (orphan-drop guard stays on)."""
+        env_val = os.environ.get("TEMPORAL_FILTER_ENABLED")
+        if env_val is not None:
+            return _parse_bool(env_val)
+        return True
 
     @property
     def max_verification_time_seconds(self) -> int:
@@ -408,7 +473,7 @@ class ModelConfig:
     # ── ONNX Runtime (shared embedding + reranker engine) ──────────────
     # Central knobs for every ORT session (see `onnx:` in models.yaml).
     # Env vars (ONNX_*) win over yaml so a deploy can tune without editing
-    # config. 0 intra-op threads = auto → min(cpu_count, 4) at session build.
+    # config. 0 intra-op threads = auto based on RAM and available CPUs.
     @property
     def onnx_providers(self) -> list[str]:
         env_val = _blank_as_none("ONNX_PROVIDERS")
@@ -612,6 +677,11 @@ class ModelConfig:
     # ── Recovery ─────────────────────────────────────────────────────────
     @property
     def max_recovery_attempts(self) -> int:
+        # Env override mirrors RERANKER_ENABLED: lets ablation legs run
+        # recovery-off without editing the frozen models.yaml.
+        env_val = os.environ.get("RECOVERY_MAX_ATTEMPTS")
+        if env_val is not None:
+            return int(env_val)
         return int(self._get("recovery", "max_recovery_attempts"))
 
     @property
@@ -698,6 +768,9 @@ class ModelConfig:
 
     @property
     def max_claim_retrievals(self) -> int:
+        env_val = os.environ.get("MAX_CLAIM_RETRIEVALS")
+        if env_val is not None:
+            return int(env_val)
         value = self._get("cost_controls", "max_claim_retrievals", required=False)
         return int(value) if value is not None else 3
 
@@ -804,9 +877,10 @@ class ModelConfig:
             return _parse_bool(env_val)
         return _parse_bool(value, True)
 
-    # ── Context Compression ─────────────────────────────────────────
+    # ── Context Compression (RESERVED / UNUSED — zero runtime callers) ──
     @property
     def context_compression_enabled(self) -> bool:
+        """Reserved config field; currently has zero runtime callers."""
         value = self._get("optimization", "context_compression_enabled", required=False)
         env_val = os.environ.get("CONTEXT_COMPRESSION_ENABLED")
         if env_val is not None:
@@ -865,7 +939,12 @@ class ModelConfig:
             "max_context_chunks": 8,
             "max_claim_retrievals": 3,
         }
-        return {k: int(tier_config.get(k, v)) for k, v in defaults.items()}
+        caps = {k: int(tier_config.get(k, v)) for k, v in defaults.items()}
+        # E0 arm switch: env wins over tier yaml (0 disables claim retrieval).
+        env_claim_retrievals = os.environ.get("MAX_CLAIM_RETRIEVALS")
+        if env_claim_retrievals is not None:
+            caps["max_claim_retrievals"] = int(env_claim_retrievals)
+        return caps
 
     def as_snapshot(self) -> dict[str, Any]:
         """Return a flat dict for recording with each analysis run."""
@@ -876,8 +955,14 @@ class ModelConfig:
             "embedding_model": self.embedding_model,
             "embedding_version": self.embedding_version,
             "embedding_dimensionality": self.embedding_dimensionality,
+            "onnx_requested_providers": self.onnx_providers,
+            "onnx_intra_op_threads": self.onnx_intra_op_threads,
+            "onnx_embed_micro_batch": self.onnx_embed_micro_batch,
             "verification_provider": self.verification_provider,
             "verification_model": self.verification_model,
+            "verification_enabled": self.verification_enabled,
+            "fused_decompose_verify": self.fused_decompose_verify,
+            "temporal_filter_enabled": self.temporal_filter_enabled,
             "reranker_enabled": self.reranker_enabled,
             "reranker_model": self.reranker_model if self.reranker_enabled else None,
             "fusion_method": self.fusion_method,

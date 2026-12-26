@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Local LLM providers: shared infrastructure.
+CiteLatch — Local LLM providers: shared infrastructure.
 
 Base HTTP client pooling, message normalization, and concurrency guards shared
 by all local LLM clients (Ollama, llama.cpp, MLX).
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import weakref
 from typing import Any
 
 import httpx
@@ -35,8 +36,21 @@ __all__ = [
 # Reuse HTTP connections for the Ollama/llama.cpp request fan-out. One analysis
 # can perform generation, decomposition, batch NLI, fallback NLI, and recovery;
 # per-call clients previously discarded keep-alive connections every time.
-_HTTP_CLIENTS: dict[tuple[str, float, float, int], httpx.AsyncClient] = {}
+# Keyed by event loop via WeakKeyDictionary: the previous id(loop) key
+# could collide with a NEW loop reusing the dead loop's address (returning
+# a client bound to the wrong loop) and never evicted dead-loop entries.
+# Weak keys drop a loop's clients when the loop is collected.
+_HTTP_CLIENTS: weakref.WeakKeyDictionary[
+    asyncio.AbstractEventLoop, dict[tuple[str, float, float], httpx.AsyncClient]
+] = weakref.WeakKeyDictionary()
 _HTTP_CLIENTS_LOCK = threading.Lock()
+
+
+class _NoLoopKey:
+    __slots__ = ("__weakref__",)
+
+
+_NO_LOOP = _NoLoopKey()  # sentinel key when called outside a running loop
 
 
 def _shared_http_client(
@@ -52,12 +66,16 @@ def _shared_http_client(
     object and let ``close_local_llm_clients()`` handle shutdown.
     """
     try:
-        loop_id = id(asyncio.get_running_loop())
+        loop_key: Any = asyncio.get_running_loop()
     except RuntimeError:
-        loop_id = 0
-    key = (base_url.rstrip("/"), float(timeout), float(connect_timeout), loop_id)
+        loop_key = _NO_LOOP
+    key = (base_url.rstrip("/"), float(timeout), float(connect_timeout))
     with _HTTP_CLIENTS_LOCK:
-        client = _HTTP_CLIENTS.get(key)
+        per_loop = _HTTP_CLIENTS.get(loop_key)
+        if per_loop is None:
+            per_loop = {}
+            _HTTP_CLIENTS[loop_key] = per_loop
+        client = per_loop.get(key)
         if client is None or client.is_closed:
             limits = httpx.Limits(
                 max_keepalive_connections=5,
@@ -67,9 +85,9 @@ def _shared_http_client(
             client = httpx.AsyncClient(
                 timeout=httpx.Timeout(timeout, connect=connect_timeout, pool=10.0),
                 limits=limits,
-                follow_redirects=True,
+                follow_redirects=False,
             )
-            _HTTP_CLIENTS[key] = client
+            per_loop[key] = client
         return client
 
 
@@ -83,7 +101,7 @@ async def close_local_llm_clients() -> None:
     skips the shutdown entirely and leaks all of them.
     """
     with _HTTP_CLIENTS_LOCK:
-        clients = list(_HTTP_CLIENTS.values())
+        clients = [c for per_loop in list(_HTTP_CLIENTS.values()) for c in per_loop.values()]
         _HTTP_CLIENTS.clear()
     closers = [client.aclose() for client in clients if hasattr(client, "aclose")]
     if not closers:

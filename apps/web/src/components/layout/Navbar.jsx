@@ -1,20 +1,9 @@
-import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Zap, Menu, Cpu, Layers, RefreshCw } from 'lucide-react'
-import { TrustRagEmblem } from '@/components/common/TrustRagLogo'
-import { modelService } from '@/services/api'
+import { CiteLatchEmblem } from '@/components/shared/CiteLatchLogo'
 import { shortModelId, providerShortLabel } from '@/lib/modelLabels'
-import { useQuery } from '@tanstack/react-query'
+import { usePlaygroundEngine } from '@/hooks/usePlaygroundEngine'
 import { AccountMenu } from './AccountMenu'
-
-function readPlaygroundEngine() {
-  try {
-    const raw = localStorage.getItem('trustrag.playground.engine')
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
 
 /**
  * Navbar — the application top bar.
@@ -29,41 +18,15 @@ export function Navbar({ isOnline, recheck, setIsMobileOpen }) {
   const navigate = useNavigate()
   const location = useLocation()
   const isPlayground = location.pathname === '/playground'
-  const isDashboard = location.pathname === '/dashboard'
 
-  const [playgroundEngine, setPlaygroundEngine] = useState(readPlaygroundEngine)
-  useEffect(() => {
-    const sync = () => setPlaygroundEngine(readPlaygroundEngine())
-    window.addEventListener('trustrag:engine-change', sync)
-    window.addEventListener('storage', sync)
-    return () => {
-      window.removeEventListener('trustrag:engine-change', sync)
-      window.removeEventListener('storage', sync)
-    }
-  }, [])
-
-  const { data: providersData } = useQuery({
-    queryKey: ['model-providers'],
-    queryFn: modelService.getProviders,
-    staleTime: 30000,
-  })
-
-  const serverProvider = providersData?.active_provider
-  const serverModel = providersData?.active_model
-  const effProvider = playgroundEngine?.provider || serverProvider
-  const effModel = playgroundEngine?.model || serverModel
-  const isEngineOverride = Boolean(
-    playgroundEngine?.model && playgroundEngine.model !== serverModel,
-  )
-  const effEmbeddingModel = providersData?.active_embedding_model || null
-  const accelerator = providersData?.hardware?.accelerator
-
-  const acceleratorLabel =
-    accelerator === 'mps'
-      ? 'Metal (MPS)'
-      : accelerator === 'cuda'
-        ? 'CUDA GPU'
-        : 'Multi-thread CPU'
+  const {
+    hardwareTitle,
+    effProvider,
+    effModel,
+    isEngineOverride,
+    effEmbeddingModel,
+    acceleratorLabel,
+  } = usePlaygroundEngine()
 
   return (
     <header className="lx-topbar">
@@ -84,8 +47,8 @@ export function Navbar({ isOnline, recheck, setIsMobileOpen }) {
             so a single fixed label cannot satisfy it. Letting the wordmark
             supply the name keeps the link named at every width. */}
         <Link to="/dashboard" className="lx-topbar__brand">
-          <TrustRagEmblem size={28} framed />
-          <span className="lx-topbar__wordmark">TRUSTRAG</span>
+          <CiteLatchEmblem size={28} />
+          <span className="lx-topbar__wordmark">CiteLatch</span>
           <span className="lx-topbar__meta">Reliability workbench</span>
         </Link>
       </div>
@@ -169,9 +132,7 @@ export function Navbar({ isOnline, recheck, setIsMobileOpen }) {
 
         <span
           className="lx-telemetry__item lx-telemetry__item--accel"
-          title={`${providersData?.hardware?.accelerator_name || 'Hardware'} · Memory: ${
-            providersData?.hardware?.memory?.total_gb || 8
-          }GB`}
+          title={hardwareTitle}
         >
           <Zap size={12} strokeWidth={1.5} aria-hidden="true" />
           <span>{acceleratorLabel}</span>
@@ -183,7 +144,7 @@ export function Navbar({ isOnline, recheck, setIsMobileOpen }) {
           <button
             type="button"
             onClick={() => navigate('/playground')}
-            className={`lx-btn ${isDashboard ? 'lx-btn--primary' : 'lx-btn--secondary'} lx-topbar__run`}
+            className="lx-btn lx-btn--secondary lx-topbar__run"
           >
             <Zap size={13} strokeWidth={1.5} aria-hidden="true" />
             <span className="lx-topbar__run-label">Run analysis</span>

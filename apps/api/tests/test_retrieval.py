@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from bson import ObjectId
 
 from app.rag.retrieval.retriever import (
     apply_temporal_filtering,
@@ -181,7 +182,8 @@ async def test_temporal_validity_filtering():
 async def test_temporal_filter_drops_orphan_points_and_marks_versions():
     """Points whose parent document record is gone are stale evidence: drop them.
 
-    Points with no document_id at all cannot be judged — keep them (fail-open).
+    Points with no document_id at all cannot be judged — drop them too
+    (fail-closed, P0-6; web chunks never enter this function).
     Surviving rows gain document_version/is_snapshot from the parent record.
     """
     results = [
@@ -213,10 +215,46 @@ async def test_temporal_filter_drops_orphan_points_and_marks_versions():
     texts = [r["text"] for r in filtered]
     assert "orphan chunk" not in texts
     assert "live chunk" in texts
-    assert "unjudgeable chunk" in texts
+    assert "unjudgeable chunk" not in texts
     live = next(r for r in filtered if r["text"] == "live chunk")
     assert live["document_version"] == "2.0"
     assert live["is_snapshot"] is False
+
+
+@pytest.mark.asyncio
+async def test_temporal_filter_disabled_keeps_out_of_window(monkeypatch):
+    """E0 arm: TEMPORAL_FILTER_ENABLED=0 keeps expired chunks (enrichment stays)."""
+    monkeypatch.setenv("TEMPORAL_FILTER_ENABLED", "0")
+    doc_id = "64ee39d09c6292376e191981"
+    results = [
+        {"document_id": doc_id, "text": "expired chunk"},
+        {"document_id": "64ee39d09c6292376e191999", "text": "orphan chunk"},
+        {"document_id": None, "text": "missing parent ID"},
+    ]
+    mock_docs = [
+        {
+            "_id": ObjectId(doc_id),
+            "filename": "old.txt",
+            "effective_until": datetime(2020, 1, 1, tzinfo=UTC),
+            "version": "1.0",
+            "is_snapshot": False,
+        }
+    ]
+    mock_cursor = MagicMock()
+
+    async def mock_async_gen():
+        for d in mock_docs:
+            yield d
+
+    mock_cursor.__aiter__ = MagicMock(side_effect=mock_async_gen)
+    mock_collection = MagicMock()
+    mock_collection.find = MagicMock(return_value=mock_cursor)
+
+    with patch("app.rag.retrieval.retriever.get_collection", return_value=mock_collection):
+        filtered = await apply_temporal_filtering(results, datetime(2026, 8, 1, tzinfo=UTC))
+
+    assert [r["text"] for r in filtered] == ["expired chunk"]
+    assert filtered[0]["filename"] == "old.txt"
 
 
 @pytest.mark.asyncio
@@ -439,15 +477,27 @@ async def test_hybrid_enforces_fusion_top_k():
     fusion_top_k = get_model_config().fusion_top_k
     assert fusion_top_k == 20
 
+    doc_id = str(ObjectId("64ee39d09c6292376e191981"))
+
     def make_points(prefix: str, count: int) -> list:
         points = []
         for i in range(count):
             point = MagicMock()
             point.id = f"{prefix}-{i}"
             point.score = 1.0 - (i * 0.01)
-            point.payload = {"text": f"{prefix} hit {i}"}
+            point.payload = {"text": f"{prefix} hit {i}", "document_id": doc_id}
             points.append(point)
         return points
+
+    # Temporal filtering does a batched parent-doc lookup; serve one live doc.
+    mock_cursor = MagicMock()
+
+    async def _docs_aiter():
+        yield {"_id": ObjectId(doc_id), "filename": "fixture.txt", "version": "1.0"}
+
+    mock_cursor.__aiter__ = MagicMock(side_effect=_docs_aiter)
+    mock_collection = MagicMock()
+    mock_collection.find = MagicMock(return_value=mock_cursor)
 
     with (
         patch(
@@ -458,6 +508,7 @@ async def test_hybrid_enforces_fusion_top_k():
             "app.rag.retrieval.retriever.sparse_search",
             AsyncMock(return_value=make_points("s", 25)),
         ),
+        patch("app.rag.retrieval.retriever.get_collection", return_value=mock_collection),
     ):
         res = await retrieve_hybrid_chunks("fusion bound probe", "kb_fusion_1")
 
@@ -465,3 +516,48 @@ async def test_hybrid_enforces_fusion_top_k():
     # 1/(rank+60), so the top 20 are exactly ranks 1..10 of each branch.
     assert len(res) == fusion_top_k
     assert {r["id"] for r in res} == {f"d-{i}" for i in range(10)} | {f"s-{i}" for i in range(10)}
+
+
+@pytest.mark.asyncio
+async def test_temporal_filtering_handles_naive_historical_reference_time():
+    """Naive reference_time must normalize cleanly and exclude expired/future docs (I-05)."""
+    from datetime import datetime
+
+    from bson import ObjectId
+
+    from app.rag.retrieval.retriever import apply_temporal_filtering
+
+    old_doc = ObjectId()
+    new_doc = ObjectId()
+    docs = [
+        {
+            "_id": old_doc,
+            "filename": "aurora_policy_v1.txt",
+            "effective_from": datetime(2024, 1, 1),
+            "effective_until": datetime(2024, 12, 31),
+            "version": "1.0",
+        },
+        {
+            "_id": new_doc,
+            "filename": "aurora_policy_v2.txt",
+            "effective_from": datetime(2025, 1, 1),
+            "effective_until": None,
+            "version": "2.0",
+        },
+    ]
+
+    async def _aiter(items):
+        for item in items:
+            yield item
+
+    mock_coll = MagicMock()
+    mock_coll.find.return_value = _aiter(docs)
+    results = [
+        {"id": "c-v2", "document_id": str(new_doc), "text": "new rule"},
+        {"id": "c-v1", "document_id": str(old_doc), "text": "2024 rule"},
+    ]
+
+    with patch("app.rag.retrieval.retriever.get_collection", return_value=mock_coll):
+        filtered = await apply_temporal_filtering(results, reference_time=datetime(2024, 7, 1))
+
+    assert [r["id"] for r in filtered] == ["c-v1"]

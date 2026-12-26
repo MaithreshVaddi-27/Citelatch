@@ -1,5 +1,5 @@
 """
-TRUSTRAG — grounded answer generation: context formatting & pruning.
+CiteLatch — grounded answer generation: context formatting & pruning.
 
 Context formatting (indexed segments for citation mapping), token pruning,
 and citation extraction/stripping utilities.
@@ -11,11 +11,15 @@ import re
 from typing import Any
 
 __all__ = [
+    "_SCAFFOLD_MARKERS",
+    "_looks_like_scaffold_echo",
     "extract_citations",
     "extract_final_answer",
     "format_context",
     "format_context_with_chunk_indices",
+    "format_evidence",
     "prune_context_tokens",
+    "resolve_chunk_id",
     "strip_citation_markers",
     "strip_invalid_citations",
     "strip_scaffold_tags",
@@ -24,9 +28,19 @@ __all__ = [
 ]
 
 
+def resolve_chunk_id(chunk: dict[str, Any]) -> str:
+    """Resolve a stable chunk identifier across MongoDB, Qdrant, and fused dicts."""
+    raw = chunk.get("chunk_id") or chunk.get("_id") or chunk.get("id")
+    if raw:
+        return str(raw)
+    if chunk.get("document_id"):
+        return f"{chunk['document_id']}:{chunk.get('chunk_index', 0)}"
+    return ""
+
+
 def prune_context_tokens(context: str, max_chars: int = 6000) -> str:
     """Lightweight, deterministic context pruning & token compaction."""
-    if not context or len(context) <= 40:
+    if not context or len(context) <= min(40, max_chars):
         return context
 
     text = re.sub(r"[-=_*]{3,}", "", context)
@@ -53,7 +67,7 @@ def prune_context_tokens(context: str, max_chars: int = 6000) -> str:
         if last_period > int(max_chars * 0.75):
             pruned = truncated[: last_period + 1]
         else:
-            pruned = truncated + "..."
+            pruned = truncated[: max_chars - 3] + "..." if max_chars > 3 else ""
 
     return pruned
 
@@ -85,26 +99,29 @@ def strip_citation_markers(answer: str) -> str:
 
 
 def strip_stray_abstain(answer: str) -> str:
-    """Remove a trailing standalone ABSTAIN token from a substantive answer."""
+    """Normalize an explicit refusal or remove stray trailing ABSTAIN tokens."""
     if not answer:
         return answer
     text = answer.strip()
-    if text == "ABSTAIN":
+    first_line = _CITATION_RE.sub("", text.partition("\n")[0]).strip().lstrip("-* ").rstrip(".")
+    if re.fullmatch(
+        r"ABSTAIN(?:\s*\[Segment\s+N(?::\s*\d+)?\])?(?:\s*:.*)?", first_line, re.IGNORECASE
+    ):
         return "ABSTAIN"
-    while True:
-        stripped = text.rstrip()
-        if not stripped:
-            return "ABSTAIN"
-        parts = stripped.rsplit(None, 1)
-        last = parts[-1].rstrip(".") if parts else ""
-        if last == "ABSTAIN":
-            text = stripped[: len(stripped) - len(parts[-1])].rstrip()
+    while text:
+        stripped_bullet = re.sub(
+            r"(?:\n|^)\s*[-*]?\s*ABSTAIN(?:\s*\[Segment\s+\d+\])?\.?\s*$",
+            "",
+            text,
+        ).rstrip()
+        if stripped_bullet != text:
+            text = stripped_bullet
             continue
-        break
-    text = text.strip()
-    if len(text) < 20:
-        return "ABSTAIN"
-    return text
+        last = text.rsplit(None, 1)[-1]
+        if last.rstrip(".") != "ABSTAIN":
+            return text
+        text = text[: -len(last)].rstrip()
+    return "ABSTAIN"
 
 
 def strip_invalid_citations(
@@ -233,7 +250,8 @@ _SCAFFOLD_TAG_RE = re.compile(
     re.IGNORECASE,
 )
 _SCAFFOLD_XML_RE = re.compile(
-    r"</?(?:Query|Context|Premise|Role|Action|Format|Tone|Loop)[^>]*>", re.IGNORECASE
+    r"</?(?:Query|Context|Premise|Role|Action|Format|Tone|Loop|Response|Craft)[^>]*>",
+    re.IGNORECASE,
 )
 
 
@@ -349,9 +367,11 @@ def extract_final_answer(answer: str) -> str:
 
 def _chunk_order_key(chunk: dict[str, Any]) -> tuple[float, str]:
     """Deterministic, provider-independent ordering key for evidence chunks."""
-    score = chunk.get("rrf_score")
+    # Reranker order wins when present: selection was reranked, so display
+    # order must follow it too (RRF would silently undo the reranker's order).
+    score = chunk.get("rerank_score")
     if score is None:
-        score = chunk.get("rerank_score")
+        score = chunk.get("rrf_score")
     if score is None:
         score = chunk.get("dense_score")
     text = chunk.get("text", "").strip()
@@ -364,12 +384,12 @@ def _sanitize_label(value: str, max_len: int = 80) -> str:
     return sanitized[:max_len]
 
 
-def format_context_with_chunk_indices(
+def format_evidence(
     chunks: list[dict[str, Any]],
     max_chars: int | None = None,
     provider: str | None = None,
-) -> tuple[str, list[int]]:
-    """Format chunks and return the original index represented by each segment.
+) -> tuple[str, list[int], list[str]]:
+    """Return the prompt, source indices and displayed bodies in segment order.
 
     Segments are sorted by score (descending) then text, deduped by punctuation-
     insensitive prefix, and numbered sequentially starting at Segment 1. Segment
@@ -383,8 +403,9 @@ def format_context_with_chunk_indices(
         except Exception:
             max_chars = 3000
     if not chunks:
-        return "", []
+        return "", [], []
 
+    bodies: list[str] = []
     formatted: list[str] = []
     chunk_indices: list[int] = []
     seen_prefixes: set[str] = set()
@@ -405,26 +426,101 @@ def format_context_with_chunk_indices(
 
         filename = _sanitize_label(c.get("filename") or "unknown_doc")
         page = int(c.get("page") or 1)
-        body = prune_context_tokens(text)
-        segment = f"--- Segment {display_idx} [Source: {filename}, Page {page}] ---\n{body}"
-        segment_len = len(segment) + (2 if formatted else 0)
-
-        if formatted and total_chars + segment_len > max_chars:
+        header = f"--- Segment {display_idx} [Source: {filename}, Page {page}] ---\n"
+        separator_len = 2 if formatted else 0
+        available = max_chars - total_chars - separator_len - len(header)
+        if available <= 0:
             break
-        if not formatted and segment_len > max_chars:
-            formatted.append(segment)
-            chunk_indices.append(chunk_idx)
-            total_chars += segment_len
+        # Prune to the REMAINING budget (incl. first segment): appending an
+        # oversized first segment whole would blow 2x the tier budget.
+        body = prune_context_tokens(text, max_chars=available)
+        if not body:
             break
+        bodies.append(body)
+        segment = header + body
+        segment_len = len(segment) + separator_len
 
         formatted.append(segment)
         chunk_indices.append(chunk_idx)
         total_chars += segment_len
 
-    return "\n\n".join(formatted), chunk_indices
+    return "\n\n".join(formatted), chunk_indices, bodies
 
 
-def format_context(chunks: list[dict[str, Any]]) -> str:
+def format_context_with_chunk_indices(
+    chunks: list[dict[str, Any]],
+    max_chars: int | None = None,
+    provider: str | None = None,
+) -> tuple[str, list[int]]:
+    context, indices, _ = format_evidence(chunks, max_chars=max_chars, provider=provider)
+    return context, indices
+
+
+def format_context(chunks: list[dict[str, Any]], provider: str | None = None) -> str:
     """Format evidence segments into a clean structured block with deduplication."""
-    context, _ = format_context_with_chunk_indices(chunks)
+    context, _ = format_context_with_chunk_indices(chunks, provider=provider)
     return context
+
+
+# Detects prompt-echo / repetition-loop generations from small local models so
+# verification skips wasted NLI calls and pipeline storage never treats them as
+# a synthesis.
+_SCAFFOLD_MARKERS = (
+    # Verbatim CRAFT/TOON fence tokens from the grounding prompts.
+    "<context>",
+    "<premise>",
+    "<craft",
+    "<role>",
+    "<action>",
+    "<format>",
+    "<tone>",
+    "<loop>",
+    "answering_criteria",
+    "final_section",
+    "final_answer",
+    "final_output",
+    # Rendered section headings the prompt itself uses.
+    "### context",
+    "### role",
+    "### action",
+    "### format",
+    "### tone",
+    "segment 1 [source:",
+)
+
+_LOOP_REPEAT_THRESHOLD = 3
+_LOOP_MIN_PHRASE_LEN = 20
+
+
+def _looks_like_scaffold_echo(answer: str | None) -> bool:
+    """Detect prompt-echo / repetition-loop generations."""
+    if not answer:
+        return False
+    lowered = answer.lower()
+    if any(m in lowered for m in _SCAFFOLD_MARKERS) or re.search(
+        r"(?m)^\s*--- Segment \d+ ---\s*$", answer, re.IGNORECASE
+    ):
+        return True
+
+    flattened = lowered.replace("\n", " ")
+
+    # Same substantive sentence 3+ times = repetition loop.
+    seen: dict[str, int] = {}
+    for sentence in flattened.split(". "):
+        s = sentence.strip()
+        if len(s) < _LOOP_MIN_PHRASE_LEN:
+            continue
+        seen[s] = seen.get(s, 0) + 1
+        if seen[s] >= _LOOP_REPEAT_THRESHOLD:
+            return True
+
+    # One phrase repeated to fill the token cap.
+    words = flattened.split()
+    if len(words) >= 24:
+        for size in (4, 6, 8):
+            if len(words) % size:
+                continue
+            phrases = {" ".join(words[i : i + size]) for i in range(0, len(words), size)}
+            if len(phrases) == 1:
+                return True
+    return False

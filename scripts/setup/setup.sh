@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRUSTRAG — new-machine setup verifier (local-first, zero API keys required).
+# CiteLatch — new-machine setup verifier (local-first, zero API keys required).
 #
 # Checks every local prerequisite and prints copy-paste fixes for whatever is
 # missing. Idempotent and non-destructive: it never installs, overwrites, or
@@ -16,7 +16,7 @@ FAIL=0
 ok()   { PASS=$((PASS + 1)); echo "  ✓ $1"; }
 warn() { FAIL=$((FAIL + 1)); echo "  ✗ $1"; echo "    → $2"; }
 
-echo "[setup] TRUSTRAG local prerequisites — $ROOT_DIR"
+echo "[setup] CiteLatch local prerequisites — $ROOT_DIR"
 echo
 if [ "${OS:-}" = "Windows_NT" ]; then
   echo "  NOTE: native Windows shell detected — run this script under Git Bash or WSL:"
@@ -25,10 +25,11 @@ fi
 echo
 
 echo "─ Toolchain ─"
+if command -v uv >/dev/null 2>&1; then ok "uv $(uv --version 2>&1 | awk '{print $2}')"; else warn "uv not found" "Install uv (https://docs.astral.sh/uv/getting-started/installation/)"; fi
 if command -v python3 >/dev/null 2>&1; then
   PYV="$(python3 --version 2>&1 | cut -d' ' -f2)"
-  case "$PYV" in 3.11.*|3.12.*) ok "python3 $PYV";; *) warn "python3 $PYV unsupported (need 3.11–3.12)" "Install Python 3.11 or 3.12 (3.13+ breaks torch/onnxscript export); Windows: winget install Python.Python.3.11";; esac
-else warn "python3 not found" "Install Python 3.11 or 3.12 (https://python.org)"; fi
+  case "$PYV" in 3.11.*|3.12.*) ok "python3 $PYV";; *) warn "python3 $PYV unsupported (need 3.11–3.12)" "Use uv (uv sync --project apps/api --frozen --python 3.12 --extra dev --extra local-models) or install Python 3.11/3.12";; esac
+else warn "python3 not found" "Install uv or Python 3.11/3.12 (https://python.org)"; fi
 if command -v node >/dev/null 2>&1; then ok "node $(node --version)"; else warn "node not found" "Install Node.js 22+ (https://nodejs.org)"; fi
 if command -v npm >/dev/null 2>&1; then ok "npm $(npm --version)"; else warn "npm not found" "Ships with Node.js 22+"; fi
 if command -v curl >/dev/null 2>&1; then ok "curl present"; else warn "curl not found" "Install curl (Windows: winget install cURL.cURL) — needed for LLM probes below"; fi
@@ -55,7 +56,7 @@ fi
 if [ -x "$VPY" ]; then
   ok "apps/api/.venv present ($VPY)"
 else
-  warn "apps/api/.venv missing" "Run: cd apps/api && python3 -m venv .venv && source .venv/bin/activate (Windows: .venv\\Scripts\\activate) && pip install -e \".[dev,local-models]\""
+  warn "apps/api/.venv missing" "Run: uv sync --project apps/api --frozen --python 3.12 --extra dev --extra local-models"
 fi
 
 echo "─ Embeddings (default provider: onnx, torch-free) ─"
@@ -64,7 +65,7 @@ if [ -f "$ROOT_DIR/apps/api/.model_cache/bge-small-en-v1.5.onnx" ]; then
 elif [ -x "$VPY" ] && "$VPY" -c "import sentence_transformers" 2>/dev/null; then
   ok "torch embedding stack present (huggingface provider ready; run python scripts/setup/bootstrap.py for the default onnx path)"
 elif [ ! -x "$VPY" ]; then
-  warn "backend venv missing — embedding checks skipped" "Run: cd apps/api && python3 -m venv .venv && . .venv/bin/activate (Windows: .venv\\Scripts\\Activate.ps1) && pip install -e \".[dev,local-models]\""
+  warn "backend venv missing — embedding checks skipped" "Run: uv sync --project apps/api --frozen --python 3.12 --extra dev --extra local-models"
 else
   warn "no embedding stack" "Run: apps/api/.venv/bin/python scripts/setup/bootstrap.py  (downloads/exports ONNX weights into apps/api/.model_cache/; needs network once)"
 fi
@@ -80,7 +81,7 @@ echo "─ Frontend deps ─"
 if [ -d "$ROOT_DIR/apps/web/node_modules" ]; then
   ok "apps/web/node_modules present"
 else
-  warn "apps/web/node_modules missing" "Run: cd apps/web && npm install"
+  warn "apps/web/node_modules missing" "Run: npm --prefix apps/web ci"
 fi
 
 echo "─ Services ─"
@@ -136,9 +137,8 @@ echo
 echo "[setup] $PASS checks passed, $FAIL need attention."
 if [ "$FAIL" -eq 0 ]; then
   echo "Next:"
-  echo "  1. ./scripts/servers/start_local_llm.sh        # boot the local model server"
-  echo "  2. cd apps/api && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
-  echo "  3. cd apps/web && npm run dev          # open http://localhost:5173"
+  echo "  1. python3 scripts/serve.py llm start          # boot ONE local model server (or open Llama App)"
+  echo "  2. python3 scripts/serve.py                    # starts API (:8000, --workers 1) + web (:5173)"
   echo "  Model weights live in apps/api/.model_cache/ (via scripts/setup/bootstrap.py) — never committed."
 fi
 exit "$FAIL"

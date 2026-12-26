@@ -1,11 +1,11 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# TRUSTRAG API — Multi-stage Dockerfile
+# CITELATCH API — Multi-stage Dockerfile
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 1 (builder): install dependencies in a venv using uv for reproducible builds
 # Stage 2 (runtime): copy only the venv + source, no build tools
 #
 # Security:
-#   - Runs as non-root user (trustrag)
+#   - Runs as non-root user (citelatch)
 #   - No dev tools in the runtime image
 #   - Secrets injected via environment at runtime — never baked into image
 #   - Dependencies locked via uv.lock for reproducible builds
@@ -23,8 +23,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     wget \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv for fast, reproducible dependency installation
-RUN pip install --no-cache-dir uv
+# Install pinned uv for fast, reproducible dependency installation
+RUN pip install --no-cache-dir "uv==0.14.0"
 
 # Create isolated venv. UV_PROJECT_ENVIRONMENT must point at it BEFORE
 # `uv sync`, otherwise uv installs into a project-local ./.venv and /opt/venv
@@ -56,8 +56,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
-RUN groupadd --gid 1001 trustrag && \
-    useradd --uid 1001 --gid 1001 --no-create-home trustrag
+RUN groupadd --gid 1001 citelatch && \
+    useradd --uid 1001 --gid 1001 --no-create-home citelatch
 
 # Copy venv from builder
 COPY --from=builder /opt/venv /opt/venv
@@ -65,35 +65,32 @@ ENV VIRTUAL_ENV=/opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Copy application source
-COPY --chown=trustrag:trustrag app/ ./app/
-COPY --chown=trustrag:trustrag config/ ./config/
+COPY --chown=citelatch:citelatch app/ ./app/
+COPY --chown=citelatch:citelatch config/ ./config/
 
-# Give the non-root user a writable HOME and model cache dir so HF/sentence-transformers
-# caches and the named model_cache volume (docker-compose) are writable without root.
-RUN mkdir -p /app/.model_cache && chown -R trustrag:trustrag /app
-ENV HOME=/app
-# Lean-RAM: tokenizers must not spawn its own thread pool after fork (it would
-# duplicate memory pressure next to torch + Qdrant); torch threads are already
-# capped to 1 at embedding init (see model_registry).
-ENV TOKENIZERS_PARALLELISM=false
-
-# glibc arena limit reduces fragmentation on async FastAPI workloads
-ENV MALLOC_ARENA_MAX=1
+# Give the non-root user a writable HOME, model cache, and local Qdrant dir so HF
+# caches, read-only .model_cache mounts, or embedded QDRANT_URL=local work cleanly.
+RUN mkdir -p /app/.model_cache /app/data/qdrant && chown -R citelatch:citelatch /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/app \
+    QDRANT_DATA_DIR=/app/data/qdrant \
+    TOKENIZERS_PARALLELISM=false \
+    OMP_NUM_THREADS=2 \
+    MALLOC_ARENA_MAX=1 \
+    WEB_CONCURRENCY=1
 
 # Drop to non-root
-USER trustrag
+USER citelatch
 
-# Health check — Docker will mark container unhealthy if this fails
-# Use wget since it's available in python:slim and avoids curl dependency issues
-# start_period is generous because startup now retries the MongoDB Atlas
-# connection with backoff (up to ~2.5 min) to ride out M0 cluster auto-resume
-# instead of crashing on the first slow handshake — see app/db/mongodb.py.
+# Probe storage readiness, not the always-200 liveness endpoint.
+# Allow for MongoDB startup retries (app/persistence/mongodb).
 ENV PORT=8000
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=180s --retries=3 \
-    CMD sh -c 'wget -qO- "http://localhost:${PORT:-8000}/api/v1/health" || exit 1'
+    CMD curl -fsS -o /dev/null "http://127.0.0.1:${PORT:-8000}/api/v1/health/ready"
 
 # Use exec in shell form so $PORT provided by Render/Cloud Run is dynamically respected
-# Use uvloop + httptools for 10-15% latency improvement (requires uvicorn[standard])
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --log-level info --loop uvloop --http httptools"]
+# Disable forwarded proxy header trust by default (matches native serve.py hardening).
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --no-proxy-headers --log-level info --loop uvloop --http httptools"]

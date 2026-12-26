@@ -6,8 +6,15 @@
  * one learned about it by failing. The same five rules are now a list,
  * and the list reports itself as it is met.
  */
+const utf8ByteLength = (value) => new TextEncoder().encode(value).length
+
 export const PASSWORD_RULES = [
   { id: 'length', label: 'At least 12 characters', test: (value) => value.length >= 12 },
+  {
+    id: 'maxBytes',
+    label: 'At most 72 bytes',
+    test: (value) => utf8ByteLength(value) <= 72,
+  },
   { id: 'upper', label: 'An uppercase letter', test: (value) => /[A-Z]/.test(value) },
   { id: 'lower', label: 'A lowercase letter', test: (value) => /[a-z]/.test(value) },
   { id: 'digit', label: 'A digit', test: (value) => /\d/.test(value) },

@@ -9,38 +9,68 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import AppLayout from '@/layouts/AppLayout'
-import PageHeader from '@/components/common/PageHeader'
-import AsyncState from '@/components/app/AsyncState'
-import ExplainerList from '@/components/app/ExplainerList'
+import PageHeader from '@/components/shared/PageHeader'
+import AsyncState from '@/components/shared/AsyncState'
+import ExplainerList from '@/components/shared/ExplainerList'
 import { conflictService } from '@/services/api'
 
 const CONFLICT_KINDS = [
   {
     icon: ShieldAlert,
-    title: 'Cross-document divergence',
-    body: 'Identifies semantic conflicts between distinct files in the same knowledge base partition, so synthesis never silently picks a winner.',
+    title: 'Indexed cross-document divergence',
+    body: 'Scans active documents in the same knowledge base for conflicting quantitative claims across distinct files before or between queries.',
   },
   {
     icon: ShieldCheck,
-    title: 'Entailment refutation guard',
-    body: 'A contradicted claim pushes the run’s contradiction rate past what the evidence gate allows, and the run enters query reformulation to retrieve corroborating citations.',
+    title: 'Runtime entailment refutation guard',
+    body: 'When a query triggers NLI verification and a claim is refuted by retrieved evidence or integrity checks, it is logged here and drives recovery.',
   },
 ]
 
 export default function ConflictsPage() {
   const {
-    data: conflicts = [],
-    isLoading,
-    isError,
-    error,
-    refetch,
+    data: runtimeConflicts = [],
+    isLoading: runtimeLoading,
+    isError: runtimeError,
+    error: runtimeErrObj,
+    refetch: refetchRuntime,
   } = useQuery({
     queryKey: ['all-conflicts'],
     queryFn: conflictService.list,
   })
 
+  const {
+    data: corpusConflicts = [],
+    isLoading: corpusLoading,
+    isError: corpusError,
+    error: corpusErrObj,
+    refetch: refetchCorpus,
+  } = useQuery({
+    queryKey: ['corpus-conflicts'],
+    queryFn: conflictService.listCorpus,
+  })
+
+  const conflicts = [...corpusConflicts, ...runtimeConflicts]
+  const isLoading = runtimeLoading || corpusLoading
+  const isError = runtimeError && corpusError
+  // One feed down + the other empty must never read as "no conflicts" —
+  // that is a false all-clear from an integrity screen.
+  const partialError =
+    !isError && (runtimeError || corpusError) ? runtimeErrObj || corpusErrObj : null
+  const error = runtimeErrObj || corpusErrObj
+  const refetch = () => {
+    refetchRuntime()
+    refetchCorpus()
+  }
+
   const status =
-    isLoading ? 'loading' : isError ? 'error' : conflicts.length === 0 ? 'empty' : 'ready'
+    isLoading
+      ? 'loading'
+      : isError
+        ? 'error'
+        : conflicts.length === 0 && !partialError
+          ? 'empty'
+          : 'ready'
 
   return (
     <AppLayout>
@@ -63,6 +93,21 @@ export default function ConflictsPage() {
             </Link>
           }
         />
+
+        {partialError && (
+          <div className="lx-message lx-message--alarm" role="alert">
+            <ShieldAlert size={15} strokeWidth={1.75} className="lx-message__icon" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <span className="lx-message__title">Partial results — one conflict source failed to load</span>
+              <span className="lx-message__body">
+                {partialError?.message || 'An unexpected error occurred.'} Shown conflicts may be incomplete.
+              </span>
+            </div>
+            <button type="button" onClick={refetch} className="lx-btn lx-btn--secondary shrink-0">
+              Retry
+            </button>
+          </div>
+        )}
 
         <AsyncState
           status={status}
@@ -109,6 +154,13 @@ export default function ConflictsPage() {
                       <span className="text-silver-300 font-medium">Explanation: </span>
                       {conflict.explanation}
                     </p>
+                  )}
+
+                  {conflict.kb_name && (
+                    <div className="lx-list__meta">
+                      <span className="text-silver-400">Knowledge Base</span>
+                      <span>{conflict.kb_name}</span>
+                    </div>
                   )}
 
                   {conflict.query && (

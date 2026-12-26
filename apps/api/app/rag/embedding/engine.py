@@ -1,5 +1,5 @@
 """
-TRUSTRAG — ONNX Runtime BGE embedding engine (pure inference).
+CiteLatch — ONNX Runtime BGE embedding engine (pure inference).
 
 Pure ONNX Runtime inference wrapper for BGE embedding models. Handles:
 - Tokenization (HF tokenizer, minimal overhead, fast tokenizer)
@@ -30,7 +30,7 @@ from langchain_core.embeddings import Embeddings
 
 from app.config import get_model_config
 from app.core.system.hardware import get_ingest_embed_batch_size
-from app.llm.onnx_runtime import build_session_options
+from app.llm.onnx_runtime import build_session_options, create_session
 
 logger = structlog.get_logger(__name__)
 
@@ -159,9 +159,7 @@ class ONNXBGEEmbeddings(Embeddings):
                 micro_batch_size = get_model_config().onnx_embed_micro_batch
             except Exception:
                 micro_batch_size = 0
-        self.session = _get_ort().InferenceSession(
-            model_path, sess_options=sess_options, providers=providers
-        )
+        self.session = create_session(_get_ort(), model_path, sess_options, providers)
         # Explicit override (constructor arg or ONNX_EMBED_MICRO_BATCH / yaml):
         # >0 wins over tier-aware sizing; 0 = auto (hardware tier).
         self.embed_micro_batch_override = max(0, int(micro_batch_size or 0))
@@ -204,7 +202,7 @@ class ONNXBGEEmbeddings(Embeddings):
     def _encode_batch(self, texts: list[str], is_query: bool = False) -> np.ndarray:
         """Encode a batch of texts to embeddings (tier-aware micro-batches).
 
-        Ingest step follows hardware tiers (32/64/128) via
+        Ingest step follows hardware tiers (8/32/64) via
         get_ingest_embed_batch_size(); queries are short (≤128 tokens vs the
         512-char chunk default) so they use a shorter max_length to avoid ~4x
         wasted matmuls on padding.
@@ -217,15 +215,31 @@ class ONNXBGEEmbeddings(Embeddings):
 
         out: list[np.ndarray] = []
         override = int(getattr(self, "embed_micro_batch_override", 0) or 0)
-        if override > 0:
-            step = max(8, override)
+        if len(texts) == 1:
+            step = 1
+        elif override > 0:
+            step = override
         else:
             try:
-                step = max(8, int(get_ingest_embed_batch_size()))
+                step = get_ingest_embed_batch_size()
             except Exception:
-                step = int(os.getenv("EMBEDDING_BATCH_SIZE", "32") or 32)
+                step = max(1, int(os.getenv("EMBEDDING_BATCH_SIZE", "8") or 8))
         # Queries are short: cap padding length to avoid wasted compute.
+        # Warn loudly (instead of silently truncating) when a long query
+        # exceeds the dense cap (sparse leg still indexes all tokens).
         encode_max = min(self.max_seq_length, 128) if is_query else self.max_seq_length
+        if is_query:
+            for qtext in texts:
+                if len(qtext) > encode_max * 2:
+                    raw_ids = self.tokenizer.encode(
+                        qtext, add_special_tokens=True, truncation=False
+                    )
+                    if len(raw_ids) > encode_max:
+                        logger.warning(
+                            "Dense query truncated to max_length; sparse leg retains full query",
+                            tokens=len(raw_ids),
+                            max_length=encode_max,
+                        )
 
         for start in range(0, len(texts), step):
             sub = texts[start : start + step]
@@ -245,7 +259,14 @@ class ONNXBGEEmbeddings(Embeddings):
             }
             ort_outputs = self.session.run(self.output_names, ort_inputs)
             embeddings = ort_outputs[0]  # Already L2 normalized by the model
+            if embeddings.ndim != 2 or embeddings.shape[1] != self.embedding_dim:
+                raise ValueError(
+                    f"Embedding dimension mismatch: expected {self.embedding_dim}, "
+                    f"got shape {tuple(embeddings.shape)}"
+                )
             out.append(embeddings)
+        if len(out) == 1:
+            return out[0]
         return (
             np.concatenate(out, axis=0)
             if out
@@ -255,14 +276,14 @@ class ONNXBGEEmbeddings(Embeddings):
     def embed_query(self, text: str) -> list[float]:
         """Embed a single query text."""
         emb = self._encode_batch([text], is_query=True)
-        return cast(list[float], emb[0].astype(np.float32).tolist())
+        return cast(list[float], emb[0].astype(np.float32, copy=False).tolist())
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         """Embed a batch of document texts."""
         if not texts:
             return []
         emb = self._encode_batch(texts, is_query=False)
-        return cast(list[list[float]], emb.astype(np.float32).tolist())
+        return cast(list[list[float]], emb.astype(np.float32, copy=False).tolist())
 
     async def aembed_query(self, text: str) -> list[float]:
         """Async embed query (runs in thread pool)."""

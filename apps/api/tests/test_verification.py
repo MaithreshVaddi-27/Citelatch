@@ -100,6 +100,23 @@ async def test_verify_claim_contradicted(mock_get_model):
     assert res["supporting_segments"] == [1]
 
 
+@pytest.mark.parametrize("unavailable", [False, True])
+async def test_single_claim_distinguishes_neutral_from_unavailable(unavailable):
+    response = NLIVerdict(verdict="NEUTRAL", supporting_segments=[], explanation="No evidence.")
+    invoke = AsyncMock(return_value=response)
+    if unavailable:
+        invoke.side_effect = RuntimeError("provider unavailable")
+    with (
+        patch("app.rag.verification.pipeline.nli.get_verification_model"),
+        patch("app.rag.verification.pipeline.nli.invoke_counted", invoke),
+    ):
+        result = await verify_claim_nli("The retention window is 30 days.", [], context_str="")
+
+    invoke.assert_awaited_once()
+    assert result["verdict"] == ("UNCHECKED" if unavailable else "NEUTRAL")
+    assert result["supporting_segments"] == []
+
+
 @patch("app.rag.verification.verifier.fused_decompose_verify", new=AsyncMock(return_value=None))
 @patch("app.rag.verification.pipeline.orchestrator.batch_verify_claims_nli", new_callable=AsyncMock)
 @patch(
@@ -134,10 +151,10 @@ async def test_execute_claim_verification(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
-        chunks = [{"text": "segment 1"}]
+        chunks = [{"text": "Bearer tokens remain valid for 30 days after they are issued."}]
         evidence_ids = [ObjectId("64ee39d09c6292376e191985")]
 
         claims = await execute_claim_verification(
@@ -163,12 +180,22 @@ async def test_execute_claim_verification(
 )
 @patch("app.persistence.mongodb.connect_db")
 @patch("app.persistence.mongodb.create_indexes")
-async def test_neutral_batch_verdict_stays_neutral_without_targeted_retrieval(
-    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_individual
+@pytest.mark.parametrize(
+    ("verdict", "expected"),
+    [("NEUTRAL", "NEUTRAL"), ("CONTRADICTED", "UNCHECKED"), ("SUPPORTED", "UNCHECKED")],
+)
+async def test_verdict_without_verifier_citation_or_targeted_retrieval(
+    mock_create_indexes,
+    mock_connect,
+    mock_decompose,
+    mock_batch_verify,
+    mock_individual,
+    verdict,
+    expected,
 ):
     mock_decompose.return_value = ["The policy allows access within thirty days."]
     mock_batch_verify.return_value = {
-        1: {"verdict": "NEUTRAL", "supporting_segments": [], "explanation": "Unclear"}
+        1: {"verdict": verdict, "supporting_segments": [], "explanation": ""}
     }
     mock_collection = MagicMock()
     mock_collection.insert_many = AsyncMock(return_value=MagicMock(inserted_ids=[ObjectId()]))
@@ -180,7 +207,7 @@ async def test_neutral_batch_verdict_stays_neutral_without_targeted_retrieval(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         claims = await execute_claim_verification(
@@ -192,7 +219,8 @@ async def test_neutral_batch_verdict_stays_neutral_without_targeted_retrieval(
         )
 
     mock_individual.assert_not_awaited()
-    assert claims[0]["state"] == "NEUTRAL"
+    assert claims[0]["state"] == expected
+    assert claims[0]["evidence_ids"] == []
 
 
 def test_fused_coverage_rejects_short_claim_inside_compound_sentence():
@@ -218,8 +246,9 @@ def test_fused_coverage_rejects_answer_with_no_claims():
 )
 @patch("app.persistence.mongodb.connect_db")
 @patch("app.persistence.mongodb.create_indexes")
+@pytest.mark.parametrize("extracted", [1, 2])
 async def test_partial_fused_output_falls_back_to_full_decomposition(
-    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_fused
+    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_fused, extracted
 ):
     from app.config import get_model_config
 
@@ -230,7 +259,7 @@ async def test_partial_fused_output_falls_back_to_full_decomposition(
     mock_decompose.return_value = [
         "The policy allows access for thirty days.",
         "A separate section lists appeal rights for rejected applicants.",
-    ]
+    ][:extracted]
     mock_batch_verify.return_value = {
         1: {"verdict": "SUPPORTED", "supporting_segments": [1], "explanation": "Supported"},
         2: {"verdict": "SUPPORTED", "supporting_segments": [1], "explanation": "Supported"},
@@ -250,7 +279,7 @@ async def test_partial_fused_output_falls_back_to_full_decomposition(
         patch("app.rag.verification.verifier._is_small", return_value=False),
         patch("app.config.get_model_config", return_value=cfg),
         patch("app.rag.verification.pipeline.nli.get_verification_model"),
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         # Ensure the fused path is eligible (non-small, non-reasoning model).
@@ -324,7 +353,7 @@ async def test_execute_claim_verification_maps_sorted_segments_to_original_evide
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         claims = await execute_claim_verification(
@@ -368,7 +397,7 @@ async def test_batch_verification_retried_once_before_individual_fallback(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         claims = await execute_claim_verification(
@@ -429,7 +458,7 @@ async def test_individual_nli_fallback_is_capped(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         claims = await execute_claim_verification(
@@ -446,6 +475,54 @@ async def test_individual_nli_fallback_is_capped(
     assert all("budget" not in c["explanation"] for c in claims)
 
 
+@pytest.mark.parametrize(
+    ("verb", "obj"),
+    [("uses", "the codeword Juniper"), ("has", "seven reading desks")],
+)
+def test_multiword_claim_subject(verb, obj):
+    subject = "The Merrow station archive"
+    assert extract_claim_triple_heuristic(f"{subject} {verb} {obj}.") == (subject, verb, obj)
+
+
+def test_unknown_relation_does_not_turn_a_noun_into_a_predicate():
+    assert extract_claim_triple_heuristic("The Merrow station archive.") == (None, None, None)
+
+
+@pytest.mark.asyncio
+@patch("app.rag.verification.pipeline.nli.get_verification_model")
+async def test_small_singleton_uses_direct_verdict(mock_model):
+    structured = mock_model.return_value.with_structured_output
+    structured.return_value.ainvoke = AsyncMock(
+        return_value=NLIVerdict(verdict="CONTRADICTED", supporting_segments=[1])
+    )
+    result = await batch_verify_claims_nli(
+        ["There are six desks."],
+        [{"text": "There are seven desks."}],
+        provider="mlx",
+        model="local-3b",
+        context_str="There are seven desks.",
+    )
+    assert structured.call_args.args == (NLIVerdict,)
+    assert result[1]["verdict"] == "CONTRADICTED" and result[1]["supporting_segments"] == [1]
+    with patch("app.rag.verification.pipeline.nli.get_model_config") as config:
+        config.return_value.verification_provider = "mlx"
+        config.return_value.verification_model = "local-3b"
+        implicit = await batch_verify_claims_nli(
+            ["There are six desks."], [{"text": "There are seven desks."}]
+        )
+        assert implicit == result
+        mock_model.assert_called_with(provider="mlx", model="local-3b")
+    structured.return_value.ainvoke.side_effect = ValueError("bad JSON")
+    failed = await batch_verify_claims_nli(
+        ["There are six desks."],
+        [{"text": "There are seven desks."}],
+        provider="mlx",
+        model="local-3b",
+        context_str="There are seven desks.",
+    )
+    assert failed[1]["verdict"] == "UNCHECKED" and not failed[1]["supporting_segments"]
+
+
 def test_extract_claim_triple_heuristics():
     # Standard predicate match
     subj, pred, obj = extract_claim_triple_heuristic("The retention policy allows 30 days.")
@@ -453,7 +530,7 @@ def test_extract_claim_triple_heuristics():
     assert pred == "allows"
     assert obj == "30 days"
 
-    # Positional 4-word split
+    # Known verb with a two-word subject
     s2, p2, o2 = extract_claim_triple_heuristic("Antigravity engine emits photon")
     assert s2 == "Antigravity engine"
     assert p2 == "emits"
@@ -549,6 +626,21 @@ async def test_cloud_providers_receive_no_foreign_cap(mock_get_model_decomp, moc
     assert calls["BatchNLIVerdict"] == {}
 
 
+def test_verifier_detects_subject_swaps_across_rules():
+    from app.rag.verification.pipeline.orchestrator import _splices_evidence_sentences
+
+    evidence = [
+        "The seller pays shipping for damaged orders. For exchanges the customer pays shipping."
+    ]
+    claim = "Customers pay shipping for damaged orders [Segment 1]."
+    assert _splices_evidence_sentences(claim, evidence)
+    assert not _splices_evidence_sentences("The seller pays shipping for damaged orders.", evidence)
+    assert not _splices_evidence_sentences("The merchant covers freight.", evidence)
+    assert not _splices_evidence_sentences(
+        claim, [*evidence, "Customers pay shipping for damaged orders."]
+    )
+
+
 def test_is_refusal_answer_matrix():
     """Refusal gate: hedges skip verification; grounded text never matches."""
     from app.rag.verification.verifier import is_refusal_answer
@@ -560,9 +652,17 @@ def test_is_refusal_answer_matrix():
     assert is_refusal_answer("I cannot answer from the provided context.") is True
     assert is_refusal_answer("Unable to ground this claim in evidence.") is True
     assert is_refusal_answer("There is insufficient evidence to answer.") is True
+    assert is_refusal_answer(
+        "The premise does not specify a postal code for the Harbor Bikes returns warehouse."
+        " [Segment N]"
+    )
+    assert is_refusal_answer("The context does not mention a postal code.")
+    assert not is_refusal_answer("Helmets that have been worn outdoors cannot be returned.")
+    assert not is_refusal_answer("The text does not specify a fee. The next page lists $5.")
     assert is_refusal_answer("No verifiable claims in the answer.") is True
     assert is_refusal_answer("This cannot be verified from the sources.") is True
     # Grounded answers — including ones that QUOTE the word in passing — pass.
+    assert not is_refusal_answer("No fee is listed in this segment. The next one lists $5.")
     assert is_refusal_answer("Records are available for 45 days.") is False
     assert is_refusal_answer("The policy lists three steps.") is False
     assert is_refusal_answer("ABSTAIN is not in the text.") is False
@@ -606,14 +706,22 @@ async def test_batch_total_failure_raises_instead_of_poisoning(
 )
 @patch("app.persistence.mongodb.connect_db")
 @patch("app.persistence.mongodb.create_indexes")
+@pytest.mark.parametrize("malformed", [True, False])
 async def test_total_batch_failure_recovers_via_individual_calls(
-    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_individual
+    mock_create_indexes, mock_connect, mock_decompose, mock_batch_verify, mock_individual, malformed
 ):
     """The pasted-answer bug: batch dies → budgeted individuals still verify."""
     from bson import ObjectId
 
     mock_decompose.return_value = ["Records take 45 days.", "Ranking uses models."]
-    mock_batch_verify.side_effect = Exception("batch JSON unparseable")
+    if malformed:
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError) as exc:
+            BatchNLIVerdict.model_validate_json('{"verdicts":[{"claim_id":1}}')
+        mock_batch_verify.side_effect = exc.value
+    else:
+        mock_batch_verify.side_effect = RuntimeError("transient failure")
     mock_individual.return_value = {
         "verdict": "SUPPORTED",
         "supporting_segments": [1],
@@ -630,7 +738,7 @@ async def test_total_batch_failure_recovers_via_individual_calls(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         claims = await execute_claim_verification(
@@ -640,7 +748,7 @@ async def test_total_batch_failure_recovers_via_individual_calls(
             evidence_ids=[ObjectId("64ee39d09c6292376e191987")],
         )
 
-    assert mock_batch_verify.call_count == 2  # initial + one retry
+    assert mock_batch_verify.call_count == (1 if malformed else 2)
     assert mock_individual.call_count == 2  # both claims within budget
     assert all(c["state"] == "SUPPORTED" for c in claims)
 
@@ -683,7 +791,7 @@ async def test_empty_structured_decomposition_falls_back_to_sentences(
         mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
         with (
-            patch.object(mongodb, "_database", mock_db),
+            patch.object(mongodb.client, "_database", mock_db),
             patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
         ):
             claims = await execute_claim_verification(
@@ -718,7 +826,7 @@ async def test_empty_decomposition_of_refusal_stays_empty(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         claims = await execute_claim_verification(
@@ -894,7 +1002,7 @@ async def test_fused_path_skips_two_step_calls(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
         patch(
             "app.rag.verification.verifier.decompose_answer_to_claims",
@@ -983,7 +1091,7 @@ async def test_fused_failure_falls_back_to_two_step(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         claims = await execute_claim_verification(
@@ -991,6 +1099,8 @@ async def test_fused_failure_falls_back_to_two_step(
             answer="Records are available within 30 days.",
             chunks=[{"text": "Records retained for 30 days."}],
             evidence_ids=[ObjectId("64ee39d09c6292376e191987")],
+            provider="mlx",
+            model="local-8b",
         )
 
     assert len(claims) == 1
@@ -1062,7 +1172,7 @@ async def test_fused_kill_switch_restores_two_step(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         claims = await execute_claim_verification(
@@ -1111,7 +1221,7 @@ async def test_fused_meta_claims_filtered(
     mock_db.__getitem__ = MagicMock(return_value=mock_collection)
 
     with (
-        patch.object(mongodb, "_database", mock_db),
+        patch.object(mongodb.client, "_database", mock_db),
         patch("app.persistence.mongodb.get_collection", return_value=mock_collection),
     ):
         claims = await execute_claim_verification(
@@ -1240,6 +1350,7 @@ def _thresholds():
         "did not support a grounded response, so I am abstaining rather than guessing.",
         "There is insufficient evidence to answer this.",
         "I cannot provide a grounded answer.",
+        "The license mentions MIT. No postal code appears anywhere in the provided content.",
     ],
 )
 def test_zero_claim_refusal_is_abstained_not_failed(answer):
@@ -1267,6 +1378,39 @@ def test_zero_claim_real_answer_still_fails():
     )
     assert verdict.verdict_status is VerdictStatus.FAIL
     assert verdict.reliability_status is ReliabilityStatus.FAILED
+
+
+def test_zero_claim_with_evidence_is_verification_failure_not_retrieval():
+    """Evidence present + no claims = decomposition failed, not retrieval."""
+    from app.rag.verification.verdict import DiagnosisType, VerdictStatus, compute_verdict
+
+    verdict = compute_verdict(
+        supported=0,
+        contradicted=0,
+        neutral=0,
+        total=0,
+        thresholds=_thresholds(),
+        answer="Tokens expire after 30 days. [Segment 2]",
+        evidence_count=3,
+    )
+    assert verdict.verdict_status is VerdictStatus.FAIL
+    assert verdict.reliability_score == 0.0
+    assert verdict.diagnosis_type is DiagnosisType.VERIFICATION_FAILURE
+
+
+def test_zero_claim_without_evidence_stays_retrieval_failure():
+    from app.rag.verification.verdict import DiagnosisType, compute_verdict
+
+    verdict = compute_verdict(
+        supported=0,
+        contradicted=0,
+        neutral=0,
+        total=0,
+        thresholds=_thresholds(),
+        answer="Tokens expire after 30 days. [Segment 2]",
+        evidence_count=0,
+    )
+    assert verdict.diagnosis_type is DiagnosisType.RETRIEVAL_FAILURE
 
 
 def test_verdict_module_is_the_canonical_refusal_gate():
@@ -1316,9 +1460,11 @@ def test_small_models_get_compact_generation_prompt():
         _grounding_prompt,
     )
 
-    small = _grounding_prompt("llama_cpp", "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M")
+    small = _grounding_prompt("ollama", "granite4.2:3b")
     large = _grounding_prompt("gemini", "gemini-3.5-flash-lite")
     assert small == GROUNDING_SYSTEM_PROMPT_SMALL
+    assert "30 days" not in small and "Alpha Protocol" not in small
+    assert "[Segment N]" in small and "ABSTAIN" in small
     assert large == GROUNDING_SYSTEM_PROMPT
     # The compact variant must actually be materially shorter — that is the
     # whole point of the split for a model with a short effective context.
@@ -1327,6 +1473,24 @@ def test_small_models_get_compact_generation_prompt():
     for prompt in (small, large):
         for tag in ("<role>", "<action>", "<format>", "<tone>"):
             assert tag in prompt
+
+
+def test_mlx_small_models_get_plain_prompt_and_others_keep_xml():
+    from app.rag.generation.prompt import (
+        GROUNDING_SYSTEM_PROMPT_SMALL,
+        GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN,
+        _grounding_prompt,
+    )
+
+    mlx_small = _grounding_prompt("mlx", "mlx-community/Llama-3.2-3B-Instruct-4bit")
+    llamacpp_small = _grounding_prompt("llama_cpp", "ggml-org/SmolLM3-3B-GGUF:Q4_K_M")
+    ollama_small = _grounding_prompt("ollama", "granite4.2:3b")
+    assert mlx_small == GROUNDING_SYSTEM_PROMPT_SMALL_PLAIN
+    assert llamacpp_small == GROUNDING_SYSTEM_PROMPT_SMALL
+    assert ollama_small == GROUNDING_SYSTEM_PROMPT_SMALL
+    assert "<craft" not in mlx_small.lower()
+    assert "<premise>" not in mlx_small.lower()
+    assert "[Segment 1]" in mlx_small and "ABSTAIN" in mlx_small
 
 
 def test_small_models_skip_fused_decompose_verify():
@@ -1420,3 +1584,169 @@ def test_every_verification_prompt_has_a_small_model_route():
     assert "NLI_PROMPT_TEMPLATE_SMALL" in nli_src
     assert "BATCH_NLI_PROMPT_TEMPLATE_SMALL" in nli_src
     assert "is_small_model(model, provider)" in nli_src
+
+
+def test_reconcile_verdict_with_explanation_downgrades_contradiction_q011():
+    """Explanation saying the evidence contradicts the hypothesis must never stay SUPPORTED."""
+    from app.rag.verification.verifier import reconcile_verdict_with_explanation
+
+    explanation = "This contradicts the expectation of agreement, thus supporting the hypothesis."
+    assert reconcile_verdict_with_explanation("SUPPORTED", explanation) == "SUPPORTED"
+    assert (
+        reconcile_verdict_with_explanation("SUPPORTED", explanation + " It refutes the claim.")
+        == "CONTRADICTED"
+    )
+    assert (
+        reconcile_verdict_with_explanation(
+            "SUPPORTED", "The evidence contradicts the expectation of agreement."
+        )
+        == "CONTRADICTED"
+    )
+    assert (
+        reconcile_verdict_with_explanation(
+            "SUPPORTED",
+            "Stated as 30 days, which contradicts the hypothesis that it was 14 days.",
+        )
+        == "CONTRADICTED"
+    )
+    assert (
+        reconcile_verdict_with_explanation(
+            "SUPPORTED",
+            "The context does not support the claim.",
+        )
+        == "NEUTRAL"
+    )
+    assert (
+        reconcile_verdict_with_explanation(
+            "SUPPORTED",
+            "Segment 1 explicitly confirms 30 days and there is no contradiction.",
+        )
+        == "SUPPORTED"
+    )
+
+
+@pytest.mark.asyncio
+async def test_claim_verification_deduplicates_and_replaces_prior_attempts():
+    """Intra-round duplicates are collapsed and attempt>0 clears prior attempts (I-05)."""
+    from bson import ObjectId
+
+    from app.rag.verification.pipeline import orchestrator
+
+    claims_coll = MagicMock()
+    claims_coll.delete_many = AsyncMock()
+    claims_coll.insert_many = AsyncMock(
+        return_value=MagicMock(inserted_ids=[ObjectId(), ObjectId()])
+    )
+    ev_id = ObjectId()
+    chunks = [{"text": "Retention is 30 days and backups expire after 7 days."}]
+
+    with (
+        patch.object(orchestrator, "get_collection", return_value=claims_coll),
+        patch.object(
+            orchestrator,
+            "decompose_answer_to_claims",
+            AsyncMock(
+                return_value=[
+                    "Retention is 30 days.",
+                    "Retention is 30 days",
+                    "Backups expire after 7 days.",
+                ]
+            ),
+        ),
+        patch.object(
+            orchestrator,
+            "batch_verify_claims_nli",
+            AsyncMock(
+                return_value={
+                    1: {"verdict": "SUPPORTED", "supporting_segments": [1], "explanation": "ok"},
+                    2: {"verdict": "SUPPORTED", "supporting_segments": [1], "explanation": "ok"},
+                }
+            ),
+        ),
+    ):
+        docs = await orchestrator.execute_claim_verification(
+            analysis_id_str="507f1f77bcf86cd799439011",
+            answer="Retention is 30 days. Backups expire after 7 days.",
+            chunks=chunks,
+            evidence_ids=[ev_id],
+            attempt=1,
+            provider="ollama",
+            model="gemma3:1b",
+        )
+
+    assert len(docs) == 2
+    assert [d["text"] for d in docs] == ["Retention is 30 days.", "Backups expire after 7 days."]
+    claims_coll.delete_many.assert_awaited_once()
+    del_filter = claims_coll.delete_many.await_args.args[0]
+    assert del_filter["attempt"] == {"$lt": 1}
+
+
+@pytest.mark.asyncio
+async def test_verification_node_emits_substage_timings_in_claims_verified():
+    """I-08: verification_node must emit decomposition_ms, claim_retrieval_ms, nli_ms."""
+    from bson import ObjectId
+
+    import app.rag.agent.graph as graph_mod
+    from app.rag.agent.graph.nodes.verification import verification_node
+    from app.rag.agent.graph.state import initial_state
+
+    traces: list[tuple] = []
+
+    async def _capture_trace(_aid, event, data):
+        traces.append((event, data))
+
+    async def _fake_exec(**kwargs):
+        kwargs["timings_out"].update(
+            {"decomposition_ms": 42, "claim_retrieval_ms": 7, "nli_ms": 111}
+        )
+        return [{"text": "Retention is 30 days.", "state": "SUPPORTED", "evidence_ids": []}]
+
+    state = initial_state(
+        analysis_id_str=str(ObjectId()),
+        kb_id_str=str(ObjectId()),
+        query="What is retention?",
+    )
+    state["answer"] = "Retention is 30 days."
+    state["chunks"] = [{"text": "Retention is 30 days."}]
+    state["evidence_ids"] = [ObjectId()]
+
+    with (
+        patch.object(graph_mod, "add_trace_event", _capture_trace),
+        patch.object(graph_mod, "execute_claim_verification", _fake_exec),
+    ):
+        await verification_node(state)
+
+    verified = next(d for ev, d in traces if ev == "claims.verified")
+    assert verified["decomposition_ms"] == 42
+    assert verified["claim_retrieval_ms"] == 7
+    assert verified["nli_ms"] == 111
+
+
+@pytest.mark.parametrize("budget, expected", [(120, "UNCHECKED"), (600, "SUPPORTED")])
+async def test_duration_must_be_visible_in_verifier_segment(budget, expected):
+    from app.rag.verification.pipeline import orchestrator
+
+    claim = "Backups expire after 7 days."
+    chunks = [{"text": "Storage policy " * 20 + claim}]
+    collection = MagicMock()
+    collection.insert_many = AsyncMock(return_value=MagicMock(inserted_ids=[ObjectId()]))
+    verdict = {"verdict": "SUPPORTED", "supporting_segments": [1], "explanation": "ok"}
+    with (
+        patch.object(orchestrator, "get_collection", return_value=collection),
+        patch.object(orchestrator.get_model_config(), "evidence_budget_chars", return_value=budget),
+        patch.object(orchestrator, "decompose_answer_to_claims", AsyncMock(return_value=[claim])),
+        patch.object(
+            orchestrator, "batch_verify_claims_nli", AsyncMock(return_value={1: verdict})
+        ) as verify,
+    ):
+        docs = await execute_claim_verification(
+            analysis_id_str=str(ObjectId()),
+            answer=claim,
+            chunks=chunks,
+            evidence_ids=[ObjectId()],
+            provider="ollama",
+            model="gemma3:1b",
+        )
+    assert (claim in verify.await_args.kwargs["context_str"]) == (expected == "SUPPORTED")
+    assert docs[0]["state"] == expected
+    assert bool(docs[0]["evidence_ids"]) == (expected == "SUPPORTED")

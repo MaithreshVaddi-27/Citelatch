@@ -1,0 +1,43 @@
+{
+  "scope": "Synthetic batch fallback follow-up only",
+  "source_hashes": {
+    "apps/api/app/services/pipeline.py": "08fd1a898887b977a6fec1c4565786a9ff6a4ff01315bcb2be3601cbbd9b7b13",
+    "apps/api/app/config/model_config.py": "96d694a0602d24aec34a20fc50bbd76dc8f975882d8700e6eb23f4f1eaf14e88",
+    "apps/api/app/llm/model_registry.py": "6b1bf7d4617d25024dbcc994bf2b28aee66f568a9ed6c9c4a14ae7a1692805e7",
+    "apps/api/app/llm/providers/capabilities.py": "e11e1a4c236aaafc0f843c695023d24a1761e30eda4d337ccb3002495aa75477",
+    "apps/api/app/rag/agent/graph/nodes/verification.py": "7bb15ba46434e2d1977c161c23a8682121f834f4c1c00434773571b634929666",
+    "apps/api/app/rag/verification/pipeline/orchestrator.py": "7b12d0cfa0087f5c2594f68ad602deb4054280be91d399423d2259ba3fbacc4d",
+    "apps/api/app/rag/verification/pipeline/nli.py": "9ca2a6db1954b4fdb03898842cda4bae7f9a39bcfe07363a93a281b950800896",
+    "apps/api/app/rag/verification/pipeline/decomposition.py": "0ac3dabecdf6e0aefb858357306f22c04af83309cd3278d52fddb9c10e5373ac",
+    "apps/api/app/rag/verification/meta.py": "879f64545a424f20cd5f57e0a62160205e780ba0b8cc8854e3225d0f02127741",
+    "apps/api/app/rag/verification/triple.py": "cc211a3ad69d148dd25d05035ed2c310dbe7c010b5a35c0cdfd436d914297fda",
+    "apps/api/app/rag/verification/prompts.py": "39d275c99d2ff7784107e88f71bc93dfead3354adf1fa1d33ca81ccaf6445c94",
+    "apps/api/config/models.yaml": "c6ceedd3609da9193196d934730ea8e92fe042e39ccce49bed4faee572ea696f",
+    "apps/api/app/rag/verification/coercion.py": "bb2cad0054ccb5c6e5f763774ab28ba0084b2132899273acf77e450371daf975",
+    "apps/api/app/llm/llm_utils.py": "6891f9aae68ee4fd6609f8efb5f1329e4f2d22627f07afd74fa5486644082313"
+  },
+  "file_hashes": {
+    "B3-combined.json": "fdd0000235882c34d341d8b5ca6ca1b2518cb5b7a373b5a960e4914df8d201fe",
+    "B3-config.json": "ff88f3591b3d936f816430dec045df0845b3dcb94a63410cd51ab6c278ce846c",
+    "B3-conflict.json": "ef825d7a8dc96e6366cbd39dfc7cee5b68c81bb9ae5da5626589e2d956d8f23f",
+    "B3-missing.json": "f6774e69a658525f3b7b4579963856188720f5e77c49cc4ffeb4d618c1f5a796",
+    "T-Full-combined.json": "636cc79c6962d24f2d17874c1b680d563111b30af5fc9eb010d6a63381cd46e0",
+    "T-Full-config.json": "31056579d46bd93593b30d3911b2d2a650ea89cb640b0c2659cec09299a235bb",
+    "diagnostics.txt": "d6113010be41223b8ec16dd10176038b567b7e649745d9bbda9803b1da993d52",
+    "direct.jsonl": "4823d5957a38be7ddf713a9b492bd17def391b94dff32277cecda0c01d37cb7c",
+    "driver-sources.json": "65184e6183da4ef1efe98d676d956bdef4380c1a21c090bfa676caa8df67a12e",
+    "fixture.json": "f48e55a44dfa055eafb3463d3825c77136295cedd1191466e70d5453af62070a",
+    "models.json": "33f27f965dbef2e50f7d4370639bc55217a84d54f16632919023120271917804",
+    "multi.json": "0db82e8eb26e9adbbe5123a9ce0ce31144408396880d60baaf19ef8f5afc9cca",
+    "negative.json": "379126c978f1a096d15089756264c4a7b240529a91fa9228a1045fa86fda3106",
+    "observations.jsonl": "ecb73fb40cf329590818e9247056fa611f90fbba7dc9020acbe58dcb3e206faa"
+  },
+  "private_log_hashes": {
+    "api-B3.log": "b92ea5bbd62f3e5a86eb1160454381aba93da2710eca9e5b20bb052a3ad87383",
+    "api-T-Full.log": "750e1148cf6bb345db8ad37b4fbead727b967aa73e060703ea36955e83615df6",
+    "direct.log": "1941ab6a4721c9def84c4426a31cb4b20ce883e262384854c30bdde257eccc47",
+    "mlx.log": "622180f3aed80094438b2db5e7cb23f442e9654c29b124a10409e3e3cca154eb"
+  },
+  "schema_error_count": 5,
+  "chat_http_200": 18
+}

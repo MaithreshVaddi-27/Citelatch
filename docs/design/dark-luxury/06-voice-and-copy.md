@@ -40,14 +40,12 @@ product could not say.
 
 ### Never invent a claim
 
-A figure without its provenance is a marketing claim, not a measurement.
-Every number on the marketing page names its source.
+Give every published measurement a source, a date and a denominator.
 
-- ✓ "Retrieval recall@8 of 0.889 on the internal 27-query reliability
-  fixture." — and a link to the methodology.
+- ✓ "On December 18, retrieval recall@8 was 95.8% across 24 eligible questions." Link the [run report](../../engineering/backend-model-readiness-2026-12-18.md).
 - ✗ "99.4% accuracy."
 
-If a figure cannot be traced to a run in `docs/evaluation/`, it does not
+If a figure cannot be traced to a reviewed run report, it does not
 go on the page. If a competitor figure is used, it is labelled as a
 published literature value rather than presented as our own measurement.
 
@@ -167,5 +165,5 @@ moves out of the hero.
 
 ## The brand name
 
-**TRUSTRAG**, always in caps as a wordmark. In prose, "TrustRAG". The
+**CiteLatch**, always in caps as a wordmark. In prose, "CiteLatch". The
 `RAG` is not a separate colour and the wordmark is not a gradient.

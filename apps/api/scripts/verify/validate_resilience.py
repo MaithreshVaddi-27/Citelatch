@@ -1,5 +1,5 @@
 """
-TRUSTRAG — B5 resilience validation.
+CiteLatch — B5 resilience validation.
 
 Three things the happy-path benchmark cannot show:
 
@@ -22,12 +22,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 import json
 import os
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -36,7 +38,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from scripts.bench.bench_auth import register_or_login
 
-REPO = Path(__file__).resolve().parents[3]
+# parents[0]=verify, [1]=scripts, [2]=api, [3]=apps, [4]=repo root.
+REPO = Path(__file__).resolve().parents[4]
+
+# Platform flag as a module constant: tests patch THIS, never the shared
+# os.name (patching os.name poisons pathlib flavour process-wide and
+# crashes unrelated test teardown — observed live as WindowsPath errors).
+_IS_WINDOWS = os.name == "nt"
 API_DIR = REPO / "apps" / "api"
 START_SCRIPT = API_DIR / "scripts" / "start_local_services.sh"
 
@@ -56,47 +64,97 @@ def _windows_tool(name: str) -> str:
     return str(Path(windir) / "System32" / f"{name}.exe")
 
 
-def _stop(pattern: str) -> bool:
-    """Graceful stop of a matching process (SIGTERM, never SIGKILL).
+def _scratch_dir() -> Path:
+    """Per-user scratch dir — mirrors start_local_services.sh exactly."""
+    base = os.environ.get("TMPDIR") or tempfile.gettempdir()
+    user = os.environ.get("USER") or getpass.getuser()
+    return Path(base) / f"citelatch-{user}"
 
-    The old hardcoded ``/usr/bin/pgrep`` made every outage phase fail on
-    Windows (and on any POSIX system that keeps pgrep elsewhere). Resolve the
-    binary by name; on Windows match the image name from tasklist and use
-    taskkill without /F so the process still receives a graceful termination.
-    """
-    if os.name == "nt":
-        image = f"{pattern.split()[0].lower()}.exe"
-        out = _run([_windows_tool("tasklist"), "/FO", "CSV", "/NH"])
-        pids = []
-        for line in out.splitlines():
-            columns = [cell.strip().strip('"') for cell in line.split('","')]
-            if len(columns) >= 2 and columns[0].lower() == image:
-                pids.append(columns[1])
-        for pid in pids:
-            subprocess.run(  # noqa: S603 — resolved binary, numeric PID from tasklist
-                [_windows_tool("taskkill"), "/PID", pid],
+
+def _cmdline(pid: int) -> str:
+    ps = shutil.which("ps")
+    if not ps:
+        return ""
+    return _run([ps, "-p", str(pid), "-o", "args="]).strip()
+
+
+def _term_pid(pid: int) -> bool:
+    """Graceful terminate one PID (SIGTERM / taskkill without /F)."""
+    try:
+        if _IS_WINDOWS:
+            subprocess.run(  # noqa: S603 — resolved binary, numeric PID from our pid file
+                [_windows_tool("taskkill"), "/PID", str(pid)],
                 capture_output=True,
                 text=True,
                 check=False,
             )
-        return bool(pids)
+        else:
+            os.kill(pid, signal.SIGTERM)
+        return True
+    except (ProcessLookupError, PermissionError, OSError):
+        return False
 
+
+def _stop_recorded(pid_name: str, expect: str) -> bool:
+    """Stop ONLY the process start_local_services.sh recorded for us.
+
+    Identity-checked: the recorded PID's cmdline must contain ``expect``,
+    so a recycled PID is never killed on a stale file's word. Never kills
+    processes this script did not start (e.g. a developer's own Ollama).
+    """
+    pid_file = _scratch_dir() / pid_name
+    try:
+        pid = int(pid_file.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return False
+    if not _IS_WINDOWS:
+        cmdline = _cmdline(pid)
+        if expect not in cmdline:
+            print(f"[stop] {pid_name}: pid {pid} cmdline mismatch ({cmdline[:80]!r}); refusing")
+            return False
+    return _term_pid(pid)
+
+
+def _stop_scoped_mongod() -> bool:
+    """Fallback: mongod processes whose dbpath is OUR scratch mongodata."""
+    if _IS_WINDOWS:
+        return False
     pgrep = shutil.which("pgrep")
     if not pgrep:
         return False
-    out = _run([pgrep, "-f", pattern])
-    pids = [line.strip() for line in out.splitlines() if line.strip().isdigit()]
-    for pid in pids:
-        try:
-            os.kill(int(pid), signal.SIGTERM)
-        except (ProcessLookupError, PermissionError):
-            continue
-    return bool(pids)
+    scratch_data = str(_scratch_dir() / "mongodata")
+    out = _run([pgrep, "-f", "mongod --dbpath"])
+    stopped = False
+    for line in out.splitlines():
+        pid_s = line.strip()
+        if pid_s.isdigit() and scratch_data in _cmdline(int(pid_s)):
+            stopped = _term_pid(int(pid_s)) or stopped
+    return stopped
+
+
+def _stop(pattern: str) -> bool:
+    """Gracefully stop a service THIS script's stack started (never SIGKILL).
+
+    Scoped to recorded PIDs from start_local_services.sh (identity-checked
+    where the platform allows). The previous unscoped pgrep/tasklist match
+    killed ANY ollama/mongod on the host — including a developer's own
+    long-running services — which is unacceptable for a validation script.
+    When no pid file exists we refuse rather than guess (mongod has a
+    dbpath-scoped fallback; ollama has no distinguishing marker).
+    """
+    if "mongod" in pattern:
+        return _stop_recorded("mongod.pid", "mongod") or _stop_scoped_mongod()
+    if "ollama" in pattern:
+        if _stop_recorded("ollama.pid", "ollama"):
+            return True
+        print("[stop] no recorded ollama pid; refusing unscoped kill")
+        return False
+    return False
 
 
 def _repair() -> None:
     """Bring the local services back up on any platform."""
-    if os.name == "nt":
+    if _IS_WINDOWS:
         powershell = shutil.which("powershell") or shutil.which("powershell.exe")
         if not powershell:
             return
@@ -115,12 +173,15 @@ def _repair() -> None:
         if not bash:
             return
         command = [bash, str(START_SCRIPT)]
-    subprocess.run(  # noqa: S603 — resolved interpreter, fixed script path
+    result = subprocess.run(  # noqa: S603 — resolved interpreter, fixed script path
         command,
         capture_output=True,
         text=True,
         check=False,
     )
+    if result.returncode != 0:
+        print(f"[repair] FAILED rc={result.returncode}: {' '.join(command)}")
+        print(f"[repair] stderr: {(result.stderr or '').strip()[:300]}")
 
 
 async def _concurrency_phase(client, base_url: str, token: str, kb_id: str, n: int) -> dict:

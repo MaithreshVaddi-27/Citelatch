@@ -1,5 +1,5 @@
 """
-TRUSTRAG — LangGraph edges.
+CiteLatch — LangGraph edges.
 
 Defines the conditional routing logic between workflow nodes previously
 inline in graph.py.
@@ -8,8 +8,11 @@ inline in graph.py.
 from __future__ import annotations
 
 from app.config import get_model_config
+from app.observability.logging import get_logger
 from app.rag.agent.graph.budget import deadline_spent, mark_budget_exhausted
 from app.rag.agent.graph.state import AgentState
+
+logger = get_logger(__name__)
 
 __all__ = [
     "should_end",
@@ -32,7 +35,10 @@ def should_recover(state: AgentState) -> str:
     cfg = get_model_config()
     max_recovery = cfg.max_recovery_attempts
 
-    if state["verdict_status"] == "PASS" or state["attempts"] >= max_recovery:
+    if state["verdict_status"] == "PASS":
+        return "end"
+    if state["attempts"] >= max_recovery:
+        logger.info("Recovery stopped", exhausted_limits=["recovery attempts"])
         return "end"
     # Analysis-wide wall-clock budget.
     if deadline_spent(state):
@@ -40,7 +46,12 @@ def should_recover(state: AgentState) -> str:
             mark_budget_exhausted(state)
         return "end"
     # Check budget exhaustion (set by recovery_node when budget exceeded)
-    if state.get("diagnosis_type") == "RECOVERY_BUDGET_EXHAUSTED":
+    # and terminal non-retryable failure diagnoses.
+    if state.get("diagnosis_type") in (
+        "RECOVERY_BUDGET_EXHAUSTED",
+        "VERIFICATION_UNAVAILABLE",
+        "GENERATION_DEGENERATE",
+    ):
         return "end"
     return "recover"
 

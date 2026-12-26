@@ -1,0 +1,85 @@
+{
+  "B2": {
+    "abstained": 0,
+    "abstention_diagnoses": {},
+    "completed": 30,
+    "completion_wilson95": [
+      0.8865,
+      1.0
+    ],
+    "mentions_on_completions": {
+      "both_present": 1,
+      "neither_present": 18,
+      "one_side_only": 11
+    },
+    "mentions_on_shared_completions": {
+      "both_present": 1,
+      "neither_present": 13,
+      "one_side_only": 8
+    }
+  },
+  "T-Full": {
+    "abstained": 8,
+    "abstention_diagnoses": {
+      "EVIDENCE_CONFLICT": 5,
+      "LOW_COVERAGE": 1,
+      "VERIFICATION_FAILURE": 1,
+      "VERIFICATION_UNAVAILABLE": 1
+    },
+    "completed": 22,
+    "completion_wilson95": [
+      0.5555,
+      0.8582
+    ],
+    "mentions_on_completions": {
+      "both_present": 1,
+      "neither_present": 13,
+      "one_side_only": 8
+    },
+    "mentions_on_shared_completions": {
+      "both_present": 1,
+      "neither_present": 13,
+      "one_side_only": 8
+    }
+  },
+  "assigned_per_arm": 30,
+  "delivery_ids": {
+    "B2_only": [
+      "145",
+      "156",
+      "165",
+      "181",
+      "230",
+      "250",
+      "51",
+      "55"
+    ],
+    "T-Full_only": [],
+    "both": [
+      "108",
+      "129",
+      "141",
+      "151",
+      "168",
+      "172",
+      "185",
+      "187",
+      "191",
+      "23",
+      "24",
+      "251",
+      "27",
+      "28",
+      "37",
+      "59",
+      "61",
+      "62",
+      "7",
+      "70",
+      "8",
+      "9"
+    ],
+    "neither": []
+  },
+  "scope": "Descriptive paired pilot. Lexical mentions only."
+}

@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Per-analysis LLM call/token ledger.
+CiteLatch — Per-analysis LLM call/token ledger.
 
 The existing spend guards were both vacuous (audit B-4):
 
@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
+from time import perf_counter_ns
 from typing import Any
 
 from app.config import get_model_config
@@ -38,12 +39,17 @@ class LLMCallLedger:
     calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
-    # Per-model breakdown, for diagnosing which stage is expensive.
+    in_flight: int = 0
+    by_stage: dict[str, dict[str, int]] = field(default_factory=dict)
     by_model: dict[str, int] = field(default_factory=dict)
     # Individual per-claim NLI fallback calls only. One batch call is one LLM
     # call; the fallback multiplies that by up to max_verification_claims per
     # round, so it needs its own bound independent of the call counter above.
     nli_fallback_calls: int = 0
+    # Effective provider for THIS analysis (per-request override wins over the
+    # configured default). The spend cap keys off this, not the config file:
+    # configured-ollama + request-gemini must still be capped.
+    provider: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -51,16 +57,36 @@ class LLMCallLedger:
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
             "by_model": dict(self.by_model),
+            "by_stage": {name: dict(stats) for name, stats in self.by_stage.items()},
             "nli_fallback_calls": self.nli_fallback_calls,
         }
 
+    def token_usage(self) -> dict[str, Any]:
+        """Public API summary matching I-09 persisted token_usage contract."""
+        return {
+            "prompt_tokens": self.input_tokens,
+            "completion_tokens": self.output_tokens,
+            "total_tokens": self.input_tokens + self.output_tokens,
+            "calls": self.calls,
+            "nli_fallback_calls": self.nli_fallback_calls,
+            "by_model": dict(self.by_model),
+            "by_stage": {name: dict(stats) for name, stats in self.by_stage.items()},
+        }
 
-_LEDGER: ContextVar[LLMCallLedger | None] = ContextVar("trustrag_llm_ledger", default=None)
+
+_LEDGER: ContextVar[LLMCallLedger | None] = ContextVar("citelatch_llm_ledger", default=None)
 
 
-def begin_analysis() -> Token:
-    """Start a fresh ledger for the current analysis. Returns a reset token."""
-    return _LEDGER.set(LLMCallLedger())
+def begin_analysis(provider: str | None = None) -> Token:
+    """Start a fresh ledger for the current analysis. Returns a reset token.
+
+    ``provider`` is the EFFECTIVE provider for this analysis (per-request
+    override resolved by the coordinator), used for spend-cap keying.
+    """
+    normalized = (
+        provider.strip().lower() if isinstance(provider, str) and provider.strip() else None
+    )
+    return _LEDGER.set(LLMCallLedger(provider=normalized))
 
 
 def end_analysis(token: Token | None = None) -> None:
@@ -83,7 +109,9 @@ def max_calls_per_analysis() -> int | None:
     operator with a 70B model should not be throttled by a spend guard.
     """
     cfg = get_model_config()
-    if (cfg.llm_provider or "").strip().lower() in ("gemini", "google_genai"):
+    ledger = _LEDGER.get()
+    effective = (ledger.provider if ledger is not None else None) or (cfg.llm_provider or "")
+    if str(effective).strip().lower() in ("gemini", "google_genai"):
         return int(cfg.max_llm_calls_per_analysis)
     return None
 
@@ -96,7 +124,8 @@ def calls_remaining() -> int | None:
     cap = max_calls_per_analysis()
     if cap is None:
         return None
-    return max(0, cap - ledger.calls)
+    failed = sum(stats["failed_calls"] for stats in ledger.by_stage.values())
+    return max(0, cap - ledger.calls - ledger.in_flight - failed)
 
 
 def max_nli_fallback_calls() -> int:
@@ -143,13 +172,7 @@ def llm_budget_exhausted() -> bool:
     tier has an uncapped budget. The guard must never fire in either case, or a
     free local model would report itself as spent.
     """
-    ledger = _LEDGER.get()
-    if ledger is None:
-        return False
-    cap = max_calls_per_analysis()
-    if cap is None:
-        return False
-    return ledger.calls >= cap
+    return calls_remaining() == 0
 
 
 def _extract_usage(response: Any) -> tuple[int, int]:
@@ -201,22 +224,54 @@ def record_call(
     if remaining is not None and remaining <= 0:
         logger.warning(
             "LLM call budget exhausted for this analysis",
+            exhausted_limits=["llm calls"],
             calls=ledger.calls,
             cap=max_calls_per_analysis(),
         )
     return ledger
 
 
-async def invoke_counted(llm: Any, payload: Any, **kwargs: Any) -> Any:
+async def invoke_counted(
+    llm: Any, payload: Any, *, usage_stage: str = "other", usage_source: Any = None, **kwargs: Any
+) -> Any:
     """`await llm.ainvoke(payload, **kwargs)` with ledger accounting.
 
     Used at every LLM call site instead of calling `ainvoke` directly, so the
     ledger sees the fused/batch/per-claim verification paths too — which is
     exactly where the cost multiplication happens.
     """
-    response = await llm.ainvoke(payload, **kwargs)
-    in_tok, out_tok = _extract_usage(response)
-    record_call(model=_model_name(llm), input_tokens=in_tok, output_tokens=out_tok)
+    # Fail BEFORE spending: a spent budget must refuse the call, not merely
+    # warn after it. Callers' provider-error handling degrades gracefully.
+    remaining = calls_remaining()
+    if remaining is not None and remaining <= 0:
+        raise RuntimeError("LLM call budget exhausted for this analysis")
+    ledger = current_ledger()
+    if ledger is None:
+        return await llm.ainvoke(payload, **kwargs)
+
+    # Reserve before yielding. A timeout may still incur provider charges.
+    stats = ledger.by_stage.setdefault(
+        usage_stage, {"calls": 0, "failed_calls": 0, "elapsed_ms": 0}
+    )
+    started = perf_counter_ns()
+    ledger.in_flight += 1
+    try:
+        response = await llm.ainvoke(payload, **kwargs)
+    except BaseException:
+        stats["failed_calls"] += 1
+        raise
+    finally:
+        ledger.in_flight -= 1
+        stats["elapsed_ms"] += (perf_counter_ns() - started) // 1_000_000
+
+    stats["calls"] += 1
+    try:
+        in_tok, out_tok = _extract_usage(response)
+    except (TypeError, ValueError, OverflowError):
+        # Unusable token metadata must not discard the response or refund the call.
+        in_tok, out_tok = 0, 0
+    model = _model_name(usage_source) or _model_name(llm) or "unknown"
+    record_call(model=model, input_tokens=in_tok, output_tokens=out_tok)
     return response
 
 

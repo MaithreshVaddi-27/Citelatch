@@ -71,7 +71,7 @@ export function EngineStatus({ isOnline, providers }) {
   }
 
   // ── The registry could not be read ─────────────────────────────────────────
-  if (isError && !data) {
+  if (isError) {
     return (
       <Status
         icon={
@@ -90,7 +90,7 @@ export function EngineStatus({ isOnline, providers }) {
   }
 
   // ── The registry names no engine ───────────────────────────────────────────
-  if (!activeProvider) {
+  if (!activeProvider || !engine) {
     return (
       <Status
         icon={
@@ -109,7 +109,17 @@ export function EngineStatus({ isOnline, providers }) {
   }
 
   // ── The provider is named but is not answering ────────────────────────────
-  if (engine && !engine.connected) {
+  if (activeProvider === 'gemini') {
+    return (
+      <Status
+        icon={<Circle size={15} aria-hidden="true" />}
+        title="Google Gemini"
+        meta={!engine.adapter_installed ? 'Cloud adapter missing' : engine.configured ? 'Key configured' : 'Key missing'}
+      />
+    )
+  }
+
+  if (!engine.connected) {
     return (
       <Status
         icon={

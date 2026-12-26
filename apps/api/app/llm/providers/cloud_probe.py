@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Cloud LLM provider probes.
+CiteLatch — Cloud LLM provider probes.
 
 A cloud probe answers one question: "can this provider actually serve the
 requested model right now?". Every cloud provider has its own request
@@ -43,13 +43,9 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com"
 # API version segment for the native Gemini REST contract.
 GEMINI_API_VERSION = "v1beta"
 
-# A probe is a liveness check, not an inference run. Keep it short so a dead
-# provider fails fast instead of holding the request open for the full
-# generation timeout.
-# The web client aborts a POST after 10 s. Keep the preflight well under that
-# so an unreachable cloud provider answers with an actionable 503 instead of
-# racing the client into a generic "Request timed out".
-CLOUD_PROBE_TIMEOUT_SECONDS = 3.0
+# Keep below the web client's 10 s abort window while giving cloud endpoints
+# enough headroom for TLS + TLS-session/cold-route latency on generateContent.
+CLOUD_PROBE_TIMEOUT_SECONDS = 5.0
 
 # Prompt and token budget for the probe call: one word is enough to prove the
 # endpoint works, and the ceiling keeps the probe cheap.
@@ -82,7 +78,9 @@ def _classify_cloud_probe_error(exc: Exception, norm: str, model: str, hint: str
         return f"Cloud LLM '{norm}' model '{model}' rate limited (HTTP 429). {hint}"
     if status and status >= 500:
         return f"Cloud LLM '{norm}' provider error (HTTP {status}). {hint}"
-    return f"Cloud LLM '{norm}' model '{model}' probe failed: {exc}. {hint}"
+    # Transport exception messages may contain credential-bearing URLs.
+    detail = type(exc).__name__
+    return f"Cloud LLM '{norm}' model '{model}' probe failed: {detail}. {hint}"
 
 
 def _record_probe_success(norm: str, model: str) -> None:
@@ -103,10 +101,51 @@ def _gemini_api_key() -> str:
 
 def _raise_for_status(res: httpx.Response, norm: str, model: str, hint: str) -> None:
     """Translate a non-2xx probe response into a typed, user-facing error."""
+    if norm == "gemini" and res.status_code in (400, 401, 403):
+        try:
+            details = res.json()["error"]["details"]
+        except (KeyError, TypeError, ValueError):
+            details = []
+        reasons = (
+            [item.get("reason") for item in details if isinstance(item, dict)]
+            if isinstance(details, list)
+            else []
+        )
+        if "CONSUMER_SUSPENDED" in reasons:
+            raise LLMUnavailableError(
+                "Google suspended access for the Gemini project (CONSUMER_SUSPENDED). "
+                "Check project status or use a key from an enabled project and restart the API."
+            )
+        if "ACCOUNT_STATE_INVALID" in reasons:
+            raise LLMUnavailableError(
+                "Google rejected the Gemini account (ACCOUNT_STATE_INVALID). "
+                "Check account and project access in Google AI Studio before retrying."
+            )
     try:
         res.raise_for_status()
     except httpx.HTTPStatusError as exc:
         raise LLMUnavailableError(_classify_cloud_probe_error(exc, norm, model, hint)) from exc
+
+
+async def check_gemini_access(model: str) -> None:
+    """Check model access on explicit request without sending a prompt."""
+    key = _gemini_api_key()
+    if not key:
+        raise LLMUnavailableError("Set GEMINI_API_KEY in the root .env and restart the API.")
+    url = f"{GEMINI_BASE_URL}/{GEMINI_API_VERSION}/models/{model}"
+    hint = "Check GEMINI_API_KEY and the configured Gemini model."
+    try:
+        async with httpx.AsyncClient(timeout=CLOUD_PROBE_TIMEOUT_SECONDS) as client:
+            response = await client.get(url, headers={"x-goog-api-key": key})
+    except httpx.HTTPError as exc:
+        raise LLMUnavailableError(_classify_cloud_probe_error(exc, "gemini", model, hint)) from exc
+    _raise_for_status(response, "gemini", model, hint)
+    try:
+        methods = response.json()["supportedGenerationMethods"]
+    except (TypeError, ValueError, KeyError):
+        methods = []
+    if not isinstance(methods, list) or "generateContent" not in methods:
+        raise LLMUnavailableError("Gemini did not confirm generation support for this model.")
 
 
 async def _probe_gemini(*, norm: str, model: str, base_url: str, timeout: float, hint: str) -> None:
@@ -134,9 +173,7 @@ async def _probe_gemini(*, norm: str, model: str, base_url: str, timeout: float,
         try:
             res = await client.post(url, headers=headers, json=payload)
         except httpx.HTTPError as exc:
-            raise LLMUnavailableError(
-                f"Cloud LLM '{norm}' model '{model}' probe failed: {exc}. {hint}"
-            ) from exc
+            raise LLMUnavailableError(_classify_cloud_probe_error(exc, norm, model, hint)) from exc
 
     if res.status_code >= 400:
         _raise_for_status(res, norm, model, hint)
@@ -158,9 +195,7 @@ async def _probe_openai_compatible(
                 },
             )
         except httpx.HTTPError as exc:
-            raise LLMUnavailableError(
-                f"Cloud LLM '{norm}' model '{model}' probe failed: {exc}. {hint}"
-            ) from exc
+            raise LLMUnavailableError(_classify_cloud_probe_error(exc, norm, model, hint)) from exc
 
     if res.status_code >= 400:
         _raise_for_status(res, norm, model, hint)

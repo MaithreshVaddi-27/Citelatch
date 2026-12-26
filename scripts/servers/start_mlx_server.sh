@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRUSTRAG — MLX local LLM launcher (Apple Silicon).
+# CiteLatch — MLX local LLM launcher (Apple Silicon).
 #
 # Starts mlx_lm.server on the port reserved for MLX in config/ports.yaml
 # (currently 8080). MLX serves ONE model per process, so run additional
@@ -23,17 +23,12 @@ if [ ! -x "$PY" ]; then
 fi
 
 # Model default + port both come from config so there is one source of truth.
-read -r DEFAULT_MODEL DEFAULT_PORT <<<"$(cd "$API_DIR" && "$PY" -c "
-from app.core.config.model_config import get_model_config
-from app.core.config.settings import get_ports
-cfg = get_model_config()
-model = 'mlx-community/Llama-3.2-1B-Instruct-4bit'
-try:
-    model = cfg.llm_model_for('mlx') or model
-except Exception:
-    pass
-print(model, get_ports().get('mlx', 8080))
-" | tail -n 1)"
+# Assign first so set -e sees a failed config lookup before read runs.
+DEFAULTS=$(cd "$API_DIR" && "$PY" -c "
+from app.config import get_model_config, get_ports
+print(get_model_config().llm_model_for('mlx'), get_ports()['mlx'])
+" | tail -n 1)
+read -r DEFAULT_MODEL DEFAULT_PORT <<<"$DEFAULTS"
 
 MODEL="$DEFAULT_MODEL"
 PORT="$DEFAULT_PORT"
@@ -86,6 +81,9 @@ else
   echo "  (or:      pip install -e 'apps/api[mlx]')" >&2
   exit 1
 fi
+
+# Keep one reusable prompt cache per model on unified memory.
+SERVER_CMD+=(--prompt-cache-size 1)
 
 if [ "$DRY_RUN" = "1" ]; then
   echo "[mlx] would run: ${SERVER_CMD[*]} --model $MODEL --port $PORT"

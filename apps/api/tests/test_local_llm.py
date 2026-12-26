@@ -4,6 +4,7 @@ Tests for local LLM clients (Ollama and llama.cpp).
 
 from unittest.mock import patch
 
+import httpx
 import pytest
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
@@ -37,6 +38,23 @@ def test_ollama_client_initialization():
     assert client._llm_type == "ollama-client"
 
 
+@pytest.mark.asyncio
+async def test_missing_ollama_tag_does_not_substitute_another_model(monkeypatch):
+    def respond(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "gemma3:4b"}]})
+        if b'"gemma3:4b"' in request.content:
+            return httpx.Response(200, json={"message": {"content": "Different model"}})
+        return httpx.Response(404)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+        monkeypatch.setattr(_llm_mod, "_shared_http_client", lambda *_: http)
+        with pytest.raises(ConfigurationError, match="gemma3:missing"):
+            await ChatOllamaClient().ainvoke(
+                [HumanMessage(content="Hello")], model="gemma3:missing"
+            )
+
+
 def test_llamacpp_client_initialization():
     client = ChatLlamaCppClient(
         base_url="http://127.0.0.1:8080/v1",
@@ -67,13 +85,13 @@ async def test_local_llm_http_clients_are_reused_per_endpoint_and_loop():
 def test_model_registry_local_providers(monkeypatch):
     # Isolate from developer .env so local overrides can't flip expectations.
     # Blank env = no override (Settings reads env fresh per call, no cache).
-    for var in ("OLLAMA_MODEL", "LLAMACPP_MODEL", "LLAMA_CPP_MODEL", "LLM_MODEL", "GEMINI_MODEL"):
+    for var in ("OLLAMA_MODEL", "LLAMACPP_MODEL", "LLAMA_CPP_MODEL", "MLX_MODEL"):
         monkeypatch.setenv(var, "")
     from app.config.settings import get_settings
 
     ollama_llm = get_llm("ollama")
     assert isinstance(ollama_llm, ChatOllamaClient)
-    assert ollama_llm.model == "gemma3:1b"
+    assert ollama_llm.model == "granite4.2:3b"
 
     llamacpp_llm = get_llm("llama_cpp")
     assert isinstance(llamacpp_llm, ChatLlamaCppClient)
@@ -81,7 +99,7 @@ def test_model_registry_local_providers(monkeypatch):
 
     mlx_llm = get_llm("mlx")
     assert isinstance(mlx_llm, ChatLlamaCppClient)
-    assert mlx_llm.model == "mlx-community/Llama-3.2-1B-Instruct-4bit"
+    assert mlx_llm.model == "mlx-community/Llama-3.2-3B-Instruct-4bit"
     assert mlx_llm.base_url == get_settings().mlx_base_url
 
     v_ollama = get_verification_model("ollama")
@@ -288,6 +306,11 @@ def test_verification_cap_covers_fused_call_budget():
         assert cap.get(key) == 1024, f"{provider} fused cap wrong: {cap}"
         # And the parameter must be one the client actually accepts.
         assert len(cap) == 1, f"{provider} sent unexpected extra kwargs: {cap}"
+
+
+def test_smollm_size_controls_verifier_warning():
+    assert _llm_mod.is_tiny_verifier_model("second-state/SmolLM2-1.7B-Instruct-GGUF:Q4_K_M")
+    assert not _llm_mod.is_tiny_verifier_model("second-state/SmolLM3-3B-GGUF:Q4_K_M")
 
 
 def test_is_reasoning_model_detection():

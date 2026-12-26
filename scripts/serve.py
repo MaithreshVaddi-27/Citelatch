@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-platform local stack launcher for TRUSTRAG.
+"""Cross-platform local stack launcher for CiteLatch.
 
 One entry point for macOS, Linux and Windows. Uses only the Python standard
 library, reads every port from config/ports.yaml (the repository's single
@@ -7,6 +7,10 @@ source of truth), and never hardcodes an OS-specific binary path.
 
     python scripts/serve.py doctor
     python scripts/serve.py serve --detach
+    python scripts/serve.py llm status
+    python scripts/serve.py llm start mlx --detach
+    python scripts/serve.py llm start ollama --replace --detach
+    python scripts/serve.py llm stop ollama
     python scripts/serve.py status
     python scripts/serve.py stop
 
@@ -40,14 +44,20 @@ DEFAULT_PORTS = {
     "backend": 8000,
     "frontend": 5173,
     "ollama": 11434,
+    "llamacpp": 9931,
+    "mlx": 8080,
     "mongodb": 27017,
 }
 
+LLM_SERVICES = ("ollama", "llamacpp", "mlx")
+
 # Health probes. The backend's /api/v1/health is a real readiness signal;
-# for the other services a successful TCP connect is enough.
+# for the other services a successful TCP connect or model-list check is enough.
 PROBES = {
     "mongodb": ("/", None),
     "ollama": ("/api/tags", "ollama"),
+    "llamacpp": ("/v1/models", "llamacpp"),
+    "mlx": ("/v1/models", "mlx"),
     "backend": ("/api/v1/health", "backend"),
     "frontend": ("/", "frontend"),
 }
@@ -78,8 +88,8 @@ def load_ports() -> dict[str, int]:
 
 def state_dir() -> Path:
     """Per-repository scratch dir under the OS temp folder."""
-    override = os.environ.get("TRUSTRAG_STATE_DIR")
-    base = Path(override) if override else Path(tempfile.gettempdir()) / "trustrag-serve"
+    override = os.environ.get("CITELATCH_STATE_DIR")
+    base = Path(override) if override else Path(tempfile.gettempdir()) / "citelatch-serve"
     # Used only to namespace scratch files, never for security.
     key = hashlib.sha1(str(REPO).encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
     path = base / key
@@ -219,21 +229,77 @@ def port_pids(port: int) -> set[int]:
     return pids
 
 
+def _pid_cmdline(pid: int) -> str:
+    """Best-effort command line for a PID; '' when it cannot be determined.
+
+    Used as an identity check before killing: a port holder we cannot
+    attribute to CiteLatch must never be terminated (PID reuse / foreign apps).
+    """
+    try:
+        if os.name == "nt":
+            ps = shutil.which("powershell") or shutil.which("powershell.exe")
+            if not ps:
+                return ""
+            res = subprocess.run(  # noqa: S603 — resolved binary, numeric pid only
+                [
+                    ps,
+                    "-NoProfile",
+                    "-Command",
+                    f"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=10,
+            )
+            return (res.stdout or "").strip()
+        proc_cmdline = Path(f"/proc/{pid}/cmdline")
+        if proc_cmdline.is_file():
+            return proc_cmdline.read_bytes().replace(b"\0", b" ").decode(errors="replace")
+        ps_bin = shutil.which("ps")
+        if not ps_bin:
+            return ""
+        res = subprocess.run(  # noqa: S603 — resolved binary, numeric pid only
+            [ps_bin, "-p", str(pid), "-o", "args="],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+        return (res.stdout or "").strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def clear_stale_listeners(service: str, ports: dict[str, int], state: dict) -> None:
-    """Terminate untracked processes holding a port before starting a new one."""
+    """Terminate untracked CiteLatch processes holding a port before starting.
+
+    Only kills listeners whose command line identifies them as this stack's
+    backend (uvicorn app.main) or frontend (vite). Anything else — including
+    processes whose identity cannot be determined — is left alone and warned.
+    """
     port_key = "backend" if service == "backend" else "frontend"
     port = ports.get(port_key, DEFAULT_PORTS[port_key])
+    markers = ("uvicorn", "app.main") if port_key == "backend" else ("vite",)
     tracked = {int(entry.get("pid", 0)) for entry in state.values()}
     for pid in port_pids(port):
-        if pid not in tracked and pid != os.getpid():
+        if pid in tracked or pid == os.getpid():
+            continue
+        cmdline = _pid_cmdline(pid)
+        if any(marker in cmdline for marker in markers):
             terminate(pid)
             print(f"[serve] cleared stale listener on :{port} (pid {pid})")
+        else:
+            print(
+                f"[serve] WARNING: :{port} held by unattributed pid {pid} "
+                f"({cmdline[:120] or 'identity unknown'}) — leaving it alone"
+            )
 
 
 def find_python() -> str | None:
     """Backend interpreter: explicit override, project venv, then PATH."""
     candidates = []
-    override = os.environ.get("TRUSTRAG_PYTHON")
+    override = os.environ.get("CITELATCH_PYTHON")
     if override:
         candidates.append(override)
     candidates += [
@@ -249,7 +315,11 @@ def find_python() -> str | None:
             continue
         try:
             check = subprocess.run(  # noqa: S603 — validated interpreter path, fixed argv
-                [exe, "-c", "import sys, uvicorn; assert sys.version_info >= (3, 11)"],
+                [
+                    exe,
+                    "-c",
+                    "import sys, uvicorn; sys.exit(not ((3, 11) <= sys.version_info < (3, 13)))",
+                ],
                 capture_output=True,
                 timeout=20,
                 check=False,
@@ -315,12 +385,13 @@ def remote_api_override() -> bool:
 
 
 def cmd_doctor(ports: dict[str, int]) -> int:
+    running = {service: probe(service, ports) for service in PROBES}
     checks: list[tuple[str, bool, str]] = [
         ("ports registry", PORTS_YAML.exists(), str(PORTS_YAML)),
         ("root .env", (REPO / ".env").exists(), "copy .env.example to .env"),
         ("backend venv python", find_python() is not None, "pip install -e '.[dev]' in apps/api"),
-        ("npm", find_npm() is not None, "install Node.js 20+"),
-        ("frontend deps", (WEB_DIR / "node_modules").exists(), "npm install in apps/web"),
+        ("npm", find_npm() is not None, "install Node.js 22+"),
+        ("frontend deps", (WEB_DIR / "node_modules").exists(), "npm ci in apps/web"),
         # A local VITE_API_URL bypasses the Vite dev proxy and breaks CORS.
         # .env.example documents the empty value for exactly this reason.
         (
@@ -335,31 +406,241 @@ def cmd_doctor(ports: dict[str, int]) -> int:
         ),
         (
             "mongod",
-            shutil.which("mongod") is not None,
-            "install MongoDB or use docker compose up mongodb",
+            running["mongodb"] or shutil.which("mongod") is not None,
+            "install mongod or start MongoDB on the configured port",
         ),
-        ("ollama", shutil.which("ollama") is not None, "optional: install Ollama for local LLM"),
     ]
     failed = 0
     for name, ok, hint in checks:
         print(f"{'PASS' if ok else 'FAIL'}  {name:22} {'' if ok else hint}")
         failed += 0 if ok else 1
-    for service in ("mongodb", "ollama", "backend", "frontend"):
-        state = "PASS" if probe(service, ports) else "DOWN"
+    for service, up in running.items():
+        state = "PASS" if up else "DOWN"
         print(f"{state}  {service} ({base_url(service, ports)})")
     return 1 if failed else 0
 
 
 def cmd_status(ports: dict[str, int]) -> int:
     state = read_state()
-    for service in ("mongodb", "ollama", "backend", "frontend"):
+    for service in ("mongodb", "ollama", "llamacpp", "mlx", "backend", "frontend"):
         entry = state.get(service, {})
         pid = entry.get("pid", 0)
         url = base_url(service, ports)
         status = "UP" if probe(service, ports) else "DOWN"
         owner = f" pid={pid}" if alive(pid) else ""
         print(f"{service:10} {status:4} {url}{owner}")
+    up_llms = [svc for svc in LLM_SERVICES if probe(svc, ports)]
+    if len(up_llms) > 1:
+        print(
+            f"[serve] WARNING: multiple local model servers running ({', '.join(up_llms)}). "
+            "Stop unused ones to reduce RAM/memory pressure."
+        )
     return 0
+
+
+def _stop_managed(services: tuple[str, ...], state: dict) -> list[str]:
+    """Stop only the named services if tracked by this launcher."""
+    stopped: list[str] = []
+    for service in services:
+        entry = state.get(service)
+        if not entry:
+            continue
+        pid = int(entry.get("pid", 0))
+        if alive(pid):
+            terminate(pid)
+            print(f"[serve] stopped {service} (pid {pid})")
+            stopped.append(service)
+        state.pop(service, None)
+    write_state(state)
+    return stopped
+
+
+def _build_llm_command(
+    provider: str,
+    ports: dict[str, int],
+    *,
+    model: str | None = None,
+    port: int | None = None,
+) -> tuple[list[str], Path, str] | None:
+    """Return (command, cwd, error_message_if_none) for a local LLM server."""
+    target_port = port or ports.get(provider, DEFAULT_PORTS[provider])
+    if provider == "ollama":
+        exe = shutil.which("ollama")
+        if not exe:
+            print("[serve] ERROR: 'ollama' not found on PATH.", file=sys.stderr)
+            return None
+        return ([exe, "serve"], REPO, "ollama")
+
+    if provider == "mlx":
+        script = REPO / "scripts" / "servers" / "start_mlx_server.sh"
+        bash = shutil.which("bash")
+        if os.name != "nt" and bash and script.exists():
+            cmd = [bash, str(script)]
+            if model:
+                cmd.append(model)
+            if port is not None:
+                cmd += ["--port", str(target_port)]
+            return (cmd, REPO, "mlx")
+        mlx_exe = shutil.which("mlx_lm.server")
+        if not mlx_exe:
+            print(
+                "[serve] ERROR: 'mlx_lm.server' not found. Install mlx-lm on Apple Silicon.",
+                file=sys.stderr,
+            )
+            return None
+        cmd = [mlx_exe, "--prompt-cache-size", "1", "--port", str(target_port)]
+        if model:
+            cmd += ["--model", model]
+        return (cmd, REPO, "mlx")
+
+    if provider == "llamacpp":
+        llama_exe = shutil.which("llama-server")
+        if model:
+            if not llama_exe:
+                print(
+                    "[serve] ERROR: 'llama-server' not found on PATH.",
+                    file=sys.stderr,
+                )
+                return None
+            return (
+                [
+                    llama_exe,
+                    "--model",
+                    model,
+                    "--alias",
+                    "local-model",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(target_port),
+                    "--ctx-size",
+                    "4096",
+                    "--parallel",
+                    "1",
+                ],
+                REPO,
+                "llamacpp",
+            )
+        script = REPO / "scripts" / "servers" / "start_local_llm.sh"
+        bash = shutil.which("bash")
+        if os.name != "nt" and bash and script.exists():
+            cmd = [bash, str(script)]
+            if port is not None:
+                cmd += ["--port", str(target_port)]
+            return (cmd, REPO, "llamacpp")
+        print(
+            "[serve] ERROR: specify --model <path-to.gguf> with llama-server on this platform.",
+            file=sys.stderr,
+        )
+        return None
+
+    print(f"[serve] ERROR: unknown LLM provider '{provider}'.", file=sys.stderr)
+    return None
+
+
+def cmd_llm_status(ports: dict[str, int]) -> int:
+    state = read_state()
+    up_llms = []
+    for service in LLM_SERVICES:
+        entry = state.get(service, {})
+        pid = int(entry.get("pid", 0))
+        up = probe(service, ports)
+        if up:
+            up_llms.append(service)
+        owner = f" pid={pid}" if alive(pid) else ""
+        label = "llamacpp / llama-app" if service == "llamacpp" else service
+        print(f"{label:20} {'UP' if up else 'DOWN':4} {base_url(service, ports)}{owner}")
+    if len(up_llms) > 1:
+        print(
+            f"[serve] WARNING: multiple local model servers running ({', '.join(up_llms)}). "
+            "Stop unused ones to reduce RAM/memory pressure."
+        )
+    elif not up_llms:
+        print(
+            "[serve] no local model server running "
+            "(start one with: scripts/serve.py llm start <ollama|mlx|llamacpp|llama-app>)"
+        )
+    return 0
+
+
+def cmd_llm_stop(target: str) -> int:
+    state = read_state()
+    targets = LLM_SERVICES if target == "all" else (target,)
+    stopped = _stop_managed(targets, state)
+    if not stopped:
+        print(f"[serve] no launcher-managed LLM server to stop for '{target}'")
+    return 0
+
+
+def cmd_llm_start(args: argparse.Namespace, ports: dict[str, int]) -> int:
+    provider = args.provider
+    service_key = "llamacpp" if provider == "llama-app" else provider
+    state = read_state()
+
+    others_up = [svc for svc in LLM_SERVICES if svc != service_key and probe(svc, ports)]
+    if others_up:
+        if args.replace:
+            _stop_managed(tuple(others_up), state)
+            still_up = [svc for svc in others_up if probe(svc, ports)]
+            if still_up:
+                print(
+                    f"[serve] WARNING: unmanaged model server(s) still running: "
+                    f"{', '.join(still_up)}. Close them manually to free RAM.",
+                    file=sys.stderr,
+                )
+        elif not args.allow_multiple:
+            print(
+                f"[serve] REFUSING to start '{provider}': other local model server(s) already "
+                f"running ({', '.join(others_up)}). Pass --replace to stop managed ones first, "
+                "or --allow-multiple to run concurrently (higher RAM usage).",
+                file=sys.stderr,
+            )
+            return 1
+
+    if probe(service_key, ports):
+        print(f"[serve] {service_key} is already UP at {base_url(service_key, ports)}")
+        return 0
+
+    if provider == "llama-app":
+        if sys.platform == "darwin" and shutil.which("open"):
+            subprocess.run(["open", "-a", "Llama"], check=False)  # noqa: S607
+            print(
+                f"[serve] requested Llama App launch (expected at {base_url('llamacpp', ports)}). "
+                "Manage or quit it from the menu bar icon."
+            )
+            return 0
+        print(
+            "[serve] Open Llama App manually from your Start menu / applications list "
+            f"(expected at {base_url('llamacpp', ports)})."
+        )
+        return 0
+
+    built = _build_llm_command(provider, ports, model=args.model, port=args.port)
+    if built is None:
+        return 1
+    cmd, cwd, _label = built
+
+    if args.detach:
+        start_service(service_key, cmd, cwd, state)
+        check_ports = dict(ports)
+        if args.port is not None:
+            check_ports[service_key] = args.port
+        if wait_for(service_key, check_ports, tries=60, delay=1.0):
+            print(f"[serve] {service_key} ready at {base_url(service_key, check_ports)}")
+        else:
+            print(
+                f"[serve] {service_key} started in background; still loading at "
+                f"{base_url(service_key, check_ports)} (log: {state_dir() / f'{service_key}.log'})"
+            )
+        print(f"[serve] stop with: python scripts/serve.py llm stop {service_key}")
+        return 0
+
+    print(f"[serve] starting {service_key} in foreground (Ctrl+C to stop)")
+    try:
+        return subprocess.call(cmd, cwd=str(cwd))  # noqa: S603 — argv built by this module
+    except KeyboardInterrupt:
+        print(f"\n[serve] stopped {service_key}")
+        return 0
 
 
 def cmd_stop(ports: dict[str, int]) -> int:
@@ -384,7 +665,7 @@ def cmd_serve(args: argparse.Namespace, ports: dict[str, int]) -> int:
 
     if only in ("all", "backend") and py is None:
         print(
-            "[serve] no Python 3.11+ with uvicorn found; run 'python scripts/serve.py doctor'",
+            "[serve] no Python 3.11/3.12 with uvicorn found; run 'python scripts/serve.py doctor'",
             file=sys.stderr,
         )
         return 1
@@ -393,7 +674,7 @@ def cmd_serve(args: argparse.Namespace, ports: dict[str, int]) -> int:
         return 1
     if only in ("all", "frontend") and not (WEB_DIR / "node_modules").exists():
         print(
-            f"[serve] frontend dependencies missing; run 'npm install' in {WEB_DIR}",
+            f"[serve] frontend dependencies missing; run 'npm ci' in {WEB_DIR}",
             file=sys.stderr,
         )
         return 1
@@ -421,20 +702,23 @@ def cmd_serve(args: argparse.Namespace, ports: dict[str, int]) -> int:
 
     if only in ("all", "backend") and not probe("backend", ports):
         clear_stale_listeners("backend", ports, state)
+        uvicorn_cmd = [
+            py,
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(ports["backend"]),
+            "--log-level",
+            "info",
+        ]
+        if not os.environ.get("FORWARDED_ALLOW_IPS"):
+            uvicorn_cmd.append("--no-proxy-headers")
         start_service(
             "backend",
-            [
-                py,
-                "-m",
-                "uvicorn",
-                "app.main:app",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                str(ports["backend"]),
-                "--log-level",
-                "info",
-            ],
+            uvicorn_cmd,
             API_DIR,
             state,
         )
@@ -523,6 +807,32 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--skip-deps", action="store_true", help="do not start Mongo/Ollama")
     serve.add_argument("--skip-ollama", action="store_true", help="do not start Ollama")
 
+    llm = sub.add_parser(
+        "llm",
+        help="start, stop, or inspect one local model server separately to save RAM",
+    )
+    llm_sub = llm.add_subparsers(dest="llm_command", required=True)
+    llm_sub.add_parser("status", help="show health and PIDs for local LLM servers")
+    llm_start = llm_sub.add_parser("start", help="start a single local model server")
+    llm_start.add_argument("provider", choices=("ollama", "mlx", "llamacpp", "llama-app"))
+    llm_start.add_argument("--model", default=None, help="model ID (mlx) or GGUF path (llamacpp)")
+    llm_start.add_argument("--port", type=int, default=None, help="override port from ports.yaml")
+    llm_start.add_argument("--detach", action="store_true", help="start in background")
+    llm_start.add_argument(
+        "--replace",
+        action="store_true",
+        help="stop other launcher-managed LLM servers before starting",
+    )
+    llm_start.add_argument(
+        "--allow-multiple",
+        action="store_true",
+        help="allow starting alongside another running LLM server (higher RAM usage)",
+    )
+    llm_stop = llm_sub.add_parser("stop", help="stop a launcher-managed local LLM server")
+    llm_stop.add_argument(
+        "provider", choices=("ollama", "mlx", "llamacpp", "all"), default="all", nargs="?"
+    )
+
     args = parser.parse_args(argv)
     ports = load_ports()
     if args.command == "doctor":
@@ -531,6 +841,12 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_status(ports)
     if args.command == "stop":
         return cmd_stop(ports)
+    if args.command == "llm":
+        if args.llm_command == "status":
+            return cmd_llm_status(ports)
+        if args.llm_command == "stop":
+            return cmd_llm_stop(args.provider)
+        return cmd_llm_start(args, ports)
     return cmd_serve(args, ports)
 
 

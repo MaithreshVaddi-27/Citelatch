@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Ingestion pipeline coordinator.
+CiteLatch — Ingestion pipeline coordinator.
 
 Generates dense and sparse embeddings, indexes points to Qdrant,
 and updates document ingestion status in MongoDB.
@@ -84,13 +84,22 @@ async def _index_parsed_chunks(
     )
 
     try:
+        doc = await doc_coll.find_one({"_id": doc_id})
+        doc_ocr_failed = int((doc or {}).get("ocr_pages_failed") or 0)
         if not chunks:
-            await doc_coll.update_one({"_id": doc_id}, {"$set": {"ingestion_status": "completed"}})
-            logger.info("Ingestion completed: document has no text chunks", doc_id=doc_id_str)
+            status: dict[str, Any] = {"ingestion_status": "completed", "chunk_count": 0}
+            if doc_ocr_failed:
+                status = {
+                    "ingestion_status": "failed",
+                    "chunk_count": 0,
+                    "error_message": (
+                        f"OCR failed on {doc_ocr_failed} page(s); no text was indexed."
+                    ),
+                }
+            await doc_coll.update_one({"_id": doc_id}, {"$set": status})
             return
         user_id = None
         doc_filename = "Document"
-        doc = await doc_coll.find_one({"_id": doc_id})
         if doc:
             user_id = doc.get("user_id")
             doc_filename = doc.get("filename", "Document")
@@ -135,6 +144,13 @@ async def _index_parsed_chunks(
                 },
             )
 
+        # Tombstone re-check: a concurrent delete_document may have removed
+        # the record after our fetch above. Never write chunks/vectors for a
+        # deleted document (they would serve evidence for a gone doc).
+        if await doc_coll.find_one({"_id": doc_id}, {"_id": 1}) is None:
+            logger.warning("Ingestion aborted: document deleted mid-ingestion", doc_id=doc_id_str)
+            return
+
         # Store chunks in MongoDB for future integrity audits
         # Dedup on retry/re-ingest: Qdrant upsert is idempotent (deterministic
         # point IDs) but Mongo insert_many is not — clear this doc's chunks first.
@@ -148,23 +164,31 @@ async def _index_parsed_chunks(
         try:
             from app.rag.ingestion import page_images as page_images_mod
 
-            seen_pages: dict[int, bytes] = {}
+            # Save + drop per chunk as we go: peak retention is one page, not
+            # every distinct page of the document held until the save loop.
+            saved_pages: set[int] = set()
             for c in chunks:
                 png = c.get("page_image_png")
-                if isinstance(png, (bytes, bytearray)) and png and c.get("page") not in seen_pages:
-                    seen_pages[c["page"]] = bytes(png)
-            for page_num, png_bytes in seen_pages.items():
-                try:
-                    page_refs[page_num] = page_images_mod.save_page_image(
-                        kb_id_str, doc_id_str, int(page_num), png_bytes
-                    )
-                except Exception as exc:
-                    logger.warning(
-                        "Page-image persist failed; chunk keeps text only",
-                        doc_id=doc_id_str,
-                        page=page_num,
-                        error=str(exc),
-                    )
+                page_num = c.get("page")
+                if (
+                    isinstance(page_num, int)
+                    and isinstance(png, (bytes, bytearray))
+                    and png
+                    and page_num not in saved_pages
+                ):
+                    saved_pages.add(page_num)
+                    try:
+                        page_refs[page_num] = page_images_mod.save_page_image(
+                            kb_id_str, doc_id_str, int(page_num), bytes(png)
+                        )
+                    except Exception as exc:
+                        logger.warning(
+                            "Page-image persist failed; chunk keeps text only",
+                            doc_id=doc_id_str,
+                            page=page_num,
+                            error=str(exc),
+                        )
+                c.pop("page_image_png", None)
         except Exception as exc:
             logger.warning("Page-image persist skipped", doc_id=doc_id_str, error=str(exc))
         # P1-9: drop in-memory PNG bytes once persisted; peak retention is one
@@ -200,7 +224,7 @@ async def _index_parsed_chunks(
         # 3. Load embedding model (cached) — single models.yaml model.
         embed_model = get_embedding_model()
 
-        # Zero-Cost Contextual Prefixing (Anthropic SOTA pattern):
+        # Zero-cost contextual prefixing:
         # Prepend document filename and zone to resolve chunk ambiguity without extra LLM cost
         contextual_texts = [
             f"[{doc_filename} | {c.get('zone', 'body').upper()}] {c['text']}" for c in chunks
@@ -275,17 +299,40 @@ async def _index_parsed_chunks(
             batch = points[offset : offset + upsert_batch]
             await qdrant_client.upsert(collection_name=collection_name, points=batch)
 
+        # Prune stale trailing chunks from a previous longer ingest of the same
+        # document ID. Runs AFTER upsert so a transient failure never leaves the
+        # document without vectors.
+        if points:
+            stale_from_index = max(int(c["chunk_index"]) for c in chunks) + 1
+            await qdrant_client.delete(
+                collection_name=collection_name,
+                points_selector=models.FilterSelector(
+                    filter=models.Filter(
+                        must=[
+                            models.FieldCondition(
+                                key="document_id",
+                                match=models.MatchValue(value=doc_id_str),
+                            ),
+                            models.FieldCondition(
+                                key="chunk_index",
+                                range=models.Range(gte=stale_from_index),
+                            ),
+                        ]
+                    )
+                ),
+            )
+
         logger.info("Incremental indexing completed", doc_id=doc_id_str, chunks=len(points))
 
         # 5. Mark document completed (or degraded on partial OCR failure)
         ocr_failed_chunks = sum(1 for c in chunks if c.get("ocr_failed"))
-        doc_ocr_failed = int((doc or {}).get("ocr_pages_failed") or 0)
         if ocr_failed_chunks or doc_ocr_failed:
             await doc_coll.update_one(
                 {"_id": doc_id},
                 {
                     "$set": {
                         "ingestion_status": "degraded",
+                        "chunk_count": len(points),
                         "ocr_pages_failed": max(ocr_failed_chunks, doc_ocr_failed),
                         "error_message": (
                             f"OCR failed on {max(ocr_failed_chunks, doc_ocr_failed)} page(s); "
@@ -300,7 +347,19 @@ async def _index_parsed_chunks(
                 ocr_failed=max(ocr_failed_chunks, doc_ocr_failed),
             )
         else:
-            await doc_coll.update_one({"_id": doc_id}, {"$set": {"ingestion_status": "completed"}})
+            await doc_coll.update_one(
+                {"_id": doc_id},
+                {
+                    "$set": {
+                        "ingestion_status": "completed",
+                        "chunk_count": len(points),
+                        # Clear stats from a PRIOR failed/degraded attempt:
+                        # this attempt produced no OCR failures.
+                        "ocr_pages_failed": 0,
+                        "error_message": None,
+                    }
+                },
+            )
         logger.info("Ingestion completed successfully", doc_id=doc_id_str, chunks=len(points))
 
         # 6. Record embedding dimensionality on the KB (pin itself was

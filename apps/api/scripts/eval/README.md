@@ -1,55 +1,34 @@
-# TRUSTRAG — the evaluation package
+# API answer and abstention probes
 
-Everything that measures **answer correctness** lives here, so the ground
-truth and the harness that scores it are never separated, and a run is one
-command.
+[eval_set.py](eval_set.py) contains four documents and 33 probes. For the 27 answerable questions, [eval_accuracy.py](eval_accuracy.py) looks for expected text. The six remaining questions test abstention. A substring match alone cannot establish factual accuracy. The [application baseline](../../../../docs/evaluation/methodology.md) uses a separate seven-document fixture.
 
-| File | What it is |
-|---|---|
-| `eval_set.py` | The ground truth: a four-document corpus across four domains and **33 probes** — 27 answerable + 6 unanswerable. Both halves are scored, so accuracy cannot be bought by weakening verification: an answerable probe that stops being answered costs a point, and an unanswerable probe that starts being answered costs a point. |
-| `eval_accuracy.py` | The harness: creates a knowledge base, uploads the corpus, waits for indexing, runs every probe through the **public API**, and reports answer accuracy, abstention accuracy, the false-abstention and false-answer lists, the mean latency, and the retrieval quality (Recall@K / Precision@K / MRR) of the evidence actually served. |
-| `run_matrix.sh` | The matrix driver: runs the harness against every model configuration the project has measured — same corpus, same scoring — and restores the shipped configuration when it finishes, whatever happens. |
+## Run one configuration
 
-## Run it
+Start a disposable API with storage and your chosen provider. The harness registers or reuses a benchmark account, uploads the corpus into a new knowledge base and waits for indexing. Use `--kb-id` only for a compatible existing knowledge base.
+
+From the repository root on macOS or Linux, run the following once per fresh output path. In PowerShell substitute `.\apps\api\.venv\Scripts\python.exe` for the interpreter.
 
 ```bash
-cd apps/api
-
-# One configuration (the shipped default):
-bash scripts/eval/run_matrix.sh gemma3_1b
-
-# The whole matrix (six configurations, roughly 40 minutes):
-bash scripts/eval/run_matrix.sh
+apps/api/.venv/bin/python apps/api/scripts/eval/eval_accuracy.py --out eval_accuracy_v2_local.json
 ```
 
-Each run writes `eval_accuracy_<label>.json` next to the scripts. The
-harness talks to a **live backend** — start the stack first:
+Use `--provider` and `--model` to request a specific model. Check the server logs to confirm what ran. Keep raw outputs private.
 
-```bash
-bash apps/api/scripts/start_local_services.sh
-```
+## Historical Ollama matrix
 
-## The matrix
+[run_matrix.sh](run_matrix.sh) runs six named Ollama configurations. For example, `bash apps/api/scripts/eval/run_matrix.sh gemma3_1b` selects one label. Use an isolated checkout with MongoDB and Ollama running and API port 8000 free. The driver starts its own API, temporarily edits `apps/api/config/models.yaml` and overwrites matching `apps/api/eval_accuracy_v2_<label>.json` files. It attempts to restore the file on exit and **leaves an API running with deep reasoning enabled** after normal completion. Stop that process and check your working tree before resuming development.
 
 | Label | Model | What it varies |
 |---|---|---|
-| `gemma3_1b` | `gemma3:1b` | The shipped default |
+| `gemma3_1b` | `gemma3:1b` | Reference Ollama run |
 | `gemma3_rerank` | `gemma3:1b` | The ONNX cross-encoder reranker ON |
 | `gemma3_temp0` | `gemma3:1b` | Greedy decoding (`temperature: 0`) |
 | `gemma3_ctx3` | `gemma3:1b` | Three context chunks instead of five |
 | `qwen3_1_7b` | `qwen3:1.7b` | The deep-reasoning model, verifier thinking ON |
-| `qwen3_nothink` | `qwen3:1.7b` | The deep-reasoning model with the **thinking control** — the shipped setting |
+| `qwen3_nothink` | `qwen3:1.7b` | Verifier thinking off |
 
-The last two need `DEEP_REASONING_MODE=true` on the server: the
-specification forbids a deep-reasoning model in interactive serving, so the
-API rejects it with HTTP 422 unless an operator opts in. `run_matrix.sh`
-starts the server with the right environment for each configuration.
+## Reading v2 results
 
-## What is *not* in here
+Read `n_scored`, per-kind counts and `unscored_status_counts` before comparing percentages. The harness scores completed or abstained responses without a service failure diagnosis. If every request fails, quality is unknown. `mean_scored_latency_ms` includes polling and excludes unscored attempts.
 
-The benchmark harnesses (`scripts/bench/bench_api.py`, `scripts/bench/bench_pipeline.py`,
-`scripts/bench/analyze_quality.py`) and the verification harnesses
-(`scripts/verify/validate_integration.py`, `scripts/verify/validate_resilience.py`) stay
-one level up: they measure **latency, retrieval quality and behaviour**, not
-answer correctness. The results of both kinds live in
-`docs/backend/`.
+Retrieval uses substring matches in served evidence. `recall_at_k` counts probes with a hit. `mrr` uses response order. Empty evidence counts as a miss, while unavailable evidence leaves the denominator. Keep results from older scoring versions separate.

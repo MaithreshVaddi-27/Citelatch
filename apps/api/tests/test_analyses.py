@@ -64,28 +64,45 @@ def setup_dependency_override(mock_user_doc):
     app.dependency_overrides.clear()
 
 
+@pytest.mark.parametrize(
+    ("system", "machine", "expected_provider", "expected_model"),
+    [
+        ("Darwin", "arm64", "mlx", "mlx-community/Llama-3.2-3B-Instruct-4bit"),
+        ("Windows", "AMD64", "ollama", "granite4.2:3b"),
+        ("Linux", "x86_64", "ollama", "granite4.2:3b"),
+    ],
+)
 @patch("app.services.analysis_service.run_analysis_pipeline", AsyncMock())
 @patch("app.persistence.mongodb.connect_db")
 @patch("app.persistence.mongodb.create_indexes")
-def test_create_analysis(mock_create_indexes, mock_connect, mock_kb_doc, monkeypatch):
-    # Mock kb ownership check inside analysis_service (real get_kb returns KBResponse)
-    # Patch discovered models so the default model is allowed.
-    # monkeypatch (not manual assignment) so a mid-test failure cannot leak
-    # the stub into later tests (global-state pollution).
-    import app.llm.local_llm as _llm_mod
+def test_create_analysis(
+    mock_create_indexes,
+    mock_connect,
+    mock_kb_doc,
+    monkeypatch,
+    system,
+    machine,
+    expected_provider,
+    expected_model,
+):
     from app.api.v1.schemas.kb import KBResponse
+    from app.config import model_config
 
+    for name in (
+        "AI_PROVIDER",
+        "LLM_PROVIDER",
+        "MLX_MODEL",
+        "LLAMACPP_MODEL",
+        "LLAMA_CPP_MODEL",
+        "OLLAMA_MODEL",
+    ):
+        monkeypatch.setenv(name, "")
+    monkeypatch.setattr(model_config.platform, "system", lambda: system)
+    monkeypatch.setattr(model_config.platform, "machine", lambda: machine)
     monkeypatch.setattr(
-        _llm_mod,
-        "get_discovered_llms",
-        lambda provider: frozenset(
-            ["granite4.2:3b-q4_K_M", "gemma3:1b"]
-            if provider == "ollama"
-            else [
-                "LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M",
-                "occ-ai/OCC-RAG-1.7B-GGUF:Q4_K_M",
-                "ibm-granite/granite-4.2-3b-GGUF:Q4_K_M",
-            ]
+        "app.llm.local_llm.get_discovered_llms",
+        lambda provider: (
+            frozenset({expected_model}) if provider == expected_provider else frozenset()
         ),
     )
 
@@ -122,15 +139,11 @@ def test_create_analysis(mock_create_indexes, mock_connect, mock_kb_doc, monkeyp
             assert data["query"] == "Is there a 45 days policy?"
             assert data["status"] == "pending"
             assert data["reliability"]["status"] == "PENDING"
-            # Provenance: doc records the effective engine, never blanks. The
-            # expected engine is whatever this deployment defaults to — do not
-            # hard-code a provider (v1.28 defaulted to llama_cpp, v1.29 to
-            # ollama), or the test fails on a config-only change.
-            from app.config import get_model_config
-
-            expected_provider = get_model_config().llm_provider
             assert data["llm_provider"] == expected_provider
-            assert data["llm_model"]
+            assert data["llm_model"] == expected_model
+            saved = mock_collection.insert_one.call_args.args[0]
+            assert saved["config_snapshot"]["llm_provider"] == expected_provider
+            assert saved["config_snapshot"]["llm_model"] == expected_model
             call_kwargs = mock_add_trace.call_args.kwargs
             assert call_kwargs["analysis_id_str"] == "64ee39d09c6292376e191983"
             assert call_kwargs["event"] == "analysis.started"
@@ -228,11 +241,13 @@ def test_create_analysis_ignores_legacy_embedding_overrides(monkeypatch):
         **{
             "knowledge_base_id": "64ee39d09c6292376e191982",
             "query": "Is there a 45 days policy?",
+            "llm_provider": "ollama",
+            "llm_model": "gemma3:1b",
             "embedding_provider": "google_genai",
             "embedding_model": "models/gemini-embedding-001",
         }
     )
-    assert payload_schema.query == "Is there a 45 days policy?"
+    assert payload_schema == schema
 
 
 @patch("app.services.analysis_service.run_analysis_pipeline", AsyncMock())
@@ -337,6 +352,7 @@ def test_create_analysis_rejects_embedding_mismatch(
             "knowledge_base_id": "64ee39d09c6292376e191982",
             "query": "Is there a 45 days policy?",
         }
+        payload.update(llm_provider="ollama", llm_model="gemma3:1b")
         # Simulate a post-deploy models.yaml model change: server now serves
         # MiniLM while the KB is pinned to BGE → guard must 422.
         from app.config.model_config import ModelConfig, clear_model_config_cache
@@ -493,7 +509,7 @@ def test_export_analysis_endpoint_jsonld(mock_create_indexes, mock_connect, mock
         data = response.json()
         assert data["@type"] == "Report"
         assert "@context" in data
-        assert data["name"] == "TRUSTRAG Verification Audit — 64ee39d09c6292376e191983"
+        assert data["name"] == "CiteLatch Verification Audit — 64ee39d09c6292376e191983"
 
 
 @patch("app.persistence.mongodb.connect_db")
@@ -694,6 +710,9 @@ async def test_finalize_withholds_unverified_answer_from_user(
     assert set_arg["answer"] == svc._UNVERIFIED_ANSWER
     # It is an abstention, not a completed synthesis.
     assert set_arg["status"] == "abstained"
+    _, event, payload = svc.add_trace_event.await_args.args
+    assert event == "analysis.abstained"
+    assert payload["message"] == "No answer was released"
     # Score and diagnosis survive so the UI can still explain what happened.
     assert set_arg["reliability"]["status"] == reliability_status.value
     assert set_arg["reliability"]["score"] == score
@@ -921,3 +940,344 @@ async def test_finalize_retrieval_outage_marks_analysis_failed(monkeypatch):
     }
     assert trace.await_args_list[-1].args[1] == "analysis.outage"
     assert trace.await_args_list[-1].args[2] == {"message": "Qdrant connection unavailable"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["llama_cpp", "mlx"])
+async def test_create_analysis_queues_task_even_if_started_trace_fails(
+    mock_kb_doc, monkeypatch, provider
+):
+    """Background task must still be scheduled if best-effort analysis.started trace fails."""
+    from fastapi import BackgroundTasks
+
+    from app.api.v1.schemas.analysis import AnalysisCreate
+    from app.api.v1.schemas.kb import KBResponse
+    from app.services import analysis_service as svc
+
+    kb_id = str(mock_kb_doc["_id"])
+    user_id = str(mock_kb_doc["user_id"])
+    inserted_id = ObjectId()
+
+    analyses_coll = MagicMock()
+    analyses_coll.insert_one = AsyncMock(return_value=MagicMock(inserted_id=inserted_id))
+
+    monkeypatch.setattr(svc, "get_collection", lambda _name: analyses_coll)
+    monkeypatch.setattr(
+        svc,
+        "get_kb",
+        AsyncMock(
+            return_value=KBResponse(
+                id=kb_id,
+                user_id=user_id,
+                name="Test KB",
+                description="",
+                embedding_model="BAAI/bge-small-en-v1.5",
+                document_count=1,
+                created_at=mock_kb_doc["created_at"],
+            )
+        ),
+    )
+    monkeypatch.setattr(svc, "add_trace_event", AsyncMock(side_effect=RuntimeError("trace down")))
+    monkeypatch.setenv("LLM_PROVIDER", provider)
+    cfg = svc.get_model_config()
+    monkeypatch.setattr(
+        "app.llm.local_llm.get_discovered_llms",
+        lambda provider: [cfg.llm_model_for(provider)],
+    )
+    monkeypatch.setattr(
+        "app.llm.local_llm.probe_local_llm_server",
+        AsyncMock(return_value=None),
+    )
+
+    bg = BackgroundTasks()
+    res = await svc.create_analysis(
+        AnalysisCreate(knowledge_base_id=kb_id, query="What is the retention window?"),
+        user_id,
+        bg,
+    )
+
+    assert res.id == str(inserted_id)
+    assert res.status == "pending"
+    assert res.llm_provider == provider
+    assert len(bg.tasks) == 1
+    assert bg.tasks[0].func is svc.run_analysis_pipeline
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("override", [None, "same", "missing"])
+async def test_create_analysis_decouples_tiny_generator_and_records_runtime_verifier(
+    mock_kb_doc, monkeypatch, override
+):
+    """Tiny <=2.6B local generator decouples verification onto stronger local verifier."""
+    from fastapi import BackgroundTasks
+
+    from app.api.v1.schemas.analysis import AnalysisCreate
+    from app.api.v1.schemas.kb import KBResponse
+    from app.security.exceptions import InputValidationError
+    from app.services import analysis_service as svc
+
+    generator = "mlx-community/Llama-3.2-1B-Instruct-4bit"
+    verifier = {
+        None: "mlx-community/Llama-3.2-3B-Instruct-4bit",
+        "same": generator,
+        "missing": "absent",
+    }[override]
+    if override:
+        monkeypatch.setenv("MLX_VERIFICATION_MODEL", verifier)
+    else:
+        monkeypatch.delenv("MLX_VERIFICATION_MODEL", raising=False)
+
+    kb_id = str(mock_kb_doc["_id"])
+    user_id = str(mock_kb_doc["user_id"])
+    inserted_id = ObjectId()
+    saved_docs: list[dict] = []
+
+    async def _insert(doc):
+        saved_docs.append(doc)
+        return MagicMock(inserted_id=inserted_id)
+
+    analyses_coll = MagicMock()
+    analyses_coll.insert_one = AsyncMock(side_effect=_insert)
+
+    monkeypatch.setattr(svc, "get_collection", lambda _name: analyses_coll)
+    monkeypatch.setattr(
+        svc,
+        "get_kb",
+        AsyncMock(
+            return_value=KBResponse(
+                id=kb_id,
+                user_id=user_id,
+                name="Test KB",
+                description="",
+                embedding_model="BAAI/bge-small-en-v1.5",
+                document_count=1,
+                created_at=mock_kb_doc["created_at"],
+            )
+        ),
+    )
+    monkeypatch.setattr(svc, "add_trace_event", AsyncMock())
+    monkeypatch.setattr(
+        "app.config.get_model_config",
+        lambda: MagicMock(
+            max_input_tokens=8192,
+            llm_provider="mlx",
+            llm_model="mlx-community/Llama-3.2-3B-Instruct-4bit",
+            llm_model_for=lambda _p: "mlx-community/Llama-3.2-3B-Instruct-4bit",
+            verification_provider="mlx",
+            verification_model_for=lambda _p: verifier,
+            verification_enabled=True,
+            deep_reasoning_mode=False,
+            deep_reasoning_model="qwen3:1.7b",
+            embedding_model="BAAI/bge-small-en-v1.5",
+            supported_gemini_models=["gemini-3.5-flash-lite"],
+            providers={},
+            _get=lambda _s, _k, required=False: "auto",
+            as_snapshot=lambda: {"verification_provider": "ollama", "verification_model": "stale"},
+        ),
+    )
+    monkeypatch.setattr(
+        "app.llm.local_llm.get_discovered_llms",
+        lambda _p: [
+            "mlx-community/Llama-3.2-1B-Instruct-4bit",
+            "mlx-community/Llama-3.2-3B-Instruct-4bit",
+        ],
+    )
+    monkeypatch.setattr(
+        "app.llm.local_llm.probe_local_llm_server",
+        AsyncMock(return_value=None),
+    )
+
+    bg = BackgroundTasks()
+    request = AnalysisCreate(
+        knowledge_base_id=kb_id,
+        query="What is the retention window?",
+        llm_provider="mlx",
+        llm_model=generator,
+    )
+    if override:
+        with pytest.raises(
+            InputValidationError, match="differ" if override == "same" else "discovered"
+        ):
+            await svc.create_analysis(request, user_id, bg)
+        assert not saved_docs and not bg.tasks
+        return
+    await svc.create_analysis(request, user_id, bg)
+
+    snap = saved_docs[0]["config_snapshot"]
+    assert snap["llm_model"] == "mlx-community/Llama-3.2-1B-Instruct-4bit"
+    assert snap["verification_provider"] == "mlx"
+    assert snap["verification_model"] == "mlx-community/Llama-3.2-3B-Instruct-4bit"
+    assert snap["self_verification_warning"] is False
+    assert bg.tasks[0].kwargs["verification_model"] == "mlx-community/Llama-3.2-3B-Instruct-4bit"
+
+
+@pytest.mark.asyncio
+async def test_verification_error_persists_failed_status_and_distinct_message(monkeypatch):
+    """VERIFICATION_ERROR must persist status='failed', FAILED reliability,
+    and distinct infra copy instead of masking as evidence absence (I-04)."""
+    from app.services import analysis_service as svc
+
+    async def _verif_err_flow(**_kwargs):
+        return {
+            "answer": "ABSTAIN",
+            "claims": [],
+            "diagnosis_type": "VERIFICATION_ERROR",
+            "diagnosis_failures": ["Verification failed: TimeoutError"],
+            "reliability_score": None,
+        }
+
+    coll = MagicMock()
+    coll.update_one = AsyncMock()
+    trace = AsyncMock()
+    monkeypatch.setattr("app.rag.agent.graph.execute_agentic_rag_flow", _verif_err_flow)
+    monkeypatch.setattr(svc, "get_collection", lambda _name: coll)
+    monkeypatch.setattr(svc, "add_trace_event", trace)
+    monkeypatch.setattr(svc.memory_mod, "trim_memory", lambda: None)
+    monkeypatch.setattr(
+        "app.observability.metrics.record_analysis_completed", lambda *_a, **_k: None
+    )
+
+    await svc.run_analysis_pipeline(
+        analysis_id_str="507f1f77bcf86cd799439011",
+        kb_id_str="507f1f77bcf86cd799439012",
+        query="What is the retention policy?",
+    )
+
+    filter_arg, update_doc = coll.update_one.call_args_list[-1].args
+    assert filter_arg["status"] == {"$in": ["pending", "processing"]}
+    set_arg = update_doc["$set"]
+    assert set_arg["status"] == "failed"
+    assert set_arg["reliability"] == {"score": 0.0, "status": "FAILED"}
+    assert set_arg["diagnosis"]["type"] == "VERIFICATION_ERROR"
+    assert "verification failed" in set_arg["answer"].lower()
+    assert trace.await_args_list[-1].args[1] == "analysis.failed"
+
+
+@pytest.mark.asyncio
+async def test_error_handler_persists_failed_before_broken_trace(monkeypatch):
+    """In run_analysis_pipeline except handler, DB failed update precedes trace emission (I-07)."""
+    from app.services import analysis_service as svc
+
+    order: list[str] = []
+
+    async def _crashing_flow(**_kwargs):
+        raise RuntimeError("boom")
+
+    async def _record_update(*_args, **_kwargs):
+        order.append(f"update:{_args[1]['$set']['status']}")
+
+    async def _failing_trace(_id, event, _data):
+        order.append(f"trace:{event}")
+        raise RuntimeError("trace broken")
+
+    coll = MagicMock()
+    coll.update_one = AsyncMock(side_effect=_record_update)
+    monkeypatch.setattr("app.rag.agent.graph.execute_agentic_rag_flow", _crashing_flow)
+    monkeypatch.setattr(svc, "get_collection", lambda _name: coll)
+    monkeypatch.setattr(svc, "add_trace_event", _failing_trace)
+    monkeypatch.setattr(svc.memory_mod, "trim_memory", lambda: None)
+    monkeypatch.setattr(
+        "app.observability.metrics.record_analysis_completed", lambda *_a, **_k: None
+    )
+
+    await svc.run_analysis_pipeline(
+        analysis_id_str="507f1f77bcf86cd799439011",
+        kb_id_str="507f1f77bcf86cd799439012",
+        query="What is the retention policy?",
+    )
+
+    assert order == ["update:processing", "update:failed", "trace:analysis.failed"]
+
+
+def test_chunk_id_falls_back_to_qdrant_id_and_doc_index():
+    """Fused Qdrant rows use 'id' (or doc:index), never blank chunk_id."""
+    from app.rag.agent.graph.nodes.retrieval import _build_retrieval_rank_snapshot
+    from app.rag.generation.runtime import build_segment_provenance
+
+    chunks = [
+        {"id": "qdrant-pt-1", "document_id": "doc-a", "chunk_index": 0, "text": "alpha fact"},
+        {"document_id": "doc-b", "chunk_index": 2, "text": "beta fact"},
+    ]
+    snap = _build_retrieval_rank_snapshot({"attempts": 0, "kb_id": "kb1"}, chunks)
+    assert snap["candidates"][0]["chunk_id"] == "qdrant-pt-1"
+    assert snap["candidates"][1]["chunk_id"] == "doc-b:2"
+
+    prov = build_segment_provenance(chunks, evidence_ids=["ev1", "ev2"], max_chars=2000)
+    assert prov[0]["chunk_id"] == "qdrant-pt-1"
+    assert prov[1]["chunk_id"] == "doc-b:2"
+
+
+@pytest.mark.asyncio
+async def test_token_usage_persists_and_exports_on_analysis_and_jsonld(monkeypatch):
+    """I-09: token_usage flows from ledger -> pipeline -> serialize -> jsonld export."""
+    from bson import ObjectId
+
+    from app.llm.llm_ledger import begin_analysis, end_analysis, record_call
+    from app.services import analysis_service as svc
+    from app.services.analytics import export_analysis_dossier
+
+    tok = begin_analysis()
+    try:
+        record_call(model="lfm2.5", input_tokens=120, output_tokens=30)
+        usage = (
+            __import__("app.llm.llm_ledger", fromlist=["current_ledger"])
+            .current_ledger()
+            .token_usage()
+        )
+    finally:
+        end_analysis(tok)
+    assert usage["prompt_tokens"] == 120
+    assert usage["completion_tokens"] == 30
+    assert usage["total_tokens"] == 150
+    assert usage["calls"] == 1
+
+    async def _flow_with_tokens(**_kwargs):
+        return {
+            "answer": "Retention is 30 days.",
+            "claims": [{"state": "SUPPORTED", "_id": ObjectId()}],
+            "diagnosis_type": None,
+            "diagnosis_failures": [],
+            "reliability_score": 1.0,
+            "token_usage": usage,
+        }
+
+    coll = MagicMock()
+    coll.update_one = AsyncMock()
+    coll.delete_many = AsyncMock()
+    monkeypatch.setattr("app.rag.agent.graph.execute_agentic_rag_flow", _flow_with_tokens)
+    monkeypatch.setattr(svc, "get_collection", lambda _n: coll)
+    monkeypatch.setattr(svc, "add_trace_event", AsyncMock())
+    monkeypatch.setattr(svc.memory_mod, "trim_memory", lambda: None)
+    monkeypatch.setattr(
+        "app.observability.metrics.record_analysis_completed", lambda *_a, **_k: None
+    )
+
+    await svc.run_analysis_pipeline(
+        analysis_id_str="507f1f77bcf86cd799439011",
+        kb_id_str="507f1f77bcf86cd799439012",
+        query="What is the retention policy?",
+    )
+    set_arg = coll.update_one.call_args_list[-1].args[1]["$set"]
+    assert set_arg["token_usage"] == usage
+
+    doc = {
+        "_id": ObjectId("507f1f77bcf86cd799439011"),
+        "user_id": ObjectId("507f1f77bcf86cd799439013"),
+        "knowledge_base_id": ObjectId("507f1f77bcf86cd799439012"),
+        "query": "What is the retention policy?",
+        "status": "completed",
+        "answer": "Retention is 30 days.",
+        "reliability": {"score": 1.0, "status": "TRUSTED"},
+        "diagnosis": {"type": "NONE", "failures": []},
+        "token_usage": usage,
+    }
+    resp = svc.serialize_analysis(doc)
+    assert resp.token_usage == usage
+
+    monkeypatch.setattr(svc, "get_analysis", AsyncMock(return_value=resp))
+    monkeypatch.setattr(svc, "_fetch_claims", AsyncMock(return_value=[]))
+    monkeypatch.setattr(svc, "_fetch_evidence", AsyncMock(return_value=[]))
+    jsonld = await export_analysis_dossier(
+        "507f1f77bcf86cd799439011", "507f1f77bcf86cd799439013", "jsonld"
+    )
+    assert jsonld["tokenUsage"] == usage

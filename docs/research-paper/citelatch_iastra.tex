@@ -1,0 +1,331 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage[a4paper,top=2.0cm,bottom=2.15cm,left=1.95cm,right=1.95cm,headheight=15pt,headsep=0.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\definecolor{navy}{HTML}{1F3F63}
+\definecolor{muted}{HTML}{667386}
+\definecolor{abstractbg}{HTML}{F2F5F8}
+\definecolor{TableHead}{HTML}{E8EEF4}
+\usepackage[most]{tcolorbox}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation},
+  pdfauthor={Vaddi Maithresh, Pandem Varun Sai, Sutrave Aakash, Sriramula Srishanth, Challa Sundeep Babu, P. Kirankumar},
+  pdfsubject={CiteLatch Reproducible Evaluation Manuscript (config 1.39, commit e7f902d)},
+  pdfkeywords={selective question answering, evidence attribution, claim verification, inference cost, paired evaluation, local LLM}
+}
+\newtcolorbox{abstractbox}{
+  colback=abstractbg,colframe=abstractbg,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{navy},
+  left=9pt,right=9pt,top=6pt,bottom=6pt,breakable=true
+}
+\setstretch{1.11}
+\setlength{\parskip}{3.5pt}
+\setlength{\parindent}{0pt}
+\emergencystretch=1.2em
+\widowpenalty=10000
+\clubpenalty=10000
+\titleformat{\section}{\sffamily\bfseries\Large\color{navy}}{\thesection.}{0.55em}{}
+\titlespacing{\section}{0pt}{12pt}{5pt}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{navy}}{\thesubsection}{0.5em}{}
+\titlespacing{\subsection}{0pt}{9pt}{3pt}
+\titleformat{\paragraph}{\sffamily\bfseries\normalsize\color{navy}}{}{0pt}{}
+\titlespacing{\paragraph}{0pt}{8pt}{2pt}
+\DeclareCaptionLabelFormat{figlab}{Fig.~#2}
+\captionsetup{font={small},labelfont={bf,color=navy},labelsep=period,justification=centering,singlelinecheck=false}
+\captionsetup[figure]{labelformat=figlab}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted}CiteLatch --- Measurement \& Reproducibility Manuscript (\texttt{config 1.39})}
+\fancyhead[R]{\small\itshape\color{muted}December 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\color{muted!55}\hrule width\headwidth height\headrulewidth}
+\fancypagestyle{firstpage}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+\setlength{\heavyrulewidth}{1.1pt}
+\setlength{\lightrulewidth}{0.6pt}
+\renewcommand{\arraystretch}{1.15}
+\raggedbottom
+
+\begin{document}
+\thispagestyle{firstpage}
+\begin{center}
+{\color{navy}\sffamily\bfseries\fontsize{19}{23}\selectfont CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation\par}
+\vspace{9pt}
+{\large Vaddi Maithresh$^{1}$, Pandem Varun Sai$^{1}$, Sutrave Aakash$^{1}$, Sriramula Srishanth$^{1}$,\\
+Challa Sundeep Babu$^{1,*}$, and P.~Kirankumar$^{1,*}$\par}
+\vspace{4pt}
+{\small\itshape $^{1}$Department of Computer Science and Engineering, Keshav Memorial Institute of Technology, Hyderabad, India\par}
+\vspace{2pt}
+{\footnotesize\color{muted}maithreshvaddi16@gmail.com \textperiodcentered\ varunsaip2005@gmail.com \textperiodcentered\ aakash123ash@gmail.com \textperiodcentered\ Srishanthsriramula4@gmail.com\par}
+{\footnotesize\color{muted}$^{*}$Corresponding authors: Challa Sundeep Babu, Assistant Professor, Department of CSE, sundeepchallakmit@gmail.com;\\
+P.~Kirankumar, Assistant Professor, Department of CSE, kirankumar99511@gmail.com\par}
+\end{center}
+\vspace{2pt}{\color{navy}\hrule height 0.7pt}\vspace{9pt}
+
+\begin{abstractbox}
+\small
+\noindent\textbf{\color{navy}Abstract.}\ A question-answering system can revise a draft several times and still withhold it from the reader. To measure how often extra attempts actually change the decision to answer, we paired 27 questions across three runs of a quantized three-billion-parameter local retrieval-augmented generation (RAG) system allowing zero, one, or two retries (\texttt{config 1.31}). Every run delivered 20 answers and withheld seven; all 21 additional drafts occurred on those same seven questions, four of which had answers in the collection, and none changed the final outcome (exact McNemar $p=1.0$). Observed mean time to a final decision rose by 19.21\,s from zero to two retries, though a slowdown on questions that never retried limits causal interpretation. Two separate pilots examined how many questions disappear when evaluation is restricted to delivered answers: with verification and recovery enabled, the system answered 83 of 120 ambiguous questions (ASQA) and 22 of 30 conflicting-passage questions (WikiContradict), compared with 117 and 30 for a reranked baseline. Finally, we report a version-separated three-provider engineering baseline at \texttt{config 1.33} and \texttt{config 1.39} that exposes a citation-metric denominator trap: Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} achieved \texttt{1.0000} citation correctness over only 2/19 completed answers at \texttt{config 1.39} (7 exact / 10 prefix literal \texttt{[Segment N]}), compared with \texttt{0.7632} over 19/19 for Ollama \texttt{granite4.2:3b} and \texttt{1.0000} over 16/19 for MLX \texttt{Llama-3.2-3B-Instruct-4bit}. Judging how retries affect factual quality still requires independent blinded human ratings of both delivered and withheld responses.
+\par\vspace{4pt}
+\noindent\textbf{\color{navy}Keywords.}\ selective question answering, evidence attribution, claim verification, inference cost, paired evaluation, reproducible RAG
+\end{abstractbox}
+
+\section{Introduction}
+
+Two editions of an API manual in our test collection give different lifetimes for an access token: 14 days in the 2025 edition and 30 days in the 2026 edition. Someone auditing a 2025 incident needs the older figure; someone configuring a client in 2026 needs the newer one. Both passages share almost the same wording. If the system holds back its first draft, will a second attempt resolve the question?
+
+Retrieval-augmented generation grounds a language model in external documents~\cite{lewis}. Once a system checks each draft against those documents, readers see only the answers that survive verification. That creates a measurement problem: if two configurations answer different subsets of the same questions, the one that declines the hardest cases can look more accurate without improving a single answer.
+
+Here we trace each question from its first draft to its final decision inside \textbf{CiteLatch}, an open-source, local-first RAG workbench. In the primary experiment (\texttt{config 1.31}) we vary only the retry limit, holding the model and corpus fixed, and count how many drafts the system produces. Two further pilots record how many questions vanish from a comparison restricted to answers delivered by both configurations. Finally, we report version-separated engineering baselines (\texttt{config 1.33} through \texttt{config 1.39}) showing how prompt formatting and citation-score denominators affect small-model reliability. Because these studies use different corpora, software revisions, and verification settings, we report each revision separately.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,every node/.style={font=\footnotesize\sffamily,align=center},
+stage/.style={draw=navy!70,fill=abstractbg,rounded corners=2pt,minimum height=11mm,inner xsep=6pt,text width=2.15cm},
+decision/.style={draw=navy!70,fill=TableHead,rounded corners=2pt,minimum height=10mm,inner xsep=5pt}]
+\node[stage,text width=1.45cm] (q) at (0,0) {\textbf{Question}};
+\node[stage] (r) at (2.7,0) {\textbf{Retrieval}\\hybrid RRF,\\integrity \& dates};
+\node[stage,text width=1.85cm] (g) at (5.5,0) {\textbf{Generation}\\draft answer};
+\node[stage,text width=1.95cm] (v) at (8.15,0) {\textbf{Decompose}\\split into\\atomic claims};
+\node[stage,text width=1.9cm] (n) at (10.75,0) {\textbf{Verification}\\NLI check\\per claim};
+\node[decision] (c) at (13.3,0) {\textbf{Pass?}};
+\node[stage,text width=1.45cm,fill=navy!10] (d) at (15.5,0.65) {\textbf{Deliver}};
+\node[decision] (rl) at (15.5,-0.85) {Retry left?};
+\node[stage,text width=1.55cm,fill=red!6,draw=red!45!black] (w) at (15.5,-2.25) {\textbf{Withhold}};
+\draw[->,navy] (q) -- (r);
+\draw[->,navy] (r) -- (g);
+\draw[->,navy] (g) -- (v);
+\draw[->,navy] (v) -- (n);
+\draw[->,navy] (n) -- (c);
+\draw[->,navy] (c) |- node[above,pos=0.72,font=\scriptsize\sffamily]{yes} (d);
+\draw[->,navy] (c) |- node[below,pos=0.72,font=\scriptsize\sffamily]{no} (rl);
+\draw[->,red!45!black] (rl) -- node[right,font=\scriptsize\sffamily]{no} (w);
+\draw[->,navy,dashed] (rl.west) -- ++(-1.5,0) |- (2.7,-1.55) -- node[left,pos=0.35,font=\scriptsize\sffamily]{rewrite / re-retrieve} (r.south);
+\draw[->,navy,dashed] (5.5,-1.55) -- node[right,pos=0.45,font=\scriptsize\sffamily]{redraft} (g.south);
+\node[fill=white,text=navy,font=\scriptsize\sffamily] at (9.3,-1.55) {yes (bounded retry loop; default \texttt{max\_recovery\_attempts = 1} since \texttt{config 1.38})};
+\end{tikzpicture}}
+\caption{Claim-level verification with a bounded retry loop (dashed). Each retry either rewrites the query and retrieves again, or redrafts from the same passages; every new draft is decomposed and verified before delivery.}
+\end{figure}
+
+\section{Literature Review}
+
+\paragraph{Selective answering.}
+Kamath et al.~\cite{kamath} study the trade-off between coverage and error when the distribution of questions changes. Varshney and Baral~\cite{post} examine whether a system can return to questions it initially declined and recover coverage at acceptable risk. We study an earlier decision inside a running application: a verification check can reject a draft before the user receives a final answer. Our traces reveal how often additional work changes delivery; measuring the corresponding change in risk requires independent correctness labels.
+
+The reason for withholding an answer also matters. Wen et al.~\cite{wen} distinguish factors related to the question, the model, and human expectations. Peng et al.~\cite{peng} evaluate how retrieval systems respond to unanswerable requests. Setiawan~\cite{setiawan} separates absent evidence from misleading evidence in controlled experiments with small frozen RAG models. We retain this distinction in reporting questions with missing information and cases where the sources disagree.
+
+\paragraph{Retrieval and checking.}
+FActScore~\cite{min} evaluates individual facts in longer responses. FIRE~\cite{xie} alternates evidence acquisition and verification. ALCE~\cite{gao} evaluates citation quality separately from answer correctness. These approaches motivate a distinction between retrieving a passage, using it to support a claim, and deciding to show a response. We use the last of these as the observable endpoint.
+
+Ge et al.~\cite{ge} describe a system called TrustRAG that uses metadata to govern which evidence reaches generation. \textbf{CiteLatch is a separate implementation;} its archived internal runs used the earlier project name TrustRAG prior to rebranding. Here we study how retry limits, delivery-set attrition, and citation-score denominators behave when a local claim verifier gates answers.
+
+\section{System Architecture and Measurements}
+
+\subsection{From a Document to a Decision}
+
+Document text and version metadata live in MongoDB 7+, while chunks are indexed in Qdrant using 384-dimensional \texttt{BAAI/bge-small-en-v1.5} ONNX vectors and sparse term weights combined by reciprocal rank fusion (RRF, $k=60$). In the recovery experiment, a MiniLM cross-encoder reranks those candidates (disabled by default in current \texttt{config 1.39}). Before generation, the system checks retrieved text against a stored SHA-256 digest and applies any available validity dates. Those checks can catch modified text or drop a superseded edition, though an intact document can still contain a factual mistake.
+
+From a bounded set of passages, the generator produces a draft. A separate call splits that draft into claims, and the verifier judges each claim against the supplied text; in the primary experiment, one model handled all three roles. Claims receive a supported, contradicted, or neutral judgment, or remain unchecked. For a nonempty claim set, delivery requires at least 80\% support and at most 20\% contradiction. Additional rules can still block an answer, such as an unchecked claim or an unresponsive draft. Even when passed, these thresholds can admit a response with a contradiction and give no calibrated probability of correctness.
+
+When a check fails, the system can rewrite the query, broaden retrieval, or draft again from the same passages, verifying each new draft in turn. A retry cap limits extra generation rounds rather than total model calls, because decomposition, verification, and query rewriting can each add inference.
+
+\subsection{Current Runtime Configuration (\texttt{config 1.39})}
+
+At \texttt{config 1.39} (application version \texttt{0.1.0}), leaving \texttt{AI\_PROVIDER} unset selects MLX (\texttt{Llama-3.2-\allowbreak 3B-\allowbreak Instruct-\allowbreak 4bit}) on native Apple Silicon macOS and Ollama (\texttt{granite4.2:3b}) elsewhere, with explicit support for Llama App / \texttt{llama.cpp} (\texttt{SmolLM3-3B-\allowbreak GGUF:\allowbreak Q4\_K\_M}) and opt-in Gemini (\texttt{gemini-3.5-\allowbreak flash-\allowbreak lite}). Full model repository IDs live in \texttt{models.yaml}. MLX small models use a plain-text system prompt with an explicit end-of-sentence \texttt{[Segment 1]} citation rule and XML user fences (\texttt{config 1.35} and \texttt{1.39}); \texttt{llama.cpp} (reverted from plain-text in \texttt{config 1.37}) and Ollama retain compact XML; Gemini uses full XML. Default recovery allows one retry (lowered from 2 to 1 in \texttt{config 1.38} via \texttt{max\_\allowbreak recovery\_\allowbreak attempts}).
+
+\subsection{Paired Endpoints}
+
+For question $i$ under cap $c$, let $D_{ic}\in\{0,1\}$ indicate delivery and $Y_i\in\{0,1\}$ indicate expected delivery. We report coverage, agreement, and discordance across $n$ questions:
+\[
+ C_c=\frac{1}{n}\sum_i D_{ic}, \qquad
+ M_c=\frac{1}{n}\sum_i \mathbf{1}\{D_{ic}=Y_i\}, \qquad
+ N_{ab}=\sum_i |D_{ia}-D_{ib}|.
+\]
+Two systems can have equal delivery rates while answering different questions. The discordance count $N_{ab}$ distinguishes this case from identical decisions. A completed but inaccurate reply to an answerable question counts toward $M_c$. We therefore reserve the term \emph{accuracy} for evaluations with human judgments of answer content.
+
+For the external pilots, we count questions answered by both systems, by each alone, and by neither, retaining every assigned question in the delivery denominator. A system diagnosis attached to an abstention describes the application state; it does not determine whether a person would endorse the refusal.
+
+\section{Study Design}
+
+\subsection{Recovery Experiment (\texttt{config 1.31})}
+
+We used seven small English-language documents covering service limits, policy, scientific text, and an embedded adversarial instruction. The frozen set (\texttt{baseline\_v1.jsonl}) contains 24 questions designated for an answer and three for abstention. We verified the document hashes and used one indexed collection across runs. Each condition started a fresh API process and presented the questions in the same order. The runs used \texttt{config 1.31} (commit \texttt{ec7311a}), a four-bit MLX Llama 3.2 3B Instruct model, and temperature zero. Reranking, temporal filtering, and verification were enabled.
+
+We ran the caps in ascending order (0, 1, 2). Only the recovery cap varied across presets. We checked identifiers, configuration, and terminal status of all 81 analyses and counted generation starts in each trace. An earlier interrupted attempt covering nine questions was excluded. Elapsed time to observed termination used a two-second polling interval.
+
+The analysis plan specified all three paired contrasts. We counted gains and losses in agreement with $Y_i$ and used two-sided exact McNemar tests with Holm correction across the three comparisons. We report Wilson 95\% intervals for delivery and agreement, and 10,000-draw paired bootstrap percentile intervals (seed 42) for changes in agreement and mean terminal time.
+
+\subsection{External Coverage Pilots}
+
+\paragraph{Ambiguous questions (ASQA, \texttt{config 1.30}).}
+ASQA asks for long answers addressing distinct interpretations of an ambiguous question~\cite{asqa}. We drew 120 questions without replacement from 948 available records (seed 42). For each question, the first ten supplied passages from the ALCE material were joined into one document. All four settings used Llama for generation; when enabled, the verifier used the same weights. B1 used hybrid retrieval; B2 added reranking; B3 retained reranking and checked claims without targeted retrieval or recovery; Full allowed targeted retrieval and recovery. Pre-set eligibility required at least 96 joint answers and allowed Full to lose at most six answers relative to B2.
+
+\paragraph{Conflicting passages (WikiContradict, \texttt{config 1.32}).}
+WikiContradict provides questions about conflicting Wikipedia passages~\cite{hou}. The sample reused 30 questions selected with seed 42 from 253 records. B2 ran first. Full used Llama for generation and a distinct four-bit SmolLM3 3B model for verification, with up to two retries; both used reranking. Because several settings changed together, the difference describes the full configuration. An initial timed-out attempt (38 records) was excluded, and a subsequent interruption required submitting 11 remaining items; one late verifier response was reassigned to its originating request without altering stored decisions.
+
+\section{Results}
+
+\subsection{Seven Questions Consumed Every Retry (\texttt{config 1.31})}
+
+Each condition delivered 20 answers and withheld seven (Table~\ref{tab:retry}). The same four answerable questions were withheld each time, and all three expected abstentions were declined. Agreement with expected decisions was 23/27 (85.2\%, Wilson 95\% CI 67.5--94.1\%); delivery was 20/27 (74.1\%, 55.3--86.8\%).
+
+\begin{table}[htbp]
+\centering
+\caption{Observed work and terminal decisions by retry cap (\texttt{config 1.31}, MLX Llama 3.2 3B). Time includes polling. Generation counts exclude verifier and query-rewriting calls.}
+\label{tab:retry}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\rowcolor{TableHead} Cap & Drafts & Extra drafts & Delivered & Matched & Median (s) & 95th pct.\ (s)\\
+\midrule
+0 & 27 & 0 & 20/27 & 23/27 & 6.08 & 12.10\\
+1 & 34 & 7 & 20/27 & 23/27 & 6.25 & 22.28\\
+2 & 41 & 14 & 20/27 & 23/27 & 16.21 & 93.59\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All 20 delivered answers required a single generation in each run. The seven remaining questions consumed every available retry (three expected abstentions; three sharing the token-lifetime source; one containing an adversarial instruction). Every comparison had zero discordant pairs ($N_{ab}=0$), Cohen's $h=0$, exact/Holm $p=1.0$, and bootstrap CI $[0,0]$. Observed mean terminal time rose by 1.78\,s (95\% CI 0.77--2.96) from cap 0 to 1, 17.43\,s (9.63--26.63) from 1 to 2, and 19.21\,s (10.59--29.38) from 0 to 2. Among the 20 never-retried questions, median time also rose ($6.08\to 6.21\to 14.55$\,s), preventing causal latency attribution.
+
+\subsection{Which Questions Remain in a Paired Comparison?}
+
+On ASQA, B1 delivered 112 and B3 delivered 51. B2 delivered 117/120 (97.5\%, Wilson 95\% CI 92.9--99.1\%) versus 83/120 for Full (69.2\%, 60.4--76.7\%; Table~\ref{tab:paired}). Both pre-set eligibility criteria failed, so no comparative quality score is reported. Of the 34 B2-only questions, Full logged 24 low coverage (22 below support threshold, 2 responsiveness failures), 5 conflict, 4 unavailable verification, and 1 verification failure.
+
+\begin{table}[htbp]
+\centering
+\caption{Paired delivery across external pilots. Counts from Both through Neither partition all assigned questions. Difference is Full minus B2 in percentage points.}
+\label{tab:paired}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\rowcolor{TableHead} Collection & Assigned & Both & B2 only & Full only & Neither & Diff.\ (pp)\\
+\midrule
+ASQA (\texttt{config 1.30}) & 120 & 83 & 34 & 0 & 3 & $-28.3$\\
+WikiContradict (\texttt{config 1.32}) & 30 & 22 & 8 & 0 & 0 & $-26.7$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On WikiContradict, Full delivered 22/30 (73.3\%, Wilson 95\% CI 55.6--85.8\%) versus 30/30 for B2 (100\%, 88.7--100\%). On the 22 shared answers, both configurations mentioned both reference strings once, one string eight times, and neither 13 times---showing why lexical counts alone cannot judge conflict resolution.
+
+\subsection{Version-Separated Engineering Baselines (\texttt{config 1.33} vs.\ \texttt{config 1.39})}
+
+To avoid mixing revisions, Table~\ref{tab:baselines} separates the historical December 23 runs (\texttt{config 1.33}) from the complete December 24--25 three-provider baseline at \texttt{config 1.39} on the same 27-query fixture (\texttt{Recall@8 = 0.9583}, \texttt{Hit@8 = 1.0000}). Crucially, reporting \texttt{citation\_correctness} without its \texttt{(scored/completed)} denominator is misleading: Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} emitted literal placeholder \texttt{[Segment N]} in 7 exact (10 prefix) completed answers at both \texttt{1.33} and \texttt{1.39}, leaving its \texttt{1.0000} score computed over only 2/19 completed answers in both revisions.
+
+\begin{table}[htbp]
+\centering
+\caption{Frozen 27-query \texttt{baseline\_v1.jsonl} runs on one 8\,GB Apple M2, separated by actual \texttt{config\_version}. \texttt{Cit.\ Corr.} shows the \texttt{(scored/completed)} denominator. Commit \texttt{9fbcb8f} marks clean, dirt-free \texttt{config 1.39} regeneration; earlier runs infer commit by UTC timestamp.}
+\label{tab:baselines}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llccccc}
+\toprule
+\rowcolor{TableHead} Provider / Model & Config & Match & Abst. & Cit.\ Corr.\ (scored/comp.) & p50 (s) & p95 (s)\\
+\midrule
+Ollama \texttt{granite4.2:3b} & \texttt{1.33} & 22/27 & 3/3 & 0.7632 (19/19) & 13.81 & 52.87\\
+Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} & \texttt{1.33} & 20/27 & 2/3 & 1.0000 (2/19)$^{\dagger}$ & 10.75 & 24.28\\
+MLX \texttt{Llama-3.2-3B-Instruct-4bit} & \texttt{1.33} & 17/27 & 3/3 & n/a (0/14) & 6.14 & 23.56\\
+\midrule
+MLX \texttt{Llama-3.2-3B-Instruct-4bit} & \texttt{1.36} & 21/27 & 3/3 & n/a (0/18) & 10.22 & 36.68\\
+Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} & \texttt{1.36} & 16/27 & 2/3 & 0.5000 (2/15)$^{\dagger}$ & 15.09 & 20.14\\
+\midrule
+Ollama \texttt{granite4.2:3b} (\texttt{9fbcb8f}) & \texttt{1.39} & 22/27 & 3/3 & 0.7632 (19/19) & 15.11 & 38.70\\
+MLX \texttt{Llama-3.2-3B-Instruct-4bit} & \texttt{1.39} & 22/27 & 3/3 & 1.0000 (16/19) & 10.07 & 28.60\\
+Llama App \texttt{SmolLM3-3B-GGUF:Q4\_K\_M} (\texttt{9fbcb8f}) & \texttt{1.39} & 20/27 & 2/3 & 1.0000 (2/19)$^{\dagger}$ & 10.13 & 23.60\\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.96\linewidth}{\raggedright\footnotesize\color{muted}$^{\dagger}$Llama App omitted valid numeric segment IDs by printing literal \texttt{[Segment N]} placeholders (7 exact / 10 prefix in \texttt{1.33}, 4 exact in \texttt{1.36} [3 unscored + \texttt{q021} scored 0.0], 7 exact / 10 prefix in \texttt{1.39}). \texttt{MRR = 0.9722} for all runs except Llama App \texttt{1.39} (\texttt{0.9792}). No \texttt{baseline\_v1} runs exist for \texttt{ollama@1.36}, \texttt{1.37}, or \texttt{1.38}.}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{WikiContradict live pilot ($n=10$, \texttt{seed=42}, Dec 23--24). Only the Ollama JSON records \texttt{config\_version} explicitly (\texttt{1.34}); MLX revisions are inferred from timestamps.}
+\label{tab:wiki10}
+\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lccccc}
+\toprule
+\rowcolor{TableHead} Provider / Model (Prompt) & Comp. & Abst. & Degen.\ Echo & XML Leaks & p50 (s)\\
+\midrule
+Ollama \texttt{granite4.2:3b} (\texttt{1.34}, XML) & 5/10 & 4/10 & 1/10 & n/a$^{\ddagger}$ & 23.84\\
+MLX \texttt{Llama-3.2-3B} (inf.\ \texttt{1.34}, XML) & 2/10 & 8/10 & 7/10 & 2/2 comp. & 18.19\\
+MLX \texttt{Llama-3.2-3B} (inf.\ \texttt{1.35}, Plain) & 6/10 & 4/10 & 2/10 & 0/10 & 11.17\\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.96\linewidth}{\raggedright\footnotesize\color{muted}$^{\ddagger}$Ollama record omits raw answer text; 1/10 item failed with \texttt{GENERATION\_ERROR}. MLX XML leaks occurred on \texttt{q=59} and \texttt{q=70}.}
+\end{table}
+
+\section{Evidence Similarity Analysis}
+
+We examined the orientation of an embedding-similarity hallucination proxy using archived RAGTruth test predictions~\cite{niu}: 19,999 sentences (1,681 positive) in 2,700 responses from 450 sources. The score is maximum BGE-small-en-v1.5 cosine similarity between a response sentence and any sentence in its source. Preserving the original orientation (higher similarity predicting hallucination) across a 10,000-draw source-level cluster bootstrap (PCG64, seed 42, half credit for ties) yielded $\text{AUROC} = 0.294$ (95\% CI 0.277--0.311, $\text{SD}=0.0086$). Annotated sentences tended to have lower maximum similarity than unmarked ones; reversing the orientation post hoc would be exploratory. This diagnostic cannot validate the application's claim verifier or label freshly generated answers.
+
+\section{Discussion}
+
+\subsection{Key Lessons for Evaluating Selective RAG}
+
+First, counting retries matters: across \texttt{config 1.31}, every extra draft went to a question that the system ultimately withheld. Inspecting only delivered responses hides that work, while aggregate latency conflates retry overhead with run-order drift.
+
+Second, reporting overlap precedes quality comparison: restricting evaluation to jointly delivered answers drops 34 of 117 B2 answers on ASQA and 8 of 30 on WikiContradict.
+
+Third, denominator transparency and version separation are mandatory: \texttt{SmolLM3-3B} repeatedly scored \texttt{1.0000} citation correctness on only 2/19 completed answers, and earlier drafts risked presenting \texttt{config 1.33} metrics as \texttt{config 1.36}. Freezing immutable baseline JSONs with SHA-256 checksums (\texttt{SHA256SUMS}, 25/25 verified) and attributing clean run commits in \texttt{MANIFEST.json} prevents silent drift (individual rescued baseline JSONs omit a \texttt{git\_commit} key).
+
+\subsection{Threats to Validity}
+
+The retry pilot involves only seven retried questions (three sharing one source), fixed ascending order, one 8\,GB Apple M2 host, and same-weight self-verification. The ASQA pilot used supplied passages; the WikiContradict paired pilot reused exposed questions, changed multiple settings, and suffered interruptions. No human ratings of generated answers were collected; exploratory diagnostics appear in Appendix~A. Five local TimeQA mirror files differ in SHA-256 from an earlier freeze manifest despite identical byte sizes, and six auxiliary dataset files (FreshQA, HotpotQA-MRQA, RGB) are excluded locally pending provenance/license verification.
+
+A stronger causal study requires randomized/counterbalanced cap order, an independent verifier model ($\text{verifier}\neq\text{generator}$), scaled multi-model external runs, and blinded paired human evaluation with explicit insufficient-evidence labels and inter-annotator agreement ($\kappa$).
+
+\section{Conclusion}
+
+Raising the retry cap from zero to two produced 41 drafts instead of 27 without changing any of the 27 final decisions. In two external pilots, restricting review to shared answers dropped 28.3 and 26.7 percentage points of baseline coverage. At \texttt{config 1.39}, explicit citation rules raised MLX \texttt{Llama-3.2-3B} from 17/27 (unscored citations) to 22/27 (1.0000 over 16/19), while Ollama \texttt{granite4.2:3b} stayed at 22/27 (0.7632 over 19/19) and Llama App \texttt{SmolLM3-3B} stayed at 20/27 (1.0000 over only 2/19). Whether retries improve factual correctness remains open for future human evaluation.
+
+\section*{Data and Code Availability}
+
+The \href{https://github.com/MaithreshVaddi-27/Citelatch/tree/e7f902d}{CiteLatch \texttt{e7f902d} snapshot} contains the fixture corpus, recovery traces, paired summaries, rescued \texttt{config 1.33}--\texttt{1.39} baseline JSONs with \texttt{MANIFEST.json} and 25-entry \texttt{SHA256SUMS}, archived RAGTruth similarity scores, and source-resampling code. Raw ASQA and paired WikiContradict response JSONLs remain local-only; upstream datasets remain subject to their original licenses and access terms.
+
+\appendix
+\section{Exploratory Diagnostics}
+
+\paragraph{Verifier check.}
+On 100 FEVER training examples~\cite{thorne} with supplied evidence, SmolLM3 matched the stored label on 68 and left 21 unchecked (eight because a decisive verdict lacked a valid citation). Because the mirror subset is small and nonrandom, this does not establish the verifier as an independent judge.
+
+\paragraph{Earlier RAGTruth generation run.}
+An exploratory 30-item generation pilot answered 12/30 questions, with mean unsupported-content proxy 0.224 versus 0.144 for original responses (unvalidated sign-reversed similarity, training-chosen threshold, 18 abstentions excluded). We retain this unfavorable observation as a caution about selection.
+
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{2.5pt}
+\bibitem{lewis} P. Lewis et al. \href{https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html}{Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks}. \emph{NeurIPS}, 2020.
+\bibitem{kamath} A. Kamath, R. Jia and P. Liang. \href{https://aclanthology.org/2020.acl-main.503/}{Selective Question Answering under Domain Shift}. \emph{ACL}, 2020.
+\bibitem{post} N. Varshney and C. Baral. \href{https://aclanthology.org/2023.acl-long.55/}{Post-Abstention: Towards Reliably Re-Attempting the Abstained Instances in QA}. \emph{ACL}, 2023.
+\bibitem{wen} B. Wen et al. \href{https://aclanthology.org/2025.tacl-1.26/}{Know Your Limits: A Survey of Abstention in Large Language Models}. \emph{Transactions of the Association for Computational Linguistics}, 2025.
+\bibitem{peng} X. Peng, P. K. Choubey, C. Xiong and C.-S. Wu. \href{https://aclanthology.org/2025.acl-long.415/}{Unanswerability Evaluation for Retrieval Augmented Generation}. \emph{ACL}, 2025.
+\bibitem{setiawan} Y. A. Setiawan. \href{https://aclanthology.org/2026.aacl-long.153/}{Prompt-Based Abstention Fails Under Misleading Context: A Controlled Study of Small Frozen RAG Models}. \emph{AACL}, 2026.
+\bibitem{min} S. Min et al. \href{https://aclanthology.org/2023.emnlp-main.741/}{FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation}. \emph{EMNLP}, 2023.
+\bibitem{xie} Z. Xie et al. \href{https://aclanthology.org/2025.findings-naacl.158/}{FIRE: Fact-checking with Iterative Retrieval and Verification}. \emph{Findings of NAACL}, 2025.
+\bibitem{gao} T. Gao, H. Yen, J. Yu and D. Chen. \href{https://aclanthology.org/2023.emnlp-main.398/}{Enabling Large Language Models to Generate Text with Citations}. \emph{EMNLP}, 2023.
+\bibitem{ge} H. Ge, Z. Shi and Y. Nie. \href{https://aclanthology.org/2026.emnlp-main.1533/}{TrustRAG: Metadata-Governed RAG for Compliance-Oriented Question Answering}. \emph{EMNLP}, 2026.
+\bibitem{asqa} I. Stelmakh, Y. Luan, B. Dhingra and M.-W. Chang. \href{https://aclanthology.org/2022.emnlp-main.566/}{ASQA: Factoid Questions Meet Long-Form Answers}. \emph{EMNLP}, 2022.
+\bibitem{hou} Y. Hou et al. \href{https://proceedings.neurips.cc/paper_files/paper/2024/hash/c63819755591ea972f8570beffca6b1b-Abstract-Datasets_and_Benchmarks_Track.html}{WikiContradict: A Benchmark for Evaluating LLMs on Real-World Knowledge Conflicts from Wikipedia}. \emph{NeurIPS Datasets and Benchmarks}, 2024.
+\bibitem{niu} C. Niu et al. \href{https://aclanthology.org/2024.acl-long.585/}{RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models}. \emph{ACL}, 2024.
+\bibitem{thorne} J. Thorne, A. Vlachos, C. Christodoulopoulos and A. Mittal. \href{https://aclanthology.org/N18-1074/}{FEVER: a Large-scale Dataset for Fact Extraction and VERification}. \emph{NAACL-HLT}, 2018.
+\end{thebibliography}
+
+\end{document}

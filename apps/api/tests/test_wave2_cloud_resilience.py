@@ -116,6 +116,42 @@ def test_cloud_tiers_are_capped(provider):
         assert max_calls_per_analysis() == 4
 
 
+def test_effective_provider_overrides_configured_provider():
+    """Configured ollama + per-request gemini ledger => capped (spend guard)."""
+    with patch(CONFIG_PATH, return_value=_cfg("ollama", cap=4)):
+        tok = begin_analysis(provider="gemini")
+        try:
+            assert max_calls_per_analysis() == 4
+        finally:
+            end_analysis(tok)
+
+
+def test_invoke_counted_refuses_before_call_when_budget_spent():
+    """A spent budget refuses the NEXT call without invoking the provider."""
+    import asyncio
+
+    llm = MagicMock()
+    llm.model_name = "gemini-3.8-flash"
+    llm.ainvoke = AsyncMock(return_value=_response(10, 5))
+
+    async def run():
+        tok = begin_analysis(provider="gemini")
+        try:
+            await invoke_counted(llm, "hi")
+            with pytest.raises(RuntimeError, match="budget exhausted"):
+                await invoke_counted(llm, "hi")
+        finally:
+            end_analysis(tok)
+
+    with (
+        patch(CONFIG_PATH, return_value=_cfg("ollama", cap=1)),
+        patch("app.llm.llm_ledger.logger") as log,
+    ):
+        asyncio.run(run())
+    assert llm.ainvoke.await_count == 1
+    assert log.warning.call_args.kwargs["exhausted_limits"] == ["llm calls"]
+
+
 def test_budget_guard_does_not_fire_for_local_however_many_calls():
     with patch(CONFIG_PATH, return_value=_cfg("ollama")):
         tok = begin_analysis()
@@ -601,3 +637,98 @@ def test_nli_timeout_never_goes_below_the_local_floor(monkeypatch):
     monkeypatch.setattr(verifier, "NLI_PER_CALL_TIMEOUT_SECONDS", 90)
     with patch("app.config.get_model_config", return_value=_ShortCfg()):
         assert verifier._nli_timeout_seconds() == 90
+
+
+def test_dynamic_num_ctx_clamps_local_and_survives_offline_tiktoken(monkeypatch):
+    """Local providers stay clamped to num_ctx_for while offline tiktoken falls back cleanly."""
+    from app.rag.generation import dynamic_ctx
+
+    monkeypatch.setattr(dynamic_ctx, "_TIKTOKEN_OFFLINE", False)
+    monkeypatch.setattr(dynamic_ctx, "_ENCODER_CACHE", {})
+    with patch.object(dynamic_ctx.tiktoken, "get_encoding", side_effect=OSError("offline")):
+        big = "word " * 4000
+        local_ctx = dynamic_ctx.calculate_dynamic_num_ctx(big, "", "q", 512, "ollama", "gemma3:1b")
+        cloud_ctx = dynamic_ctx.calculate_dynamic_num_ctx(
+            big, "", "q", 512, "gemini", "gemini-2.5-flash"
+        )
+
+    assert local_ctx == 4096
+    assert cloud_ctx > 4096
+    monkeypatch.setattr(dynamic_ctx, "_TIKTOKEN_OFFLINE", False)
+
+
+@pytest.mark.asyncio
+async def test_cloud_cap_reserves_inflight_calls_and_counts_failed_attempts():
+    import asyncio
+
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def fail(_payload):
+        started.set()
+        await release.wait()
+        raise TimeoutError
+
+    llm = MagicMock()
+    llm.ainvoke = AsyncMock(side_effect=fail)
+    token = begin_analysis(provider="gemini")
+    try:
+        with patch(CONFIG_PATH, return_value=_cfg("gemini", cap=1)):
+            pending = asyncio.create_task(invoke_counted(llm, "first"))
+            await started.wait()
+            try:
+                assert calls_remaining() == 0
+                with pytest.raises(RuntimeError, match="budget exhausted"):
+                    await invoke_counted(llm, "second")
+            finally:
+                release.set()
+                with pytest.raises(TimeoutError):
+                    await pending
+            assert llm_budget_exhausted()
+            assert llm.ainvoke.await_count == 1
+            usage = current_ledger().token_usage()
+            assert usage["calls"] == 0
+            assert usage["by_stage"]["other"]["failed_calls"] == 1
+    finally:
+        end_analysis(token)
+
+
+@pytest.mark.asyncio
+async def test_structured_calls_use_underlying_model_and_keep_metadata_local():
+    client = MagicMock(model="verifier-3b")
+    wrapped = MagicMock()
+    wrapped.ainvoke = AsyncMock(return_value=_response())
+    token = begin_analysis(provider="mlx")
+    try:
+        with patch("app.llm.llm_ledger.perf_counter_ns", side_effect=[0, 12_000_000]):
+            await invoke_counted(
+                wrapped, "question", usage_stage="verification", usage_source=client
+            )
+        wrapped.ainvoke.assert_awaited_once_with("question")
+        usage = current_ledger().token_usage()
+        assert usage["calls"] == 1
+        assert usage["by_model"] == {"verifier-3b": 1}
+        assert usage["by_stage"]["verification"] == {
+            "calls": 1,
+            "failed_calls": 0,
+            "elapsed_ms": 12,
+        }
+    finally:
+        end_analysis(token)
+
+
+@pytest.mark.asyncio
+async def test_bad_token_metadata_cannot_refund_a_completed_call():
+    response = _response()
+    response.usage_metadata["input_tokens"] = "unavailable"
+    llm = MagicMock(ainvoke=AsyncMock(return_value=response))
+    token = begin_analysis(provider="gemini")
+    try:
+        with patch(CONFIG_PATH, return_value=_cfg("gemini", cap=1)):
+            assert await invoke_counted(llm, "hello") is response
+            assert calls_remaining() == 0
+        usage = current_ledger().token_usage()
+        assert usage["by_model"] == {"unknown": 1}
+        assert usage["by_stage"]["other"]["calls"] == 1
+    finally:
+        end_analysis(token)

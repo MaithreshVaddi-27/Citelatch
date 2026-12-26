@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRUSTRAG — the full accuracy evaluation matrix.
+# CiteLatch — the full accuracy evaluation matrix.
 #
 # Runs the 33-probe ground truth (27 answerable + 6 unanswerable) against
 # every model configuration the project has measured, with the same corpus,
@@ -12,7 +12,7 @@
 #   bash scripts/eval/run_matrix.sh            # all six configurations
 #   bash scripts/eval/run_matrix.sh gemma3     # only the gemma3 runs
 #
-# Artifacts: eval_accuracy_<label>.json, one per configuration.
+# Artifacts: eval_accuracy_v2_<label>.json, one per configuration.
 
 set -uo pipefail
 
@@ -48,17 +48,13 @@ trap restore EXIT INT TERM
 ONLY="${1:-all}"
 
 stop_api() {
-  # `pkill -f` is not available on Windows; the health probe below is the
-  # authority anyway. Prefer a recorded PID, then a best-effort pkill.
+  # Kill ONLY the PID this script recorded. Pattern kills (pkill -f, or
+  # taskkill //IM python.exe on Windows) would destroy unrelated dev servers
+  # and, on Windows, every Python process on the machine.
   if [ -n "${API_PID:-}" ]; then
     kill "$API_PID" 2>/dev/null || true
     wait "$API_PID" 2>/dev/null || true
     API_PID=""
-  fi
-  if command -v pkill >/dev/null 2>&1; then
-    pkill -f "uvicorn app.main:app" 2>/dev/null || true
-  elif command -v taskkill >/dev/null 2>&1; then
-    taskkill //F //IM python.exe 2>/dev/null || true
   fi
   sleep 3
 }
@@ -124,10 +120,10 @@ run() {
   local model="$1"; shift
   echo "── $label"
   ( cd "$API_DIR" && "$PY" scripts/eval/eval_accuracy.py \
-      --out "eval_accuracy_${label}.json" \
+      --out "eval_accuracy_v2_${label}.json" \
       --label "$label" \
       --provider "$provider" \
-      --model "$model" ) 2>&1 | grep -E '"(label|answer_accuracy|abstention_accuracy|answerable_answered|unanswerable_abstained|recall_at_k|precision_at_k|mrr|mean_latency_ms)"' || echo "  RUN FAILED: $label"
+      --model "$model" ) 2>&1 | grep -E '"(label|n_probes|n_scored|scored_fraction|answer_accuracy|abstention_accuracy|answerable_answered|unanswerable_abstained|recall_at_k|precision_at_k|mrr|mean_scored_latency_ms)"' || echo "  RUN FAILED: $label"
 }
 
 want() {
@@ -175,4 +171,4 @@ fi
 cp "$MODELS_YAML_BACKUP" "$MODELS_YAML"
 start_api DEEP_REASONING_MODE=true LLM_VERIFICATION_THINKING=false
 echo
-echo "artifacts: $API_DIR/eval_accuracy_*.json"
+echo "artifacts: $API_DIR/eval_accuracy_v2_*.json"

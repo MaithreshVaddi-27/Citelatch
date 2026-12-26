@@ -1,5 +1,5 @@
 """
-TRUSTRAG API — Knowledge Base routes.
+CiteLatch API — Knowledge Base routes.
 """
 
 from __future__ import annotations
@@ -16,18 +16,22 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     File,
+    Query,
     UploadFile,
     status,
 )
 
 from app.api.deps import get_current_user
-from app.api.v1.schemas.kb import DocResponse, KBCreate, KBResponse
+from app.api.v1.schemas.kb import DocResponse, KBCreate, KBResponse, KBRollbackResponse
 from app.config import get_model_config
+from app.observability.logging import get_logger
 from app.rag.ingestion.chunking_strategies import get_chunking_strategy
 from app.rag.ingestion.parser import parse_document
 from app.rag.ingestion.pipeline import index_parsed_chunks
 from app.security.exceptions import FileTooLargeError, UnsupportedFormatError
 from app.services import kb_service
+
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/knowledge-bases", tags=["knowledge-bases"])
 
@@ -48,13 +52,11 @@ async def create_kb_endpoint(
 @router.get("", response_model=list[KBResponse], summary="List all user knowledge bases")
 async def list_kbs_endpoint(
     current_user: Mapping[str, Any] = Depends(get_current_user),
-    limit: int = 200,
-    skip: int = 0,
+    limit: int = Query(200, ge=1, le=500, description="Max records to return"),
+    skip: int = Query(0, ge=0, description="Records to skip for pagination"),
 ) -> list[KBResponse]:
     """List all knowledge bases owned by the authenticated user."""
-    return await kb_service.list_kbs(
-        str(current_user["_id"]), limit=min(limit, 500), skip=max(skip, 0)
-    )
+    return await kb_service.list_kbs(str(current_user["_id"]), limit=limit, skip=skip)
 
 
 @router.get("/{kb_id}", response_model=KBResponse, summary="Retrieve knowledge base metadata")
@@ -83,28 +85,33 @@ async def delete_kb_endpoint(
 )
 async def create_snapshot_endpoint(
     kb_id: str,
-    version: str = "1.0",
+    version: str = Query("1.0", min_length=1, max_length=32),
     current_user: Mapping[str, Any] = Depends(get_current_user),
 ) -> KBResponse:
-    """Copy documents, chunks, and vectors into a versioned snapshot KB."""
+    """Copy documents, chunks, vectors, and referenced OCR images.
+
+    The source may have at most 10,000 documents and 10,000 chunks, and
+    must have no pending or processing uploads.
+    """
     return await kb_service.create_kb_snapshot(kb_id, str(current_user["_id"]), version=version)
 
 
 @router.post(
     "/{kb_id}/rollback/{snapshot_id}",
-    response_model=KBResponse,
+    response_model=KBRollbackResponse,
     summary="Roll back a knowledge base to a snapshot",
 )
 async def rollback_kb_endpoint(
     kb_id: str,
     snapshot_id: str,
     current_user: Mapping[str, Any] = Depends(get_current_user),
-) -> KBResponse:
+) -> KBRollbackResponse:
     """Restore the snapshot's state as the live KB.
 
-    The restored KB keeps the *snapshot's* id, not the original live id —
-    clients must swap to the returned id. Refuses snapshots with no searchable
-    vectors (409) instead of restoring an empty KB.
+    Use the returned ID even if cleanup_incomplete is true. In that case the
+    original needs separate cleanup; do not repeat the rollback.
+    An unverified or inconsistent snapshot returns 409 without removing the
+    live KB. Legacy snapshots without a completion record cannot be promoted.
     """
     return await kb_service.rollback_kb_to_snapshot(kb_id, snapshot_id, str(current_user["_id"]))
 
@@ -117,12 +124,12 @@ async def rollback_kb_endpoint(
 async def list_documents_endpoint(
     kb_id: str,
     current_user: Mapping[str, Any] = Depends(get_current_user),
-    limit: int = 200,
-    skip: int = 0,
+    limit: int = Query(200, ge=1, le=500, description="Max records to return"),
+    skip: int = Query(0, ge=0, description="Records to skip for pagination"),
 ) -> list[DocResponse]:
     """List all documents registered in this knowledge base."""
     return await kb_service.list_kb_documents(
-        kb_id, str(current_user["_id"]), limit=min(limit, 500), skip=max(skip, 0)
+        kb_id, str(current_user["_id"]), limit=limit, skip=skip
     )
 
 
@@ -185,9 +192,7 @@ async def _ingest_content(
                 },
             )
     except Exception as exc:
-        import logging as _logging
-
-        _logging.getLogger(__name__).debug("OCR stats persist skipped: %s", exc)
+        logger.debug("OCR stats persist skipped", error=str(exc))
 
     # Indexing runs in the background: the client gets a document record back
     # immediately and the knowledge base becomes searchable shortly after.

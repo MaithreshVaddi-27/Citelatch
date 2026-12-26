@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TRUSTRAG — Pre-backend bootstrap (run before uvicorn / docker compose).
+CiteLatch — Pre-backend bootstrap (run before uvicorn / docker compose).
 
 What it does:
   1. Ensures ONNX embedding + reranker weights are cached locally
@@ -46,8 +46,8 @@ def _start_command() -> str:
     user a command that could not work.
     """
     if sys.platform == "win32":
-        return r"cd apps\api && .venv\Scripts\python -m uvicorn app.main:app --port 8000 --reload"
-    return "cd apps/api && .venv/bin/uvicorn app.main:app --port 8000 --reload"
+        return r".\apps\api\.venv\Scripts\python.exe scripts\serve.py serve --skip-ollama"
+    return "apps/api/.venv/bin/python scripts/serve.py serve --skip-ollama"
 
 
 def _ensure_onnx(argv: list[str]) -> int:
@@ -85,7 +85,7 @@ def main() -> int:
     force = "--force" in args
     skip_discovery = "--skip-discovery" in args
 
-    print("[bootstrap] TRUSTRAG pre-backend bootstrap")
+    print("[bootstrap] CiteLatch pre-backend bootstrap")
 
     # ── Phase 1: ONNX weights (the slow part on first run, ~1s when cached) ──
     forward = []
@@ -99,21 +99,21 @@ def main() -> int:
     if rc != 0:
         if verify:
             print(
-                "[bootstrap] NOT READY — run without --verify to download/export",
+                "[bootstrap] NOT READY - run without --verify to download/export",
                 file=sys.stderr,
             )
             return 1
         print("[bootstrap] ONNX ensure failed", file=sys.stderr)
         return 1
     if verify:
-        print("[bootstrap] READY ✓ (verify only, nothing downloaded)")
+        print("[bootstrap] READY (verify only, nothing downloaded)")
 
     # ── Phase 2: LLM discovery snapshot (fast, best-effort) ──
     if not skip_discovery and not verify:
         _seed_discovery()
 
     if not verify:
-        print("[bootstrap] READY ✓ — start the backend:")
+        print("[bootstrap] READY - start the local stack:")
         print(f"  {_start_command()}")
     return 0
 

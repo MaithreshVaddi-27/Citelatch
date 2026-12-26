@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Configuration and settings unit tests.
+CiteLatch — Configuration and settings unit tests.
 
 Tests for:
   - models.yaml loads and validates correctly
@@ -173,12 +173,57 @@ class TestModelConfig:
             expected = yaml.safe_load(f)["optimization"]["kv_cache_quantization"]
         assert cfg.kv_cache_quantization == expected
 
-    def test_mlx_model_for_prefers_yaml_default(self, monkeypatch) -> None:
-        """llm_model_for('mlx') resolves the yaml model_mlx default."""
-        monkeypatch.delenv("MLX_MODEL", raising=False)
+    @pytest.mark.parametrize(
+        ("system", "machine", "provider", "model"),
+        [
+            ("Darwin", "arm64", "mlx", "mlx-community/Llama-3.2-3B-Instruct-4bit"),
+            ("Darwin", "x86_64", "ollama", "granite4.2:3b"),
+            ("Windows", "AMD64", "ollama", "granite4.2:3b"),
+            ("Linux", "aarch64", "ollama", "granite4.2:3b"),
+            ("Linux", "x86_64", "ollama", "granite4.2:3b"),
+        ],
+    )
+    def test_shipped_provider_and_model_defaults(
+        self, monkeypatch, system, machine, provider, model
+    ):
+        monkeypatch.setattr("platform.system", lambda: system)
+        monkeypatch.setattr("platform.machine", lambda: machine)
+        for var in (
+            "AI_PROVIDER",
+            "LLM_PROVIDER",
+            "MLX_MODEL",
+            "OLLAMA_MODEL",
+            "LLAMACPP_MODEL",
+            "LLAMA_CPP_MODEL",
+        ):
+            monkeypatch.setenv(var, "")
         cfg = self._make_config()
-        assert cfg.llm_model_for("mlx") == "mlx-community/Llama-3.2-1B-Instruct-4bit"
-        assert cfg.verification_model_for("mlx") == "mlx-community/Llama-3.2-1B-Instruct-4bit"
+        assert (cfg.llm_provider, cfg.llm_model) == (provider, model)
+        assert (cfg.verification_provider, cfg.verification_model) == (provider, model)
+
+    def test_explicit_provider_and_model_override_host_defaults(self, monkeypatch):
+        from app.config import ModelConfig
+
+        monkeypatch.setattr("platform.system", lambda: "Darwin")
+        monkeypatch.setattr("platform.machine", lambda: "arm64")
+        monkeypatch.setenv("AI_PROVIDER", " ")
+        monkeypatch.setenv("LLM_PROVIDER", "")
+        with _MODELS_YAML.open() as f:
+            data = yaml.safe_load(f)
+        data["llm"]["provider"] = "ollama"
+        data["verification"]["provider"] = "llama-cpp"
+        cfg = ModelConfig(data)
+        assert cfg.llm_provider == "ollama"
+        assert cfg.verification_provider == "llama_cpp"
+        monkeypatch.setenv("LLM_PROVIDER", "llamacpp")
+        monkeypatch.setenv("LLAMACPP_MODEL", "")
+        monkeypatch.setenv("LLAMA_CPP_MODEL", "custom-gguf")
+        assert (cfg.llm_provider, cfg.llm_model) == ("llama_cpp", "custom-gguf")
+        assert (cfg.verification_provider, cfg.verification_model) == ("llama_cpp", "custom-gguf")
+        monkeypatch.setenv("AI_PROVIDER", "OLLAMA")
+        monkeypatch.setenv("OLLAMA_MODEL", "custom:tag")
+        assert (cfg.llm_provider, cfg.llm_model) == ("ollama", "custom:tag")
+        assert (cfg.verification_provider, cfg.verification_model) == ("ollama", "custom:tag")
 
     def test_mlx_model_for_env_override_wins(self, monkeypatch) -> None:
         """MLX_MODEL env beats the yaml default (exact id the server serves)."""
@@ -186,6 +231,21 @@ class TestModelConfig:
         cfg = self._make_config()
         assert cfg.llm_model_for("mlx") == "mlx-community/LFM2.5-1.2B-Instruct-4bit"
         assert cfg.verification_model_for("mlx") == "mlx-community/LFM2.5-1.2B-Instruct-4bit"
+
+    def test_mlx_verifier_is_separate_from_generator_and_cloud(self, monkeypatch) -> None:
+        from app.llm import model_registry
+
+        monkeypatch.setenv("MLX_MODEL", "generator")
+        monkeypatch.setenv("VERIFICATION_MODEL", "cloud")
+        monkeypatch.setenv("MLX_VERIFICATION_MODEL", " verifier ")
+        cfg = self._make_config()
+        assert cfg.llm_model_for("mlx") == "generator"
+        assert cfg.verification_model_for("mlx") == "verifier"
+        monkeypatch.setattr(model_registry, "_create_llm", lambda **kwargs: kwargs["model"])
+        assert model_registry.get_verification_model("mlx") == "verifier"
+        assert model_registry.get_verification_model("mlx", "other") == "other"
+        monkeypatch.setenv("MLX_VERIFICATION_MODEL", " ")
+        assert cfg.verification_model_for("mlx") == "generator"
 
     def test_mlx_base_url_default_and_env(self, monkeypatch) -> None:
         """MLX uses dedicated port 8080; env overrides it."""
@@ -196,6 +256,28 @@ class TestModelConfig:
         assert get_settings().mlx_base_url == "http://127.0.0.1:8080/v1"
         monkeypatch.setenv("MLX_BASE_URL", "http://127.0.0.1:8091/v1")
         assert get_settings().mlx_base_url == "http://127.0.0.1:8091/v1"
+
+    def test_eval_arm_switches_default_on(self, monkeypatch) -> None:
+        """E0 arms default to production behavior; env turns them off."""
+        for var in ("VERIFICATION_ENABLED", "TEMPORAL_FILTER_ENABLED", "MAX_CLAIM_RETRIEVALS"):
+            monkeypatch.delenv(var, raising=False)
+        cfg = self._make_config()
+        assert cfg.verification_enabled is True
+        assert cfg.temporal_filter_enabled is True
+        assert cfg.tier_caps("ollama")["max_claim_retrievals"] > 0
+
+    def test_eval_arm_switches_env_off(self, monkeypatch) -> None:
+        monkeypatch.setenv("VERIFICATION_ENABLED", "0")
+        monkeypatch.setenv("TEMPORAL_FILTER_ENABLED", "0")
+        monkeypatch.setenv("MAX_CLAIM_RETRIEVALS", "0")
+        cfg = self._make_config()
+        assert cfg.verification_enabled is False
+        assert cfg.temporal_filter_enabled is False
+        assert cfg.max_claim_retrievals == 0
+        assert cfg.tier_caps("ollama")["max_claim_retrievals"] == 0
+        snap = cfg.as_snapshot()
+        assert snap["verification_enabled"] is False
+        assert snap["temporal_filter_enabled"] is False
 
 
 # ─── Settings tests ───────────────────────────────────────────────────────────
@@ -369,7 +451,7 @@ class TestAnalysisModelPolicy:
     def test_current_gemini_model_is_allowed(self) -> None:
         """Cloud allowlists come from models.yaml, not a hardcoded set.
 
-        Regression for: gemini-3.8-flash (shipped in models.yaml +
+        Regression for: a newly shipped Gemini model (models.yaml +
         recent Gemini releases) was rejected with "Model is not enabled
         for provider 'gemini'" because the schema hardcoded the previous
         generation's model IDs.
@@ -377,14 +459,15 @@ class TestAnalysisModelPolicy:
         from app.api.v1.schemas.analysis import AnalysisCreate
         from app.config import get_model_config
 
-        assert "gemini-3.8-flash" in get_model_config().supported_gemini_models
+        current = get_model_config().llm_model_for("gemini")
+        assert current in get_model_config().supported_gemini_models
         request = AnalysisCreate(
             knowledge_base_id="64ee39d09c6292376e191983",
             query="Describe the knowledge base and its contents",
             llm_provider="gemini",
-            llm_model="gemini-3.8-flash",
+            llm_model=current,
         )
-        assert request.llm_model == "gemini-3.8-flash"
+        assert request.llm_model == current
 
     def test_unknown_gemini_model_still_rejected(self) -> None:
         """The yaml-driven allowlist must still block arbitrary cloud models."""

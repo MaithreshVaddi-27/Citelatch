@@ -1,0 +1,20 @@
+{
+  "scope": "Local development only. All rows of the auxiliary FEVER training mirror. One singleton call per claim in source order, only title and supplied evidence sentences as context. No threshold tuning, substitution or exclusion.",
+  "served": {
+    "mlx-community/SmolLM3-3B-4bit": 100
+  },
+  "files": {
+    "driver-sources.json": "b582b00233e0ca16a7f752591d5969d437d3c577f156864313e5c7f465f1f226",
+    "models.json": "33f27f965dbef2e50f7d4370639bc55217a84d54f16632919023120271917804",
+    "plan.json": "12315ca00ac521115a31128a39baa38447925d8fbfefe7839a1c8e4de5fa0642",
+    "predictions.jsonl": "b42f7f8628446a467d0e12768a125dc78fa1c27c6c71d623c6d4930f52a2dc77",
+    "score.py": "181f9dae73dde0383b30ebde3ceb0db9e842b56a1eedb124b61c11761ca9f1c6",
+    "summary.json": "67eec2914f726d4229e71b4ed527184a6653d43a680f3a0e919e92c458ec9049",
+    "trace.jsonl": "761408645b4913eef1d091f66e2315aa284b5f5303555e0ca123c1c1aaceb574"
+  },
+  "private": {
+    "observations.jsonl": "999f18e1652c6d8ecdbcf953278b798a94b83e8e5313dc0f491cb14e0a77a224",
+    "direct.log": "2959b9cd88d87248c0da50eca1bcc7fb9e683079acab3433ffe52a7f75bd6127",
+    "mlx.log": "58bc8e04e4843a5630a5c292497594f5882cd2ebd520d09c59b52fdddb195719"
+  }
+}

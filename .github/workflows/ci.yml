@@ -5,7 +5,7 @@ on:
     # The feature branch is listed so its pushes are validated by the same
     # matrix — including the Windows + macOS cross-platform smoke — instead of
     # waiting for a pull request.
-    branches: [main, develop, ui-redesign, feature/trustrag-refined]
+    branches: [main, develop, ui-redesign, feature/trustrag-refined, feature/citelatch-rebrand]
   pull_request:
     branches: [main, develop, ui-redesign]
   workflow_dispatch:
@@ -28,17 +28,17 @@ jobs:
         working-directory: apps/api
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
           cache: pip
 
-      - name: Install ruff and mypy
+      - name: Install ruff
         # Pinned: unpinned `ruff` broke CI when 0.16.9 added E402 coverage
         # (conftest import order). Bump deliberately with a lint pass.
-        run: pip install "ruff==0.16.9" mypy
+        run: pip install "ruff==0.16.9"
 
       - name: Lint
         run: ruff check app/ tests/ scripts/
@@ -54,12 +54,6 @@ jobs:
         working-directory: ./
         run: ruff check scripts/ && ruff format --check scripts/
 
-      - name: Type check (mypy ratchet)
-        # N-94: mypy was configured but never run, so its 48-error backlog was
-        # invisible. Fails only on NEW errors (ceiling ratchets down over time).
-        working-directory: ./
-        run: ./scripts/checks/typecheck_ratchet.sh
-
       - name: Port registry drift check
         run: python3 ../../scripts/checks/apply_ports.py --check
 
@@ -72,15 +66,27 @@ jobs:
         working-directory: apps/api
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
-          cache: pip
 
-      - name: Install dependencies
-        run: pip install -e ".[dev]"
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+
+      - name: Install locked dependencies (uv.lock + dev)
+        # I-03: match the shipped image's lockfile graph (uv.lock) instead of
+        # loose pip ranges. mypy==2.3.1 is already pinned in uv.lock.
+        run: |
+          uv export --frozen --extra dev --no-emit-project --format requirements-txt \
+            --output-file "${{ runner.temp }}/requirements-ci.txt"
+          uv pip install --system --require-hashes -r "${{ runner.temp }}/requirements-ci.txt"
+          uv pip install --system --no-deps -e .
+
+      - name: Type check (mypy ratchet)
+        # Run with the API's typed dependencies installed.
+        working-directory: ./
+        run: ./scripts/checks/typecheck_ratchet.sh
 
       - name: Validate configuration
         # Ensures models.yaml is valid YAML and has required sections
@@ -100,7 +106,7 @@ jobs:
         # Tests use mocking/monkeypatch — no live services required
         run: pytest tests/ -v --no-header
         env:
-          JWT_SECRET: ${{ secrets.JWT_SECRET || 'test-secret-minimum-32-chars-long-padding' }}
+          JWT_SECRET: test-secret-minimum-32-chars-long-padding
           GEMINI_API_KEY: test-key
           MONGODB_URI: mongodb://localhost:27017
           QDRANT_URL: http://localhost:6333
@@ -114,15 +120,15 @@ jobs:
         working-directory: apps/api
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
           cache: pip
 
       - name: Install PyYAML only
-        run: pip install pyyaml
+        run: pip install pyyaml==6.0.4
 
       - name: Validate models.yaml schema
         run: |
@@ -155,15 +161,15 @@ jobs:
         working-directory: apps/web
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -190,9 +196,9 @@ jobs:
         working-directory: apps/web
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
@@ -205,7 +211,7 @@ jobs:
         run: npm run build
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: web-dist
           path: apps/web/dist/
@@ -226,21 +232,34 @@ jobs:
     timeout-minutes: 25
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
-      - name: Install backend (main deps only)
-        run: pip install -e .
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+
+      - name: Install locked backend and test tools (uv.lock + dev)
         working-directory: apps/api
+        run: |
+          uv export --frozen --extra dev --no-emit-project --format requirements-txt --output-file "${{ runner.temp }}/requirements-ci.txt"
+          uv pip install --system --require-hashes -r "${{ runner.temp }}/requirements-ci.txt"
+          uv pip install --system --no-deps -e .
+
+      - name: Exercise launcher and offline bootstrap contracts
+        run: python -m pytest -q --no-cov tests/test_serve_launcher.py tests/test_setup_models.py
+        working-directory: apps/api
+
+      - name: Check PowerShell argument forwarding
+        if: runner.os == 'Windows'
+        run: ./scripts/serve.ps1 serve --skip-ollama --detach --help
 
       - name: Backend import + config smoke
         run: |
@@ -285,29 +304,42 @@ jobs:
           --health-start-period 10s
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
-          cache: pip
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
-      - name: Install backend dependencies
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+
+      - name: Install locked backend dependencies (uv.lock + dev)
         working-directory: apps/api
-        run: pip install -e ".[dev]"
+        run: |
+          uv export --frozen --extra dev --no-emit-project --format requirements-txt \
+            --output-file "${{ runner.temp }}/requirements-ci.txt"
+          uv pip install --system --require-hashes -r "${{ runner.temp }}/requirements-ci.txt"
+          uv pip install --system --no-deps -e .
+
+      - name: Run live-store integration tests (MongoDB + embedded Qdrant)
+        # P1-6: real mongo:7 service container + real embedded Qdrant (not mocked).
+        working-directory: apps/api
+        env:
+          RUN_LIVE_INTEGRATION: "1"
+          LIVE_MONGO_URI: mongodb://127.0.0.1:27017
+        run: pytest tests/test_live_stores_integration.py -v --no-cov
 
       - name: Start backend API
         working-directory: apps/api
         env:
-          JWT_SECRET: ${{ secrets.JWT_SECRET || 'test-secret-minimum-32-chars-long-padding' }}
+          JWT_SECRET: test-secret-minimum-32-chars-long-padding
           MONGODB_URI: mongodb://127.0.0.1:27017
-          MONGODB_DATABASE: trustrag_e2e
+          MONGODB_DATABASE: citelatch_e2e
           QDRANT_URL: local
           APP_ENV: development
           CORS_ORIGINS: http://localhost:5173
@@ -368,7 +400,7 @@ jobs:
 
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-report
           path: |
@@ -388,21 +420,21 @@ jobs:
       security-events: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Build Docker image (runtime stage)
         # NOTE: defaults.run.working-directory does NOT apply to `uses:` steps —
         # context/file must be repo-root-relative.
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
           context: apps/api
           file: apps/api/Dockerfile
           target: runtime
           load: true
-          tags: trustrag-api:test
+          tags: citelatch-api:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -412,9 +444,9 @@ jobs:
         # Security-tab alerts (SARIF upload) instead of a hard gate — the
         # blocking security signal stays in the Security workflow
         # (pip-audit --strict, npm audit, Bandit).
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: trustrag-api:test
+          image-ref: citelatch-api:test
           format: sarif
           output: apps/api/trivy-results.sarif
           ignore-unfixed: true
@@ -422,14 +454,14 @@ jobs:
           exit-code: "0"
 
       - name: Upload Trivy results to code scanning
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
         with:
           sarif_file: apps/api/trivy-results.sarif
           category: trivy-container
 
       - name: Upload Trivy report artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: trivy-results
           path: apps/api/trivy-results.sarif
@@ -460,18 +492,23 @@ jobs:
           --health-start-period 10s
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Create test env file
         # compose declares `env_file: .env`; the checkout never contains it
         # (secrets are local only), so CI must provide a throwaway one.
         run: |
-          cat > .env <<'EOF'
-          JWT_SECRET=test-secret-minimum-32-chars-long-padding
+          umask 077
+          jwt_secret=$(openssl rand -hex 32)
+          qdrant_key=$(openssl rand -hex 32)
+          echo "::add-mask::$jwt_secret"
+          echo "::add-mask::$qdrant_key"
+          cat > .env <<EOF
+          JWT_SECRET=$jwt_secret
           MONGODB_URI=mongodb://host.docker.internal:27017
-          MONGODB_DATABASE=trustrag_compose_smoke
+          MONGODB_DATABASE=citelatch_compose_smoke
           QDRANT_URL=http://qdrant:6333
-          QDRANT_API_KEY=trustrag-dev-key-change-me
+          QDRANT_API_KEY=$qdrant_key
           APP_ENV=development
           EOF
 
@@ -481,30 +518,84 @@ jobs:
       - name: Build API image
         run: docker compose build api
 
-      - name: Boot api + qdrant and probe readiness
+      - name: Boot api + qdrant and verify CRUD, restart persistence, and recovery
         run: |
           set -euo pipefail
+          trap 'docker compose down -v --remove-orphans || true' EXIT
           mkdir -p apps/api/.model_cache
           if ! docker compose up -d qdrant api; then
             echo "compose failed to start; qdrant state and logs:"
             docker compose ps -a
             docker compose logs --tail=120 qdrant
-            docker compose down
             exit 1
           fi
+          ready=0
           for i in $(seq 1 90); do
             if curl -sf http://localhost:8000/api/v1/health/ready > /dev/null 2>&1; then
-              echo "api ready after ${i}s"
-              docker compose logs --tail=60 api
-              docker compose down
-              exit 0
+              echo "api ready after ${i} probes"
+              ready=1
+              break
             fi
             sleep 2
           done
-          docker compose logs --tail=120 api
-          docker compose down
-          echo "api never became ready"
-          exit 1
+          if [ "$ready" -ne 1 ]; then
+            docker compose logs --tail=120 api
+            echo "api never became ready"
+            exit 1
+          fi
+
+          # Real Mongo write/read smoke (register -> login -> create KB -> read KB)
+          smoke_pass="SmokePass1!$(openssl rand -hex 8)"
+          echo "::add-mask::$smoke_pass"
+          curl -sf -X POST http://localhost:8000/api/v1/auth/register \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"smoke@example.com\",\"password\":\"${smoke_pass}\",\"full_name\":\"CI Smoke\"}" > /dev/null
+          token=$(curl -sf -X POST http://localhost:8000/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"smoke@example.com\",\"password\":\"${smoke_pass}\"}" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+          echo "::add-mask::$token"
+          kb_id=$(curl -sf -X POST http://localhost:8000/api/v1/knowledge-bases \
+            -H "Authorization: Bearer ${token}" \
+            -H 'Content-Type: application/json' \
+            -d '{"name":"compose-smoke-kb","description":"persistence check"}' \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
+          echo "created kb_id=${kb_id}"
+
+          # Persistence across API restart
+          docker compose restart api
+          ready=0
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:8000/api/v1/health/ready > /dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          [ "$ready" -eq 1 ] || (echo "api did not recover after restart"; exit 1)
+          kb_name=$(curl -sf "http://localhost:8000/api/v1/knowledge-bases/${kb_id}" \
+            -H "Authorization: Bearer ${token}" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['name'])")
+          [ "$kb_name" = "compose-smoke-kb" ] || (echo "persistence mismatch: $kb_name"; exit 1)
+          echo "persistence across api restart OK"
+
+          # Failure & recovery (stop qdrant -> 503, start qdrant -> 200)
+          docker compose stop qdrant
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/v1/health/ready)
+          [ "$code" = "503" ] || (echo "expected 503 when qdrant down, got $code"; exit 1)
+          echo "degraded 503 check OK"
+          docker compose start qdrant
+          recovered=0
+          for i in $(seq 1 45); do
+            if curl -sf http://localhost:8000/api/v1/health/ready > /dev/null 2>&1; then
+              recovered=1
+              break
+            fi
+            sleep 2
+          done
+          [ "$recovered" -eq 1 ] || (echo "api did not recover after qdrant restart"; exit 1)
+          echo "qdrant recovery 200 check OK"
+          docker compose logs --tail=40 api
 
   # ── Gate ──────────────────────────────────────────────────────────────────
   ci-gate:

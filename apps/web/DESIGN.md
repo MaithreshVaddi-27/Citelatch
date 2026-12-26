@@ -1,15 +1,8 @@
-# TrustRAG — Frontend Design System
+# CiteLatch web design
 
-> **Canonical documentation:** [`docs/design/dark-luxury/`](../../docs/design/dark-luxury/)
-> — the complete system, split by concern: foundations, tokens, components,
-> patterns, accessibility, voice, migration and verification. This file is the
-> short version for working in the app.
+Use the [design system](../../docs/design/dark-luxury/README.md) for component patterns, accessibility and voice. The workbench uses a dark palette with silver text and crimson accents.
 
-**Direction:** Obsidian Black × Chrome Silver × Laser Crimson.
-Luxury editorial × Apple precision × Linear simplicity × enterprise sophistication.
-**Strictly dark.** There is no light theme and the tokens expose no light values.
-
----
+Use real API values on the dashboard. Preserve zero values and distinguish missing data from loading, errors and empty history. See [dashboard definitions](../../README.md#read-the-dashboard).
 
 ## 1. The palette
 
@@ -38,7 +31,7 @@ Crimson marks four things. Used anywhere else it stops meaning anything.
 
 1. A caught contradiction — the verdict, its record edge, its seal.
 2. The active selection — the sidebar's left rule, the active tab, the
-   active scenario, the TrustRAG column in the comparison matrix.
+   active scenario, the CiteLatch column in the comparison matrix.
 3. A live status — the engine dot, the "unrecoverable" outcome.
 4. Keyboard focus.
 
@@ -324,8 +317,8 @@ Silver ring (the corpus). The single Laser Crimson point sits at the centre of t
 half — support is the overlap; everything outside it is unsupported. Flat linework, one
 accent, drawn from the same palette as the interface.
 
-- Master: `brand/trustrag-symbol.svg` · usage board: `brand/brand-board.png` · docs: `brand/README.md`
-- Rendered in the app by `src/components/common/TrustRagLogo.jsx` (`TrustRagEmblem`)
+- Master: `assets/brand/trustrag-symbol.svg` · usage board: `assets/brand/brand-board.png` · docs: `assets/brand/README.md`
+- Rendered in the app by `src/components/shared/CiteLatchLogo.jsx` (`CiteLatchEmblem`)
 - Web/app icons: `public/icons/`, wired through `index.html` and `public/manifest.json`
 
 Rules: clear space = the crimson point's diameter; minimum 20 px for the mark, 16 px for the

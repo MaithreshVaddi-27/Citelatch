@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TRUSTRAG — Ensure ONNX models are present in cache.
+CiteLatch — Ensure ONNX models are present in cache.
 
 Works both inside Docker and on host. Single script for all environments.
 
@@ -74,7 +74,7 @@ def _model_paths(cache: Path, cfg) -> tuple[Path, Path]:
     emb_path = cache / f"{emb_base}.onnx"
 
     # Reranker: canonical reranker-<base>_int8.onnx — must match
-    # app/core/model_registry.py get_reranker() auto-generated path.
+    # app/llm/model_registry.py get_reranker() auto-generated path.
     rnk_path = cache / f"reranker-{rnk_base}_int8.onnx"
 
     return (emb_path, rnk_path)
@@ -163,9 +163,12 @@ def _export_reranker_onnx(cfg, rnk_path: Path) -> bool:
         return False
 
     try:
+        from app.config.settings import get_settings
         from sentence_transformers import CrossEncoder
 
-        model = CrossEncoder(cfg.reranker_model)
+        model = CrossEncoder(
+            cfg.reranker_model, revision=get_settings().hf_reranker_tokenizer_revision
+        )
         export_crossencoder_to_onnx(model, str(rnk_path), tokenizer_name=cfg.reranker_model)
         print(f"[ensure_onnx] Reranker export + quant OK: {rnk_path}")
         return True
@@ -187,7 +190,8 @@ def _verify_l2_norm(path: Path, expected_dim: int) -> bool:
         import numpy as np
         import onnxruntime as ort
     except ImportError:
-        return True  # Skip verification if deps missing
+        print("[ensure_onnx] ERROR: onnxruntime/numpy missing — cannot verify", file=sys.stderr)
+        return False
 
     try:
         sess = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
@@ -209,8 +213,8 @@ def _verify_l2_norm(path: Path, expected_dim: int) -> bool:
         print(f"[ensure_onnx] L2 norm verification OK: {path.name}")
         return True
     except Exception as e:
-        print(f"[ensure_onnx] L2 verification skipped: {e}")
-        return True  # Don't fail on verification issues
+        print(f"[ensure_onnx] L2 verification FAILED: {e}", file=sys.stderr)
+        return False
 
 
 def main() -> int:
@@ -221,8 +225,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if os.getenv("SKIP_ONNX_EXPORT", "").strip() == "1":
-        print("[ensure_onnx] SKIP_ONNX_EXPORT=1 set, skipping export")
-        return 0
+        args.verify = True
 
     cfg = get_model_config()
     cache = _cache_dir()
@@ -244,56 +247,39 @@ def main() -> int:
     if rnk_existing:
         rnk_path = rnk_existing
 
-    if args.verify:
-        if emb_exists and rnk_exists:
-            print("[ensure_onnx] Both models present ✓")
-            _verify_l2_norm(emb_path, cfg.embedding_dimensionality)
-            return 0
-        else:
-            missing = []
-            if not emb_exists:
-                missing.append("embedding")
-            if not rnk_exists:
-                missing.append("reranker")
-            print(f"[ensure_onnx] Missing: {', '.join(missing)}", file=sys.stderr)
-            return 1
+    if args.verify and not (emb_exists and rnk_exists):
+        missing = [p.name for p in (emb_path, rnk_path) if not p.is_file()]
+        print(f"[ensure_onnx] Missing: {', '.join(missing)}", file=sys.stderr)
+        return 1
 
-    # Export missing
-    if not emb_exists or args.force:
+    if not args.verify and (not emb_exists or args.force):
         if not _export_embedding_onnx(cfg, emb_path):
             return 1
-        if not _verify_l2_norm(emb_path, cfg.embedding_dimensionality):
-            print("[ensure_onnx] Exported embedding FAILED verification", file=sys.stderr)
-            return 1
-    else:
-        print(f"[ensure_onnx] Embedding already present: {emb_path}")
-        if not _verify_l2_norm(emb_path, cfg.embedding_dimensionality):
-            print(
-                f"[ensure_onnx] Cached embedding FAILED verification: {emb_path}. "
-                "Delete it and re-run (or use --force).",
-                file=sys.stderr,
-            )
-            return 1
+    if not _verify_l2_norm(emb_path, cfg.embedding_dimensionality):
+        return 1
 
-    if not rnk_exists or args.force:
+    if not args.verify and (not rnk_exists or args.force):
         if not _export_reranker_onnx(cfg, rnk_path):
-            # Reranker is optional at runtime (get_reranker() falls back to
-            # PyTorch, then to RRF order) — warn, don't block the backend.
-            # Only --docker (bake-into-image) treats this as fatal.
-            print(
-                "[ensure_onnx] WARNING: reranker export failed; backend will "
-                "fall back to RRF order. The export needs torch + "
-                "sentence-transformers + onnxruntime: from apps/api run "
-                "'pip install -e \".[local-models]\"' (onnxruntime ships "
-                "with the base requirements), then re-run.",
-                file=sys.stderr,
-            )
-            if args.docker:
-                return 1
-    else:
-        print(f"[ensure_onnx] Reranker already present: {rnk_path}")
+            return 1
+    try:
+        import numpy as np
+        import onnxruntime as ort
 
-    print("[ensure_onnx] All models ready ✓")
+        session = ort.InferenceSession(str(rnk_path), providers=["CPUExecutionProvider"])
+        ids = np.array([[101, 2023, 102, 102], [101, 2003, 102, 102]], dtype=np.int64)
+        inputs = {
+            "input_ids": ids,
+            "attention_mask": np.ones_like(ids),
+            "token_type_ids": np.zeros_like(ids),
+        }
+        scores = session.run(None, {i.name: inputs[i.name] for i in session.get_inputs()})[0]
+        if scores.shape not in ((2,), (2, 1)) or not np.isfinite(scores).all():
+            raise ValueError("Expected one finite score per pair")
+    except Exception as exc:
+        print(f"[ensure_onnx] Reranker verification failed: {exc}", file=sys.stderr)
+        return 1
+
+    print("[ensure_onnx] Both models verified")
     return 0
 
 

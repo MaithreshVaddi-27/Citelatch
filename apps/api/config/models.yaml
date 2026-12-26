@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# TRUSTRAG — Centralized Model & Configuration Registry
+# CiteLatch — Centralized Model & Configuration Registry
 # ─────────────────────────────────────────────────────────────────────────────
 # This file is the single source of truth for:
 #   - AI model identifiers and parameters
@@ -22,12 +22,23 @@ runtime:
   # 1.28 (2026-10-28): reduce grounded-answer output cap to 512 tokens.
   # 1.29 (2026-11-05): standardize on default production mode (gemma3:1b via ollama,
   # reranker disabled by default, optional deep_reasoning_mode for qwen3:1.7b).
-  config_version: "1.29"
+  # 1.30 (2026-12-01): native defaults for generation and verification.
+  # 1.31 (2026-12-14): allow the final configured generation retry.
+  # 1.32 (2026-12-14): separate MLX verifier, direct singleton NLI and claim triples.
+  # 1.33: prefer discovered 3B models locally and Flash-Lite for Gemini.
+  # 1.34: default provider outside Apple Silicon is ollama; default model is granite4.2:3b.
+  # 1.35: plain-text small-model system prompt for MLX (fixes <craft> echo; keeps XML user fence).
+  # 1.36: also use plain-text small-model system prompt for llama_cpp (echoes 5->2, leaks 5->0).
+  # 1.37: revert llama_cpp to compact XML (baseline_v1 dropped 20/27 cit 1.0 -> 16/27 cit 0.5); keep plain-text for MLX (17/27 -> 21/27).
+  # 1.38: lower default max_recovery_attempts 2 -> 1 (cuts p95 tail latency ~93.6s -> 22.3s; 0 discordant outcomes in retry pilot).
+  # 1.39: explicit end-of-sentence [Segment 1] rule in MLX plain prompt (0/10 -> 9/10 cited, 0 echoes, 0 XML leaks).
+  config_version: "1.39"
 
 # ─── LLM ──────────────────────────────────────────────────────────────────────
 llm:
-  # Provider options: ollama, llama_cpp, mlx (Apple Silicon), gemini
-  provider: ollama
+  # auto: MLX on native Apple Silicon macOS, ollama everywhere else.
+  # Explicit options: ollama, llama_cpp, mlx, gemini
+  provider: auto
   ollama_base_url: "http://localhost:11434"
   llamacpp_base_url: "http://127.0.0.1:9931/v1"
   mlx_base_url: "http://127.0.0.1:8080/v1"
@@ -38,11 +49,21 @@ llm:
   deep_reasoning_mode: false
   deep_reasoning_model: qwen3:1.7b
 
-  # Supported local models (exactly what is installed):
+  # Prefer these exact IDs when discovered. Explicit requests and env overrides win.
+  preferred_local_models:
+    ollama:
+      - granite4.2:3b
+      - granite4.2:3b-q4_K_M
+    llama_cpp:
+      - ggml-org/SmolLM3-3B-GGUF:Q4_K_M
+      - second-state/SmolLM3-3B-GGUF:Q4_K_M
+      - LiquidAI/LFM2.5-2.6B-GGUF:Q4_K_M
+
+  # Other examples (actual models are discovered at runtime):
   #   ollama (`ollama list`):
   #     - Impulse2000/smollm3:3b-q4_K_M
   #     - granite4.2:3b-q4_K_M
-  #     - gemma3:1b                                        # DEFAULT: 1B, sub-7s p50
+  #     - gemma3:1b                                        # 1B fallback
   #     - qwen3:1.7b                                       # DEEP REASONING ONLY
   #   llama_cpp (`llama-server --cache-list`):
   #     - LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M        # 1.2B, ~1GB
@@ -51,31 +72,25 @@ llm:
   #     - bartowski/EXAONE-3.5-2.4B-Instruct-GGUF:Q4_K_S
   #     - ibm-granite/granite-4.0-h-1b-GGUF:Q4_K_M
   #   mlx (`mlx_lm.server`, Apple Silicon only; exact id must match --model):
-  #     - mlx-community/Llama-3.2-1B-Instruct-4bit          # DEFAULT: 1B, 8GB-safe
-  #     - mlx-community/Llama-3.2-3B-Instruct-4bit          # 3B, 16GB+
+  #     - mlx-community/Llama-3.2-1B-Instruct-4bit          # Lower-memory option
+  #     - mlx-community/Llama-3.2-3B-Instruct-4bit          # DEFAULT
   #     - mlx-community/LFM2.5-1.2B-Instruct-4bit           # 1.2B LFM2.5, same family as llama_cpp default
   #     - mlx-community/Qwen3-1.7B-MLX-8bit                 # 1.7B 8-bit, 16GB+
-  model: gemma3:1b
+  model: granite4.2:3b
   # Per-provider yaml defaults (used when the env override is empty).
-  model_ollama: gemma3:1b
+  model_ollama: granite4.2:3b
   model_llamacpp: LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M
-  model_mlx: mlx-community/Llama-3.2-1B-Instruct-4bit
+  model_mlx: mlx-community/Llama-3.2-3B-Instruct-4bit
+  # 3B-class llama.cpp weights recommended on standard/high RAM tiers
+  # (hardware profile); lean tier uses model_llamacpp above.
+  model_standard_llamacpp: ibm-granite/granite-4.2-3b-GGUF:Q4_K_M
 
-  # Gemini (cloud) default model — override with LLM_MODEL env or this key.
-  # Stable Gemini 3 models (Sep 2025): gemini-3.8-flash (flagship), gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash, gemini-3.5-flash-lite
-  # Deprecated: gemini-2.0-flash, gemini-2.0-flash-lite, gemini-3.1-flash-lite-preview, gemini-3-pro-preview (shut down)
+  # Interactive Gemini default. GEMINI_MODEL overrides this, then LLM_MODEL.
   model_gemini: gemini-3.5-flash-lite
-  # Cloud allowlists: the ONLY models API callers may select per provider.
-  # Single source of truth — app/api/v1/schemas/analysis.py reads these.
-  # Adding a newly-released model is a config change here, not a code change.
+  # API callers may select these IDs or the operator's configured model.
   supported_models_gemini:
-    - gemini-3.8-flash
-    - gemini-3.7-flash
-    - gemini-3.6-flash
-    - gemini-3.5-flash
     - gemini-3.5-flash-lite
-    - gemini-2.5-flash
-    - gemini-2.5-pro
+    - gemini-4-hydrogen
 
   temperature: 0.0
   top_p: 0.9
@@ -107,12 +122,12 @@ embedding:
 # ─── Verification LLM ─────────────────────────────────────────────────────────
 # Used for claim-level NLI/structured verification.
 verification:
-  provider: ollama
-  model: gemma3:1b
+  provider: auto
+  model: granite4.2:3b
   # Per-provider yaml defaults (used when the env override is empty).
-  model_ollama: gemma3:1b
+  model_ollama: granite4.2:3b
   model_llamacpp: LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M
-  model_mlx: mlx-community/Llama-3.2-1B-Instruct-4bit
+  model_mlx: mlx-community/Llama-3.2-3B-Instruct-4bit
 
   max_output_tokens: 512
   timeout_seconds: 180
@@ -126,7 +141,7 @@ verification:
 
 # ─── Reranker ─────────────────────────────────────────────────────────────────
 reranker:
-  enabled: false            # Disabled by default; hybrid RRF provides 100% recall with lower latency
+  enabled: false            # Hybrid RRF is the default. Measure recall on the target corpus.
   provider: cross_encoder   # cross-encoder via sentence-transformers (free)
   model: cross-encoder/ms-marco-MiniLM-L-6-v2
   # Max candidates scored per query (cost bound). MUST stay >= fusion_top_k:
@@ -150,17 +165,13 @@ reranker:
 
 # ─── ONNX Runtime (shared embedding + reranker engine) ──────────────────────
 # Single source of truth for every ORT session in the backend. Both
-# app/core/onnx_embeddings.py and app/core/onnx_reranker.py build their
-# sessions from here via app/core/onnx_runtime.py — update here and it
-# updates everywhere. Env vars (ONNX_*) win over these defaults.
+# Embeddings and reranking share app/llm/onnx_runtime.py. ONNX_* overrides win.
 onnx:
-  # Execution providers in priority order. CPU-only keeps RAM flat;
-  # add CUDAExecutionProvider first on GPU hosts if onnxruntime-gpu is installed.
+  # Auto prefers an installed GPU provider, then CPU. On Apple Silicon
+  # reserve Metal for generation. Core ML split BGE into 99 partitions on M2.
   providers:
-    - CPUExecutionProvider
-  # Intra-op thread pool. 0 = auto → min(cpu_count, 4): enough parallelism
-  # for GEMM without oversubscribing next to uvicorn workers. Lower (1-2)
-  # for less RAM on ≤8GB hosts; raise on 32GB+ hosts.
+    - auto
+  # Auto uses half the available CPUs, capped at 2 on lean hosts or 4 otherwise.
   intra_op_threads: 0
   # Inter-op thread pool. 1 = lowest RAM (no parallel branches); raise only
   # for multi-graph parallel workloads.
@@ -174,9 +185,8 @@ onnx:
   # Memory pattern optimization (pairs with the arena; disable with it).
   mem_pattern: true
   # Internal micro-batch bound for embedding _encode_batch (tokenize+infer
-  # chunking). 0 = auto (hardware-tier sizing: lean 32 / standard 64 /
-  # high 128 — see hardware.get_ingest_embed_batch_size). Set >0 to force
-  # one size everywhere from this file (env ONNX_EMBED_MICRO_BATCH wins).
+  # chunking). Auto follows the ingestion budget of 8/32/64 by RAM tier.
+  # A positive ONNX_EMBED_MICRO_BATCH overrides this internal limit.
   embed_micro_batch: 0
 
 # ─── Retrieval ────────────────────────────────────────────────────────────────
@@ -188,8 +198,8 @@ retrieval:
   fusion_top_k: 20
   max_context_chunks: 8     # Maximum evidence chunks sent to LLM
   # Time budgets (seconds). 0 = use built-in fallback (branch 45s / hybrid
-  # 60s). One hung branch degrades to the other branch; both timing out is
-  # a hard outage. Env wins: RETRIEVAL_BRANCH_TIMEOUT_SECONDS,
+  # 60s). Either branch timing out fails that hybrid search. Fan-out can
+  # retain other successful subqueries. Env wins: RETRIEVAL_BRANCH_TIMEOUT_SECONDS,
   # RETRIEVAL_HYBRID_TIMEOUT_SECONDS.
   branch_timeout_seconds: 0
   hybrid_timeout_seconds: 0
@@ -260,7 +270,7 @@ reliability:
 
 # ─── Recovery Policy ──────────────────────────────────────────────────────────
 recovery:
-  max_recovery_attempts: 2          # Allow up to 2-3 recovery attempts
+  max_recovery_attempts: 1          # One retry by default (retry pilot: 2 -> 1 cut p95 93.6s -> 22.3s, 0 lost outcomes)
   max_recovery_tokens: 2000         # Token budget across all recovery rounds
   max_recovery_latency_seconds: 180 # Latency budget across all recovery rounds
   # NOTE: the recovery budgets above only count work inside the recovery node.

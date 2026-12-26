@@ -1,12 +1,12 @@
 import { useState, useCallback, useEffect } from 'react'
 
-const STORAGE_KEY = 'trustrag_sidebar_collapsed'
+const STORAGE_KEY = 'citelatch_sidebar_collapsed'
 
 /**
  * useSidebar - Manages sidebar collapse state with localStorage persistence
  * Called by: AppLayout.jsx
  * No existing file serves this purpose - extracted from AppLayout
- * Reads/writes: localStorage 'trustrag_sidebar_collapsed' (boolean string)
+ * Reads/writes: localStorage 'citelatch_sidebar_collapsed' (boolean string)
  * User instruction: "continue and Use asynchronous methods for better working with async and await"
  */
 export function useSidebar() {

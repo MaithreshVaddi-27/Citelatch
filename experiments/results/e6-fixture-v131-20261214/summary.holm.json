@@ -1,0 +1,25 @@
+{
+  "family": "E6-fixture-outcome-v1",
+  "alpha": 0.05,
+  "method": "Holm-Bonferroni",
+  "tests": {
+    "T-recovery-1 minus T-no-recovery": {
+      "index": 0,
+      "raw_p": 1.0,
+      "adjusted_p": 1.0,
+      "reject": false
+    },
+    "T-Full minus T-no-recovery": {
+      "index": 1,
+      "raw_p": 1.0,
+      "adjusted_p": 1.0,
+      "reject": false
+    },
+    "T-Full minus T-recovery-1": {
+      "index": 2,
+      "raw_p": 1.0,
+      "adjusted_p": 1.0,
+      "reject": false
+    }
+  }
+}

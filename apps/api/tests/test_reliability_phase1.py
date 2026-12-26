@@ -121,6 +121,19 @@ def test_verdict_from_state_counts_unchecked_separately():
     assert result.verdict_status == VerdictStatus.FAIL
 
 
+def test_verdict_from_state_verification_disabled_trusts_raw_answer(monkeypatch):
+    """E0 arm: VERIFICATION_ENABLED=0 -> TRUSTED raw answer; refusal still abstains."""
+    monkeypatch.setenv("VERIFICATION_ENABLED", "0")
+    state = {"answer": "Raw baseline answer.", "claims": [], "chunks": [{"text": "ev"}]}
+    result = verdict_from_state(state, _THRESHOLDS)
+    assert result.reliability_status == ReliabilityStatus.TRUSTED
+    assert result.verdict_status == VerdictStatus.PASS
+
+    refused = {"answer": "ABSTAIN", "claims": [], "chunks": [{"text": "ev"}]}
+    result2 = verdict_from_state(refused, _THRESHOLDS)
+    assert result2.reliability_status == ReliabilityStatus.ABSTAINED
+
+
 def test_verdict_from_state_unchanged_when_everything_is_verified():
     """No regression for the healthy path: 2/2 supported stays TRUSTED."""
     state = {"answer": "x", "claims": [{"state": "SUPPORTED"}, {"state": "SUPPORTED"}]}
@@ -149,6 +162,7 @@ async def test_recovery_round_still_verifies_via_individual_fallback(
         "Records under a legal hold are exempt from all deletion.",
         "Backups expire after 7 days.",
     ]
+    answer = " ".join(mock_decompose.return_value)
     mock_batch_verify.side_effect = Exception("1 validation error for BatchNLIVerdict")
     mock_individual.return_value = {
         "verdict": "SUPPORTED",
@@ -163,9 +177,8 @@ async def test_recovery_round_still_verifies_via_individual_fallback(
     with patch("app.rag.verification.verifier.get_collection", return_value=mock_collection):
         claims = await execute_claim_verification(
             analysis_id_str="64ee39d09c6292376e191983",
-            answer="Records under a legal hold are exempt from all deletion. "
-            "Backups expire after 7 days.",
-            chunks=[{"text": "Records under a legal hold are exempt from all deletion."}],
+            answer=answer,
+            chunks=[{"text": answer}],
             evidence_ids=[ObjectId("64ee39d09c6292376e191987")],
             attempt=2,  # recovery round — the case that used to auto-NEUTRAL
         )
@@ -437,6 +450,7 @@ async def test_batch_failure_on_recovery_round_is_verified_not_assumed(
         "Records under a legal hold are exempt from all deletion.",
         "Backups expire after 7 days.",
     ]
+    answer = " ".join(mock_decompose.return_value)
     mock_batch_verify.side_effect = Exception("1 validation error for BatchNLIVerdict")
     mock_individual.return_value = {
         "verdict": "SUPPORTED",
@@ -451,8 +465,8 @@ async def test_batch_failure_on_recovery_round_is_verified_not_assumed(
     with patch("app.rag.verification.verifier.get_collection", return_value=mock_collection):
         claims = await execute_claim_verification(
             analysis_id_str="64ee39d09c6292376e191983",
-            answer="Records under a legal hold are exempt from all deletion.",
-            chunks=[{"text": "Records under a legal hold are exempt from all deletion."}],
+            answer=answer,
+            chunks=[{"text": answer}],
             evidence_ids=[ObjectId("64ee39d09c6292376e191987")],
             attempt=1,
         )
@@ -468,7 +482,7 @@ async def test_batch_failure_on_recovery_round_is_verified_not_assumed(
         neutral=sum(1 for c in claims if c["state"] == "NEUTRAL"),
         total=sum(1 for c in claims if c["state"] in ("SUPPORTED", "CONTRADICTED", "NEUTRAL")),
         thresholds=thresholds,
-        answer="Records under a legal hold are exempt from all deletion.",
+        answer=answer,
         unchecked=sum(1 for c in claims if c["state"] == UNCHECKED_CLAIM_STATE),
     )
     # The fallback ran, so the claims are verified and the run is honest either way.

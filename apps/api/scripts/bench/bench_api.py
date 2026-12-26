@@ -1,5 +1,5 @@
 """
-TRUSTRAG — HTTP-level API benchmark (black box, against a running server).
+CiteLatch — HTTP-level API benchmark (black box, against a running server).
 
 Measures API p50/p95/p99 for the analysis lifecycle and read endpoints, plus
 a coarse CPU/RAM view of the server process.
@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import statistics
 import sys
@@ -49,7 +50,7 @@ def summarize(name: str, values: list[float], unit: str = "ms") -> dict[str, Any
     }
 
 
-SEED_DOC = """TrustRAG Retrieval Policy
+SEED_DOC = """CiteLatch Retrieval Policy
 
 The hybrid retrieval policy combines dense semantic search with sparse
 lexical search. Dense retrieval uses BGE-small embeddings computed locally

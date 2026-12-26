@@ -1,5 +1,5 @@
 """
-TRUSTRAG — LangGraph generation node.
+CiteLatch — LangGraph generation node.
 
 Encapsulates all answer-generation logic previously in graph.py's generation_node:
 prompt rendering, LLM invocation, format handling, and answer assembly.
@@ -12,6 +12,7 @@ from typing import cast
 from app.config import get_model_config
 from app.observability.logging import get_logger
 from app.rag.agent.graph.state import AgentState
+from app.rag.generation.generator import build_segment_provenance
 from app.rag.verification.verifier import is_refusal_answer
 
 logger = get_logger(__name__)
@@ -52,20 +53,36 @@ async def generation_node(state: AgentState) -> AgentState:
             )
             return state
 
+        segments = build_segment_provenance(
+            state.get("chunks") or [],
+            state.get("evidence_ids"),
+            provider=state.get("llm_provider"),
+        )
         await _graph_mod.add_trace_event(
             state["analysis_id"],
-            "generation.started",
-            {"message": "Reasoning grounded answer from verified context"},
+            "generation.reasoning",
+            {
+                "message": "Reasoning grounded answer from verified context",
+                "attempt": state.get("attempts", 0),
+                "selected_segments": [
+                    {
+                        key: segment[key]
+                        for key in ("segment", "chunk_id", "version_id", "evidence_id")
+                    }
+                    for segment in segments
+                ],
+            },
         )
 
         answer = await _graph_mod.generate_grounded_answer(
-            state["current_query"],
+            state.get("query", state["current_query"]),
             state["chunks"],
             provider=state.get("llm_provider"),
             model=state.get("llm_model"),
         )
 
         state["answer"] = answer
+        state["segment_provenance"] = segments if answer and answer.strip() != "ABSTAIN" else []
         return state
 
     fallback_state: AgentState = cast(

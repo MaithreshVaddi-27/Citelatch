@@ -106,7 +106,7 @@ async def test_generation_abstention_on_empty_context():
     assert answer == "ABSTAIN"
 
 
-@patch("app.rag.generation.generator.get_llm")
+@patch("app.rag.generation.runtime.get_llm")
 @pytest.mark.asyncio
 async def test_generation_successful_call(mock_get_llm):
     # Mock LangChain ChatGoogleGenerativeAI call
@@ -122,6 +122,47 @@ async def test_generation_successful_call(mock_get_llm):
 
     assert answer == "Grounded answer text."
     mock_llm.ainvoke.assert_called_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ("09:30\n", "09:30"),
+        ("09:30\nABSTAIN.", "09:30"),
+        ("ABSTAIN\nsee above", "ABSTAIN"),
+        ("", "ABSTAIN"),
+    ],
+)
+async def test_ollama_generation_preserves_concise_answers(content, expected):
+    from app.config import get_model_config
+
+    with patch("app.rag.generation.runtime.get_llm") as get_llm:
+        get_llm.return_value.ainvoke = AsyncMock(return_value=MagicMock(content=content))
+        answer = await generate_grounded_answer(
+            "When does the festival open?",
+            [{"filename": "guide.txt", "page": 1, "text": "The festival opens at 09:30."}],
+            provider="ollama",
+            model="gemma3:1b",
+        )
+    assert answer == expected
+    assert get_llm.return_value.ainvoke.await_args.kwargs[
+        "num_ctx"
+    ] == get_model_config().num_ctx_for("gemma3:1b", "ollama")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["length", "MAX_TOKENS"])
+async def test_truncated_answer_is_a_generation_error(reason):
+    from app.security.exceptions import GenerationError
+
+    response = MagicMock(
+        content="Always allowed unless", response_metadata={"finish_reason": reason}
+    )
+    with patch("app.rag.generation.runtime.get_llm") as get_llm:
+        get_llm.return_value.ainvoke = AsyncMock(return_value=response)
+        with pytest.raises(GenerationError, match="truncated"):
+            await generate_grounded_answer("Is it allowed?", [{"text": "Allowed unless closed."}])
 
 
 def test_strip_stray_abstain_matrix():
@@ -140,6 +181,44 @@ def test_strip_stray_abstain_matrix():
     )
     # Nothing substantive left behind the token means genuine refusal.
     assert strip_stray_abstain("ABSTAIN\nsee above") == "ABSTAIN"
+    assert strip_stray_abstain("ABSTAIN [Segment 3]") == "ABSTAIN"
+    assert strip_stray_abstain("ABSTAIN: The premise omits this detail.") == "ABSTAIN"
+    assert strip_stray_abstain("ABSTAIN [Segment N: 1] \n\nNo details given.") == "ABSTAIN"
+    assert strip_stray_abstain("ABSTAIN is an option.") == "ABSTAIN is an option."
+    assert strip_stray_abstain(f"{good}\n- ABSTAIN [Segment 3]") == good
+
+
+def test_abstain_with_segment_citation_is_refusal_and_gibberish_not_responsive():
+    from app.rag.verification.verdict import (
+        ReliabilityStatus,
+        Thresholds,
+        compute_verdict,
+        is_refusal_answer,
+        is_responsive_answer,
+    )
+
+    assert is_refusal_answer("ABSTAIN [Segment 3]") is True
+    verdict = compute_verdict(
+        supported=0,
+        contradicted=0,
+        neutral=0,
+        total=0,
+        thresholds=Thresholds(
+            minimum_evidence_coverage=0.8,
+            maximum_contradiction_rate=0.2,
+            abstain_below=0.5,
+        ),
+        answer="ABSTAIN [Segment 3]",
+        query="What is the Wi-Fi password?",
+    )
+    assert verdict.reliability_status == ReliabilityStatus.ABSTAINED
+    assert (
+        is_responsive_answer(
+            "flibbertygibbet zzzwarranty tokenlifetime",
+            "- Default token lifetime is 30 days.",
+        )
+        is False
+    )
 
 
 def test_strip_think_blocks_matrix():
@@ -223,3 +302,90 @@ def test_strip_citation_markers_leaves_bracketless_prose():
     cleaned = strip_citation_markers(text)
     assert "Segment 2 states" in cleaned
     assert "[Segment 3]" not in cleaned
+
+
+def test_build_segment_provenance_preserves_score_order_and_identity():
+    from bson import ObjectId
+
+    from app.rag.generation.generator import build_segment_provenance
+
+    ev_a = ObjectId()
+    ev_b = ObjectId()
+    chunks = [
+        {
+            "chunk_id": "c-low",
+            "document_id": "doc-low",
+            "filename": "old.txt",
+            "version_id": "2025",
+            "chunk_index": 0,
+            "rrf_score": 0.1,
+            "text": "Default token lifetime: 14 days.",
+        },
+        {
+            "chunk_id": "c-high",
+            "document_id": "doc-high",
+            "filename": "current.txt",
+            "version_id": "2026",
+            "chunk_index": 1,
+            "rrf_score": 0.9,
+            "text": "Default token lifetime: 30 days.",
+        },
+    ]
+    prov = build_segment_provenance(chunks, [ev_a, ev_b])
+    assert [p["segment"] for p in prov] == [1, 2]
+    assert prov[0]["chunk_id"] == "c-high"
+    assert prov[0]["evidence_id"] == str(ev_b)
+    assert prov[0]["version_id"] == "2026"
+    assert prov[1]["chunk_id"] == "c-low"
+    assert prov[1]["evidence_id"] == str(ev_a)
+
+
+@pytest.mark.asyncio
+async def test_gemini_override_uses_cloud_evidence_budget_without_local_tokenization():
+    from app.rag.generation import runtime
+
+    chunks = [
+        {"text": "Returns are free.", "rrf_score": 2},
+        {"text": "Unused helmets qualify for 30 days.", "rrf_score": 1},
+    ]
+    llm = MagicMock()
+    llm.ainvoke = AsyncMock(return_value=MagicMock(content="ABSTAIN"))
+    with (
+        patch.object(runtime, "get_llm", return_value=llm),
+        patch.object(runtime, "calculate_dynamic_num_ctx") as size,
+        patch.object(
+            runtime.get_model_config(),
+            "evidence_budget_chars",
+            side_effect=lambda provider: 500 if provider == "gemini" else 70,
+        ),
+    ):
+        await generate_grounded_answer("How many days?", chunks, provider="gemini")
+        context = format_context(chunks, provider="gemini")
+        assert "30 days" in context
+        assert context in llm.ainvoke.await_args.args[0][1].content
+        assert len(runtime.build_segment_provenance(chunks, provider="gemini")) == 2
+    size.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_hidden_chunk_tail_cannot_supply_a_citation():
+    from app.rag.generation import runtime
+
+    chunks = [{"text": "Storage policy " * 20 + "Backups expire after 7 days."}]
+    llm = MagicMock()
+    llm.ainvoke = AsyncMock(
+        return_value=MagicMock(content="Backups expire after 7 days [Segment 1].")
+    )
+    with (
+        patch.object(runtime, "get_llm", return_value=llm),
+        patch.object(runtime.get_model_config(), "evidence_budget_chars", return_value=120),
+    ):
+        answer = await generate_grounded_answer(
+            "When do backups expire?", chunks, provider="gemini"
+        )
+        context = format_context(chunks, provider="gemini")
+        segment = runtime.build_segment_provenance(chunks, provider="gemini")[0]
+    assert "7 days" not in context
+    assert "[Segment 1]" not in answer
+    assert len(context) <= 120
+    assert segment["text"] == context.split("\n", 1)[1]

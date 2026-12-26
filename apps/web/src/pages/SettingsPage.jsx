@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import AppLayout from '@/layouts/AppLayout'
-import PageHeader from '@/components/common/PageHeader'
+import PageHeader from '@/components/shared/PageHeader'
 import ConfirmDialog from '@/components/kb/ConfirmDialog'
 import ClusterPanel from '@/components/settings/ClusterPanel'
 import HardwarePanel from '@/components/settings/HardwarePanel'
@@ -14,7 +14,7 @@ import AccountPanel from '@/components/settings/AccountPanel'
 import { useAuthStore } from '@/store/authStore'
 import { authService } from '@/services/auth'
 import { healthService, modelService } from '@/services/api'
-import { copyToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/lib/useCopyFeedback'
 import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton'
 
 /**
@@ -27,10 +27,19 @@ import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton'
 export default function SettingsPage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
-  const [copied, setCopied] = useState(false)
+  const { copy, isCopied } = useCopyFeedback(2000)
+  const copied = isCopied('main')
   const [trimming, setTrimming] = useState(false)
   const [trimResult, setTrimResult] = useState(null)
+  const [trimError, setTrimError] = useState('')
   const [confirmLogout, setConfirmLogout] = useState(false)
+  const trimTimerRef = useRef(null)
+  useEffect(
+    () => () => {
+      window.clearTimeout(trimTimerRef.current)
+    },
+    [],
+  )
 
   const {
     data: health,
@@ -56,12 +65,15 @@ export default function SettingsPage() {
 
   const handleTrimMemory = async () => {
     setTrimming(true)
+    setTrimError('')
     try {
       const res = await modelService.trimMemory()
+      window.clearTimeout(trimTimerRef.current)
       setTrimResult(res)
-      setTimeout(() => setTrimResult(null), 4000)
+      trimTimerRef.current = window.setTimeout(() => setTrimResult(null), 4000)
     } catch (err) {
-      console.error('Failed to trim memory', err)
+      console.error('Failed to trim memory', err?.message || err)
+      setTrimError(err?.message || 'Failed to compact the heap.')
     } finally {
       setTrimming(false)
     }
@@ -69,10 +81,7 @@ export default function SettingsPage() {
 
   const copyUserId = async () => {
     if (!user?.id) return
-    const ok = await copyToClipboard(user.id)
-    if (!ok) return
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    await copy('main', user.id)
   }
 
   const doLogout = async () => {
@@ -121,7 +130,9 @@ export default function SettingsPage() {
               isOptimal={providersData?.hardware?.health?.status === 'optimal'}
               trimming={trimming}
               trimResult={trimResult}
+              trimError={trimError}
               onTrim={handleTrimMemory}
+              onDismissTrimError={() => setTrimError('')}
             />
 
             <LocalLLMPanel
@@ -196,11 +207,3 @@ export default function SettingsPage() {
     </AppLayout>
   )
 }
-
-/**
- * SettingsSkeleton — the diagnostics screen's shape, held while the
- * registry answers.
- *
- * It is a different component from the panel stack it stands in for, so
- * the panels arrive as new elements rather than as ones that moved.
- */

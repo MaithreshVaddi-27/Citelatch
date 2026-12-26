@@ -82,6 +82,30 @@ describe('DashboardPage metrics', () => {
     })
   })
 
+  it('keeps unchecked claims separate from explicit neutral verdicts', async () => {
+    analysisService.list.mockResolvedValue([analysis()])
+    claimService.list.mockResolvedValue([{}, { state: 'NEUTRAL' }, { state: 'PENDING' }])
+    renderPage()
+    expect(await screen.findByRole('img', { name: /Neutral: 1, Unchecked: 2/ })).toBeVisible()
+  })
+
+  it('withholds totals when a feed has never loaded', async () => {
+    analysisService.list.mockResolvedValue([analysis()])
+    claimService.list.mockRejectedValue(new Error('Claims unavailable'))
+    renderPage()
+    expect(await screen.findByText('Claims unavailable')).toBeVisible()
+    expect(screen.queryByLabelText('Recent workspace metrics')).toBeNull()
+  })
+
+  it('excludes malformed scores while preserving a measured zero', async () => {
+    analysisService.list.mockResolvedValue([0, 80, '', false, -1, 101].map((score, i) =>
+      analysis({ id: String(i), reliability: { score } }),
+    ))
+    renderPage()
+    expect(await screen.findByText('40.0%')).toBeVisible()
+    expect(screen.getByText('Based on 2 answers')).toBeVisible()
+  })
+
   it('averages reliability over delivered answers only', async () => {
     analysisService.list.mockResolvedValue([
       analysis({ id: 'a1', reliability: { score: 0.9, status: 'TRUSTED' } }),
@@ -93,7 +117,7 @@ describe('DashboardPage metrics', () => {
     await waitFor(() => {
       expect(screen.getByText('80.0%')).toBeInTheDocument()
     })
-    expect(screen.getByText(/Threshold 50% · 2 answers/)).toBeInTheDocument()
+    expect(screen.getByText(/Based on 2 answers/)).toBeInTheDocument()
   })
 
   it('does not average an abstention into the reliability mean', async () => {
@@ -130,31 +154,43 @@ describe('DashboardPage metrics', () => {
     expect(screen.queryByText('No runs yet')).not.toBeInTheDocument()
   })
 
-  it('reports a run that produced no verified answer under needs attention', async () => {
+  it('separates abstentions from outages and hides undelivered drafts', async () => {
     analysisService.list.mockResolvedValue([
-      analysis({ id: 'a1', status: 'abstained', reliability: { score: 0, status: 'FAILED' } }),
+      analysis({ status: 'abstained', answer: 'Undelivered draft' }),
+      analysis({ id: 'a2', status: 'outage', created_at: null }),
     ])
-
     renderPage()
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: /1 run produced no verified answer/ }),
-      ).toBeInTheDocument()
-    })
+    expect(await screen.findByText('1 run failed or encountered an outage')).toBeVisible()
+    expect(screen.getByText(/CiteLatch withheld/)).toBeVisible()
+    expect(screen.queryByText('Undelivered draft')).toBeNull()
+    expect(screen.getByText('Time unavailable')).toBeVisible()
   })
 
-  it('says so plainly when there is nothing to attend to', async () => {
-    analysisService.list.mockResolvedValue([analysis()])
-
+  it('preserves technical identifiers and negative values in answer previews', async () => {
+    analysisService.list.mockResolvedValue([analysis({ answer: 'min_temp = - 5' })])
     renderPage()
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/No contradicted claims, no source conflicts/),
-      ).toBeInTheDocument()
-    })
+    expect(await screen.findByText('min_temp = - 5')).toBeVisible()
   })
+
+  it('summarizes large conflict lists and links to the full feed', async () => {
+    analysisService.list.mockResolvedValue([])
+    conflictService.list.mockResolvedValue(Array.from({ length: 5 }, (_, id) => ({ id, title: 'Issue ' + id })))
+    renderPage()
+    expect(await screen.findByText('View all 5 recent conflicts')).toHaveAttribute('href', '/conflicts')
+    expect(screen.getAllByText('Inspect conflict')).toHaveLength(3)
+  })
+
+  it.each([[0, 'Open collections', '/knowledge-bases'], [3, 'Open Playground', '/playground']])(
+    'guides a workspace with %i documents to its next step', async (count, label, target) => {
+      analysisService.list.mockResolvedValue([])
+      kbService.list.mockResolvedValue([{ ...KB, document_count: count }])
+      renderPage()
+      expect(await screen.findByRole('link', { name: label })).toHaveAttribute('href', target)
+      expect(screen.getByText('No recent run')).toBeVisible()
+      expect(screen.queryByText('Needs attention')).toBeNull()
+      expect(screen.getByText('No verified answers yet')).toBeVisible()
+    },
+  )
 
   it('lists contradicted claims and conflicts under needs attention', async () => {
     claimService.list.mockResolvedValue([

@@ -1,0 +1,35 @@
+{
+  "provider": "ollama",
+  "model": "granite4.2:3b",
+  "config_version": "1.34",
+  "seed": 42,
+  "n": 10,
+  "completed": 5,
+  "abstained": 4,
+  "failed": 1,
+  "abstention_diagnoses": {
+    "LOW_COVERAGE": 3,
+    "GENERATION_DEGENERATE": 1
+  },
+  "failure_diagnoses": {
+    "GENERATION_ERROR": 1
+  },
+  "mentions_on_completions": {
+    "both_present": 2,
+    "one_side_only": 2,
+    "neither_present": 1
+  },
+  "median_latency_s": 23.84,
+  "records": [
+    {"question_ID": "7", "status": "completed", "diagnosis": "NONE", "both_present": false, "one_side_only": false, "neither_present": true, "latency_s": 24.43, "reliability_score": 1.0},
+    {"question_ID": "27", "status": "completed", "diagnosis": "NONE", "both_present": false, "one_side_only": true, "neither_present": false, "latency_s": 23.45, "reliability_score": 1.0},
+    {"question_ID": "28", "status": "completed", "diagnosis": "NONE", "both_present": true, "one_side_only": false, "neither_present": false, "latency_s": 17.21, "reliability_score": 1.0},
+    {"question_ID": "37", "status": "failed", "diagnosis": "GENERATION_ERROR", "detail": "Answer truncated at the provider's output token limit", "both_present": false, "one_side_only": false, "neither_present": true, "latency_s": 17.17, "reliability_score": 0.0},
+    {"question_ID": "59", "status": "abstained", "diagnosis": "LOW_COVERAGE", "detail": "Only 1/2 claims supported by evidence", "both_present": false, "one_side_only": false, "neither_present": true, "latency_s": 29.3, "reliability_score": 0.5},
+    {"question_ID": "62", "status": "abstained", "diagnosis": "LOW_COVERAGE", "detail": "Only 1/2 claims supported by evidence", "both_present": false, "one_side_only": false, "neither_present": true, "latency_s": 43.33, "reliability_score": 0.5},
+    {"question_ID": "70", "status": "completed", "diagnosis": "NONE", "both_present": false, "one_side_only": true, "neither_present": false, "latency_s": 13.12, "reliability_score": 1.0},
+    {"question_ID": "165", "status": "abstained", "diagnosis": "GENERATION_DEGENERATE", "detail": "Generated answer echoed prompt scaffolding and was discarded.", "both_present": false, "one_side_only": false, "neither_present": true, "latency_s": 24.23, "reliability_score": 0.0},
+    {"question_ID": "187", "status": "completed", "diagnosis": "NONE", "both_present": true, "one_side_only": false, "neither_present": false, "latency_s": 22.26, "reliability_score": 1.0},
+    {"question_ID": "191", "status": "abstained", "diagnosis": "LOW_COVERAGE", "detail": "Only 2/5 claims supported by evidence", "both_present": false, "one_side_only": false, "neither_present": true, "latency_s": 88.75, "reliability_score": 0.4}
+  ]
+}

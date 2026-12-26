@@ -25,7 +25,7 @@ export default function PlaygroundPage() {
   const [analysis, setAnalysis] = useState(null)
   const [traceEvents, setTraceEvents] = useState([])
   const [activeTab, setActiveTab] = useState('answer')
-  const [errorMsg, setErrorMsg] = useState('')
+  const [error, setError] = useState(null)
   const [enableWebSearch, setEnableWebSearch] = useState(false)
   const [elapsedSec, setElapsedSec] = useState(0)
 
@@ -41,7 +41,7 @@ export default function PlaygroundPage() {
   // the registry has not come back yet, the registry could not be read,
   // or the registry was read and names a provider that is answering.
   const providersPending = providersLoading && !providersData
-  const providersFailed = !providersLoading && providersError && !providersData
+  const providersFailed = !providersLoading && providersError
 
   const {
     selectedProvider,
@@ -52,6 +52,12 @@ export default function PlaygroundPage() {
     availableModels,
   } = useModelSelection(providersData)
 
+  const engineReady = Boolean(
+    selectedModel && availableModels.includes(selectedModel) &&
+    providersData?.embedding?.weights_present !== false && !providersFailed && (selectedProvider === 'gemini'
+      ? activeProviderInfo?.configured && activeProviderInfo?.adapter_installed
+      : activeProviderInfo?.connected),
+  )
   const selectedEmbeddingModel = providersData?.active_embedding_model
   const embeddingInfo = providersData?.embedding
 
@@ -60,6 +66,8 @@ export default function PlaygroundPage() {
     setKbId,
     knowledgeBases,
     selectedKb,
+    error: kbError,
+    refetch: refetchKbs,
   } = useKnowledgeBaseSelection()
 
   const {
@@ -70,10 +78,10 @@ export default function PlaygroundPage() {
   // Timer for elapsed seconds display
   useEffect(() => {
     if (!loading) return
-    setElapsedSec(0)
+    const started = performance.now()
     const timer = setInterval(() => {
-      setElapsedSec(prev => +(prev + 0.1).toFixed(1))
-    }, 100)
+      setElapsedSec(Math.floor((performance.now() - started) / 1000))
+    }, 1000)
     return () => clearInterval(timer)
   }, [loading])
 
@@ -85,12 +93,16 @@ export default function PlaygroundPage() {
   }, [cleanup])
 
   const handleReset = useCallback(() => {
+    // Stop the in-flight stream/poll too — otherwise a completed run can
+    // repopulate the UI the user just cleared.
+    cleanup()
+    finalizedRef.current = false
     setQuery('')
     setAnalysis(null)
     setTraceEvents([])
-    setErrorMsg('')
+    setError(null)
     setActiveTab('answer')
-  }, [])
+  }, [cleanup])
 
   const handlePresetSelect = useCallback((presetText) => {
     setQuery(presetText)
@@ -98,12 +110,13 @@ export default function PlaygroundPage() {
 
   const handleSubmit = useCallback(async (e) => {
     if (e && e.preventDefault) e.preventDefault()
-    if (!query.trim() || !kbId || loading) return
+    if (!query.trim() || !kbId || loading || !engineReady) return
 
+    setElapsedSec(0)
     setLoading(true)
     setAnalysis(null)
     setTraceEvents([])
-    setErrorMsg('')
+    setError(null)
     setActiveTab('answer')
     finalizedRef.current = false
 
@@ -121,6 +134,7 @@ export default function PlaygroundPage() {
           onEvent: (eventData) => {
             setTraceEvents(prev => [...prev, eventData])
           },
+          onTraceUpdate: setTraceEvents,
           onComplete: (fullAnalysis) => {
             if (!finalizedRef.current) {
               finalizedRef.current = true
@@ -134,22 +148,25 @@ export default function PlaygroundPage() {
               finalizedRef.current = true
               setLoading(false)
               const detail = err.message
-              setErrorMsg(typeof detail === 'string' ? detail : JSON.stringify(detail))
+              setError({
+                message: typeof detail === 'string' ? detail : JSON.stringify(detail),
+                code: err.code,
+              })
             }
           },
         }
       )
     } catch (err) {
-      console.error('Failed to start analysis:', err)
+      console.error('Failed to start analysis:', err?.message || err)
       setLoading(false)
       const detail = err.response?.data?.error?.message || err.response?.data?.detail || err.message || 'Failed to start analysis'
-      setErrorMsg(typeof detail === 'string' ? detail : JSON.stringify(detail))
+      setError({ message: typeof detail === 'string' ? detail : JSON.stringify(detail) })
     }
-  }, [query, kbId, loading, enableWebSearch, selectedProvider, selectedModel, startAnalysis])
+  }, [query, kbId, loading, enableWebSearch, selectedProvider, selectedModel, engineReady, startAnalysis])
 
   // KB embedding-space pin check
   const kbEmbeddingPin = selectedKb?.embedding_model || null
-  const embeddingMismatch = !!kbEmbeddingPin && selectedEmbeddingModel !== kbEmbeddingPin
+  const embeddingMismatch = Boolean(kbEmbeddingPin && selectedEmbeddingModel && selectedEmbeddingModel !== kbEmbeddingPin)
 
   const currentTraceEvents = loading ? traceEvents : (analysis?.trace || traceEvents)
 
@@ -157,9 +174,8 @@ export default function PlaygroundPage() {
     .filter(e => e.event && Object.hasOwn(RECOVERY_STRATEGY_LABELS, e.event))
     .map(e => ({
       strategy: RECOVERY_STRATEGY_LABELS[e.event],
-      reason: e.data?.message || 'Threshold checks failed, attempting adaptive healing',
-      result: 'Context augmented, re-evaluating reliability',
-      success: true,
+      reason: e.data?.message,
+      result: e.data?.result && typeof e.data.result === 'string' ? e.data.result : null,
     }))
 
   return (
@@ -174,8 +190,8 @@ export default function PlaygroundPage() {
           handleSubmit={handleSubmit}
           handleReset={handleReset}
           handlePresetSelect={handlePresetSelect}
-          errorMsg={errorMsg}
-          setErrorMsg={setErrorMsg}
+          error={error}
+          dismissError={() => setError(null)}
           selectedProvider={selectedProvider}
           setSelectedProvider={setSelectedProvider}
           selectedModel={selectedModel}
@@ -184,7 +200,7 @@ export default function PlaygroundPage() {
           embedding={embeddingInfo}
           enableWebSearch={enableWebSearch}
           setEnableWebSearch={setEnableWebSearch}
-          providersData={providersData}
+          engineReady={engineReady}
           elapsedSec={elapsedSec}
           activeProviderInfo={activeProviderInfo}
           availableModels={availableModels}
@@ -193,6 +209,8 @@ export default function PlaygroundPage() {
           providersFailed={providersFailed}
           selectedKb={selectedKb}
           knowledgeBases={knowledgeBases}
+          kbError={kbError}
+          onRetryKbs={refetchKbs}
           kbEmbeddingPin={kbEmbeddingPin}
           embeddingMismatch={embeddingMismatch}
         />

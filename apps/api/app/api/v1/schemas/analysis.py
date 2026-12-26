@@ -47,6 +47,10 @@ class AnalysisCreate(BaseModel):
         default=None,
         description="Specific model identifier override (e.g. 'granite4.2:3b-q4_K_M')",
     )
+    reference_time: datetime | None = Field(
+        default=None,
+        description="Optional point-in-time timestamp for historical temporal filtering",
+    )
 
     @model_validator(mode="after")
     def enforce_server_model_policy(self) -> AnalysisCreate:
@@ -74,7 +78,7 @@ class AnalysisCreate(BaseModel):
             "mlx": set(_local_llm_mod.get_discovered_llms("mlx")),
             # Cloud allowlists live in models.yaml (single source of truth) —
             # never hardcode model IDs here, or the next model release 422s
-            # again (cf. gemini-3.8-flash).
+            # again.
             "gemini": set(cfg.supported_gemini_models),
         }
         operator_llm_overrides = {
@@ -89,27 +93,45 @@ class AnalysisCreate(BaseModel):
             # New-user path: nothing installed yet. Fail closed with the fix
             # instead of a bare "not enabled" rejection.
             start_hints = {
-                "ollama": "'ollama pull granite4.2:3b-q4_K_M' + 'ollama serve'",
-                "llama_cpp": "place a GGUF and run ./scripts/servers/start_local_llm.sh",
-                "mlx": "'pip install mlx-lm' then 'mlx_lm.server --model "
-                "mlx-community/Llama-3.2-1B-Instruct-4bit --port 8080' (Apple Silicon only)",
+                "ollama": "start Ollama and pull the configured model, "
+                "e.g. 'ollama pull gemma3:1b'",
+                "llama_cpp": "run llama-server with a local GGUF and a matching model alias; "
+                "see Windows setup in the README",
+                "mlx": "install mlx-lm and run ./scripts/servers/start_mlx_server.sh "
+                "on Apple Silicon",
             }
             raise ValueError(
                 f"No {provider} models discovered on this host. Install one "
                 f"({start_hints[provider]}), then refresh."
             )
 
+        # Pin the discovered choice so a refresh cannot change the model
+        # between validation and creation of the analysis record.
+        if (
+            not self.llm_model
+            and provider in ("ollama", "llama_cpp", "mlx")
+            and not operator_llm_overrides[provider]
+        ):
+            self.llm_model = cfg.preferred_local_model(provider, allowed_llms[provider])
         requested_llm_model = (
             self.llm_model
             or operator_llm_overrides.get(provider)
             or (cfg.llm_model_for(provider) if provider in ("ollama", "llama_cpp", "mlx") else None)
         )
-        if requested_llm_model == cfg.deep_reasoning_model and not cfg.deep_reasoning_mode:
-            raise ValueError(
-                f"Model '{requested_llm_model}' requires deep-reasoning mode to be enabled "
-                "(DEEP_REASONING_MODE=true). Deep-reasoning models are reserved for "
-                "batch/analytical tasks and not permitted in interactive mode."
-            )
+        effective_llm_model = requested_llm_model or cfg.llm_model_for(provider)
+        deep_mode = bool(getattr(cfg, "deep_reasoning_mode", False))
+        deep_model = getattr(cfg, "deep_reasoning_model", None)
+        for candidate in (requested_llm_model, effective_llm_model):
+            if (
+                candidate
+                and _local_llm_mod.is_deep_reasoning_model(candidate, deep_model)
+                and not deep_mode
+            ):
+                raise ValueError(
+                    f"Model '{candidate}' requires deep-reasoning mode to be enabled "
+                    "(DEEP_REASONING_MODE=true). Deep-reasoning models are reserved for "
+                    "batch/analytical tasks and not permitted in interactive mode."
+                )
         if requested_llm_model and requested_llm_model not in allowed_llms[provider]:
             raise ValueError(f"Model is not enabled for provider '{provider}'")
 
@@ -119,7 +141,6 @@ class AnalysisCreate(BaseModel):
         # no allowlist check ran at all and the resolved config default went
         # through unvalidated. Whatever model will actually be used must be in
         # the allowlist.
-        effective_llm_model = requested_llm_model or cfg.llm_model_for(provider)
         if effective_llm_model and effective_llm_model not in allowed_llms[provider]:
             raise ValueError(
                 f"Model '{effective_llm_model}' is not enabled for provider '{provider}'. "
@@ -180,7 +201,9 @@ class AnalysisResponse(BaseModel):
     status: str
     answer: str | None = None
     answer_cited: str | None = None
-    answer_withheld: str | None = None
+    # NOTE: the raw withheld (ungrounded) answer is stored server-side for
+    # audit only and is deliberately NOT serialized — exposing it would let
+    # any client read the exact text the grounding gate refused to present.
     reliability: ReliabilitySummary
     diagnosis: DiagnosisSummary
     created_at: datetime
@@ -191,6 +214,7 @@ class AnalysisResponse(BaseModel):
     llm_model: str | None = None
     embedding_provider: str | None = None
     embedding_model: str | None = None
+    token_usage: dict[str, Any] | None = None
 
 
 class ClaimResponse(BaseModel):
@@ -230,6 +254,8 @@ class EvidenceResponse(BaseModel):
 class TraceEventResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
+    id: str | None = None
+    analysis_id: str | None = None
     event: str
     timestamp: datetime
     data: dict[str, Any] = {}

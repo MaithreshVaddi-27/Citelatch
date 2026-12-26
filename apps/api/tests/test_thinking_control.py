@@ -21,6 +21,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from app.llm.llm_ledger import _extract_usage
 from app.llm.providers.capabilities import verification_cap_kwargs
 
 
@@ -54,7 +55,16 @@ def test_the_verification_thinking_setting_defaults_to_off():
 
 
 @pytest.mark.asyncio
-async def test_the_ollama_client_sends_the_think_switch():
+@pytest.mark.parametrize(
+    ("model", "options", "expected"),
+    [
+        ("qwen3:1.7b", {"think": False}, False),
+        ("granite4.2:3b", {}, False),
+        ("granite4.2:3b", {"think": True}, True),
+        ("phi3.5:latest", {}, None),
+    ],
+)
+async def test_the_ollama_client_sends_the_think_switch(monkeypatch, model, options, expected):
     """The switch has to reach the wire, not just the kwargs."""
     from app.llm.providers.ollama import ChatOllamaClient
 
@@ -64,7 +74,7 @@ async def test_the_ollama_client_sends_the_think_switch():
         status_code = 200
 
         def json(self):
-            return {"message": {"content": "OK"}}
+            return {"message": {"content": "OK"}, "prompt_eval_count": 37, "eval_count": 4}
 
         def raise_for_status(self):
             return None
@@ -74,15 +84,53 @@ async def test_the_ollama_client_sends_the_think_switch():
             captured["payload"] = json
             return _FakeResponse()
 
-    client = ChatOllamaClient(base_url="http://127.0.0.1:11434", model="qwen3:1.7b")
+    monkeypatch.setenv("DEEP_REASONING_MODE", "false")
+    monkeypatch.setenv("LOCAL_LLM_NUM_CTX", "3072")
+    client = ChatOllamaClient(base_url="http://127.0.0.1:11434", model=model)
     with patch("app.llm.providers.ollama.get_global_semaphore", MagicMock()):
         with patch(
             "app.llm.providers.ollama._get_shared_http_client",
             MagicMock(return_value=MagicMock(return_value=_FakeClient())),
         ):
-            await client._agenerate(
+            result = await client._agenerate(
                 [("user", "hello")],  # type: ignore[arg-type]
-                think=False,
+                **options,
             )
 
-    assert captured["payload"]["think"] is False
+    assert captured["payload"].get("think") is expected
+    assert captured["payload"]["options"]["num_ctx"] == 3072
+    assert _extract_usage(result.generations[0].message) == (37, 4)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("label", "model", "expected"),
+    [
+        ("MLX", "Qwen3.5-2B", {"enable_thinking": False}),
+        ("llama.cpp", "SmolLM3-3B", {"enable_thinking": False}),
+        ("llama.cpp", "LFM2.5-2.6B", None),
+    ],
+)
+async def test_local_direct_answer_and_usage(monkeypatch, label, model, expected):
+    from unittest.mock import AsyncMock
+
+    from app.llm.providers.llama_cpp import ChatLlamaCppClient
+
+    monkeypatch.setenv("DEEP_REASONING_MODE", "false")
+    client = ChatLlamaCppClient(provider_label=label, model=model)
+    response = MagicMock()
+    response.json.return_value = {
+        "choices": [
+            {"message": {"content": None, "reasoning": "private"}, "finish_reason": "length"}
+        ],
+        "usage": {"prompt_tokens": 80, "completion_tokens": 512},
+    }
+    with patch("app.llm.providers.llama_cpp._shared_http_client") as http:
+        post = http.return_value.post = AsyncMock(return_value=response)
+        result = await client._agenerate([("user", "hello")])  # type: ignore[list-item]
+    payload = post.await_args.kwargs["json"]
+    assert payload.get("chat_template_kwargs") == expected
+    message = result.generations[0].message
+    assert message.content == ""
+    assert message.response_metadata["finish_reason"] == "length"
+    assert _extract_usage(message) == (80, 512)

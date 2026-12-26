@@ -1,5 +1,5 @@
 """
-TRUSTRAG — security and authentication helpers.
+CiteLatch — security and authentication helpers.
 
 Handles:
   - Password hashing and verification via standard bcrypt library
@@ -14,9 +14,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import bcrypt
+import jwt
 import structlog
-from jose import jwt
-from jose.exceptions import ExpiredSignatureError, JWTError
 
 from app.config.settings import get_settings
 from app.security.exceptions import AuthenticationError
@@ -125,9 +124,9 @@ def _decode_jwt(token: str) -> dict[str, Any]:
             audience=settings.jwt_audience,
             options={"verify_aud": True, "verify_iss": True},
         )
-    except ExpiredSignatureError as exc:
+    except jwt.ExpiredSignatureError as exc:
         raise AuthenticationError("Token signature has expired", detail=str(exc)) from exc
-    except JWTError as exc:
+    except jwt.PyJWTError as exc:
         raise AuthenticationError("Invalid authentication token", detail=str(exc)) from exc
 
 
@@ -162,7 +161,7 @@ def create_service_token(
 
     Args:
         service_name: Unique identifier for the service (e.g., "ingestion-worker", "api-gateway")
-        permissions: List of permission strings (e.g., ["ingest:write", "search:read"])
+        permissions: List of permission strings (e.g., ["search:read", "verify:execute"])
         expires_delta: Optional custom expiration. Defaults to SERVICE_TOKEN_TTL_HOURS.
         bound_kb_id: Optional KB tenancy binding (M-2).
             When set, internal endpoints must enforce it.

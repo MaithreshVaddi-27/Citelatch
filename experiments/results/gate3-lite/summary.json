@@ -1,0 +1,293 @@
+{
+  "n_configs": 4,
+  "configs": [
+    {
+      "config": "gate3_gemma3_1b",
+      "artifact": "experiments/results/gate3-lite/gemma3-1b/gate3_gemma3_1b_1.30_20261212T132341Z.json",
+      "n_queries": 27,
+      "outcomes": {
+        "abstained": 11,
+        "completed": 16
+      },
+      "outcome_match_rate": 0.5555555555555556,
+      "recall_at_k_mean": null,
+      "hit_rate_at_k_mean": null,
+      "snippet_overlap_recall": {
+        "k": 24,
+        "n": 24,
+        "rate": 1.0,
+        "wilson95": [
+          0.862,
+          1.0
+        ],
+        "note": "gold snippet (first 60 chars, case-insensitive) present in served contexts"
+      },
+      "keyword_hit_any": {
+        "k": 10,
+        "n": 23,
+        "rate": 0.4348,
+        "wilson95": [
+          0.2563,
+          0.6319
+        ]
+      },
+      "keyword_hit_all": {
+        "k": 10,
+        "n": 23,
+        "rate": 0.4348,
+        "wilson95": [
+          0.2563,
+          0.6319
+        ]
+      },
+      "acceptance_ms": {
+        "median": 20.8,
+        "p95": 33.2
+      },
+      "observed_terminal_ms": {
+        "median": 6045.7,
+        "p95": 12063.0
+      },
+      "token_totals_recorded": {
+        "prompt_tokens": 0,
+        "completion_tokens": 345,
+        "total_tokens": 345,
+        "calls": 143,
+        "nli_fallback_calls": 35
+      }
+    },
+    {
+      "config": "gate3_llamacpp_lfm25_1p2b",
+      "artifact": "experiments/results/gate3-lite/llamacpp-lfm2.5-1.2b/gate3_llamacpp_lfm25_1p2b_1.30_20261212T133756Z.json",
+      "n_queries": 27,
+      "outcomes": {
+        "abstained": 10,
+        "completed": 17
+      },
+      "outcome_match_rate": 0.7407407407407407,
+      "recall_at_k_mean": null,
+      "hit_rate_at_k_mean": null,
+      "snippet_overlap_recall": {
+        "k": 17,
+        "n": 17,
+        "rate": 1.0,
+        "wilson95": [
+          0.8157,
+          1.0
+        ],
+        "note": "gold snippet (first 60 chars, case-insensitive) present in served contexts"
+      },
+      "keyword_hit_any": {
+        "k": 15,
+        "n": 23,
+        "rate": 0.6522,
+        "wilson95": [
+          0.4489,
+          0.8119
+        ]
+      },
+      "keyword_hit_all": {
+        "k": 15,
+        "n": 23,
+        "rate": 0.6522,
+        "wilson95": [
+          0.4489,
+          0.8119
+        ]
+      },
+      "acceptance_ms": {
+        "median": 19.7,
+        "p95": 29.0
+      },
+      "observed_terminal_ms": {
+        "median": 6025.8,
+        "p95": 6054.9
+      },
+      "token_totals_recorded": {
+        "prompt_tokens": 0,
+        "completion_tokens": 1480,
+        "total_tokens": 1480,
+        "calls": 106,
+        "nli_fallback_calls": 11
+      }
+    },
+    {
+      "config": "gate3_mlx_llama32_3b",
+      "artifact": "experiments/results/gate3-lite/mlx-llama3.2-3b/gate3_mlx_llama32_3b_1.30_20261212T133418Z.json",
+      "n_queries": 27,
+      "outcomes": {
+        "completed": 21,
+        "abstained": 6
+      },
+      "outcome_match_rate": 0.8888888888888888,
+      "recall_at_k_mean": null,
+      "hit_rate_at_k_mean": null,
+      "snippet_overlap_recall": {
+        "k": 23,
+        "n": 23,
+        "rate": 1.0,
+        "wilson95": [
+          0.8569,
+          1.0
+        ],
+        "note": "gold snippet (first 60 chars, case-insensitive) present in served contexts"
+      },
+      "keyword_hit_any": {
+        "k": 20,
+        "n": 23,
+        "rate": 0.8696,
+        "wilson95": [
+          0.6787,
+          0.9546
+        ]
+      },
+      "keyword_hit_all": {
+        "k": 19,
+        "n": 23,
+        "rate": 0.8261,
+        "wilson95": [
+          0.6286,
+          0.9302
+        ]
+      },
+      "acceptance_ms": {
+        "median": 47.2,
+        "p95": 69.6
+      },
+      "observed_terminal_ms": {
+        "median": 6097.7,
+        "p95": 12123.9
+      },
+      "token_totals_recorded": {
+        "prompt_tokens": 0,
+        "completion_tokens": 707,
+        "total_tokens": 707,
+        "calls": 93,
+        "nli_fallback_calls": 0
+      }
+    },
+    {
+      "config": "gate3_mlx_llama32_3b_rerankon",
+      "artifact": "experiments/results/gate3-lite/mlx-llama3.2-3b-rerank-on/gate3_mlx_llama32_3b_rerankon_1.30_20261212T142704Z.json",
+      "n_queries": 27,
+      "outcomes": {
+        "completed": 20,
+        "abstained": 7
+      },
+      "outcome_match_rate": 0.8518518518518519,
+      "recall_at_k_mean": null,
+      "hit_rate_at_k_mean": null,
+      "snippet_overlap_recall": {
+        "k": 24,
+        "n": 24,
+        "rate": 1.0,
+        "wilson95": [
+          0.862,
+          1.0
+        ],
+        "note": "gold snippet (first 60 chars, case-insensitive) present in served contexts"
+      },
+      "keyword_hit_any": {
+        "k": 20,
+        "n": 23,
+        "rate": 0.8696,
+        "wilson95": [
+          0.6787,
+          0.9546
+        ]
+      },
+      "keyword_hit_all": {
+        "k": 19,
+        "n": 23,
+        "rate": 0.8261,
+        "wilson95": [
+          0.6286,
+          0.9302
+        ]
+      },
+      "acceptance_ms": {
+        "median": 93.7,
+        "p95": 180.6
+      },
+      "observed_terminal_ms": {
+        "median": 9423.0,
+        "p95": 27346.4
+      },
+      "token_totals_recorded": {
+        "prompt_tokens": 0,
+        "completion_tokens": 814,
+        "total_tokens": 814,
+        "calls": 103,
+        "nli_fallback_calls": 0
+      }
+    }
+  ],
+  "paired_keyword_hit": [
+    {
+      "a": "gate3_gemma3_1b",
+      "b": "gate3_llamacpp_lfm25_1p2b",
+      "metric": "keyword_hit_any",
+      "n_common": 27,
+      "a_only": 3,
+      "b_only": 8,
+      "discordant": 11,
+      "method": "exact_binomial",
+      "p_value": 0.226562
+    },
+    {
+      "a": "gate3_gemma3_1b",
+      "b": "gate3_mlx_llama32_3b",
+      "metric": "keyword_hit_any",
+      "n_common": 27,
+      "a_only": 2,
+      "b_only": 12,
+      "discordant": 14,
+      "method": "exact_binomial",
+      "p_value": 0.012939
+    },
+    {
+      "a": "gate3_gemma3_1b",
+      "b": "gate3_mlx_llama32_3b_rerankon",
+      "metric": "keyword_hit_any",
+      "n_common": 27,
+      "a_only": 2,
+      "b_only": 12,
+      "discordant": 14,
+      "method": "exact_binomial",
+      "p_value": 0.012939
+    },
+    {
+      "a": "gate3_llamacpp_lfm25_1p2b",
+      "b": "gate3_mlx_llama32_3b",
+      "metric": "keyword_hit_any",
+      "n_common": 27,
+      "a_only": 1,
+      "b_only": 6,
+      "discordant": 7,
+      "method": "exact_binomial",
+      "p_value": 0.125
+    },
+    {
+      "a": "gate3_llamacpp_lfm25_1p2b",
+      "b": "gate3_mlx_llama32_3b_rerankon",
+      "metric": "keyword_hit_any",
+      "n_common": 27,
+      "a_only": 1,
+      "b_only": 6,
+      "discordant": 7,
+      "method": "exact_binomial",
+      "p_value": 0.125
+    },
+    {
+      "a": "gate3_mlx_llama32_3b",
+      "b": "gate3_mlx_llama32_3b_rerankon",
+      "metric": "keyword_hit_any",
+      "n_common": 27,
+      "a_only": 0,
+      "b_only": 0,
+      "discordant": 0,
+      "method": "exact_binomial",
+      "p_value": 1.0
+    }
+  ]
+}

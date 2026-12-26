@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Local LLM providers: capability helpers.
+CiteLatch — Local LLM providers: capability helpers.
 
 Task-sized output caps, small-model / reasoning-model detection, and the
 `verification_cap_kwargs` / `local_cap_kwargs` functions shared across
@@ -18,8 +18,10 @@ logger = get_logger(__name__)
 __all__ = [
     "LOCAL_LLM_PROVIDERS",
     "_is_embedding_model_name",
+    "is_deep_reasoning_model",
     "is_reasoning_model",
     "is_small_model",
+    "is_tiny_verifier_model",
     "local_cap_kwargs",
     "verification_cap_kwargs",
 ]
@@ -46,6 +48,7 @@ def local_cap_kwargs(provider: str | None, max_tokens: int) -> dict[str, int]:
 
 # Model ids whose thinking trace shares the completion budget with the answer.
 REASONING_MODEL_KEYWORDS = (
+    "granite4.2:",
     "glimmer",
     "gpt-oss",
     "reasoning",
@@ -57,10 +60,25 @@ REASONING_MODEL_KEYWORDS = (
 )
 
 
+_DEEP_REASONING_QWEN3_RE = re.compile(r"(?:^|[/_\-\s:])qwen[-_]?3(?:[:\-_/]|$)", re.IGNORECASE)
+
+
 def is_reasoning_model(model: str | None) -> bool:
     """True when the model id looks like a thinking/reasoning model."""
     name = (model or "").lower()
     return any(kw in name for kw in REASONING_MODEL_KEYWORDS)
+
+
+def is_deep_reasoning_model(model: str | None, configured_deep_model: str | None = None) -> bool:
+    """True when the model requires DEEP_REASONING_MODE across local providers."""
+    if not isinstance(model, str) or not model.strip():
+        return False
+    if configured_deep_model and model == configured_deep_model:
+        return True
+    name = model.strip().lower()
+    if "instruct" in name:
+        return False
+    return bool(_DEEP_REASONING_QWEN3_RE.search(name))
 
 
 # Models small enough that the full prompt stack measurably hurts them.
@@ -73,6 +91,11 @@ _SMALL_MODEL_FAMILIES = ("tiny", "smol", "micro", "minicpm", "lapce")
 _NEVER_SMALL_PROVIDERS = ("gemini", "google_genai", "google")
 
 
+_TINY_VERIFIER_SIZE_RE = re.compile(
+    r"(?<![0-9.])(?:0\.5|1(?:\.[0-9])?|2(?:\.[0-6])?)b(?![0-9])", re.IGNORECASE
+)
+
+
 def is_small_model(model: str | None, provider: str | None = None) -> bool:
     """True for ≤3B-class models that need the compact prompt + two-step path."""
     if (provider or "").strip().lower() in _NEVER_SMALL_PROVIDERS:
@@ -82,6 +105,19 @@ def is_small_model(model: str | None, provider: str | None = None) -> bool:
         return False
     if _SMALL_MODEL_SIZE_RE.search(name):
         return True
+    return any(fam in name for fam in _SMALL_MODEL_FAMILIES)
+
+
+def is_tiny_verifier_model(model: str | None, provider: str | None = None) -> bool:
+    """True for <=2.6B / tiny models unsafe to self-verify without decoupling."""
+    if isinstance(provider, str) and provider.strip().lower() in _NEVER_SMALL_PROVIDERS:
+        return False
+    if not isinstance(model, str) or not model:
+        return False
+    name = model.lower()
+    # Explicit size takes precedence over a family name such as SmolLM3-3B.
+    if _SMALL_MODEL_SIZE_RE.search(name):
+        return bool(_TINY_VERIFIER_SIZE_RE.search(name))
     return any(fam in name for fam in _SMALL_MODEL_FAMILIES)
 
 

@@ -1,13 +1,15 @@
 """
-TRUSTRAG — Authentication business logic service.
+CiteLatch — Authentication business logic service.
 """
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
+from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from app.api.v1.schemas.auth import UserRegister, UserResponse
@@ -43,10 +45,11 @@ async def register_user(schema: UserRegister) -> UserResponse:
     users_coll = get_collection(Collections.USERS)
     email_clean = schema.email.strip().lower()
 
-    # Document to insert
+    # Document to insert (offload CPU-bound bcrypt hashing off the event loop)
+    hashed_password = await asyncio.to_thread(hash_password, schema.password)
     user_doc = {
         "email": email_clean,
-        "hashed_password": hash_password(schema.password),
+        "hashed_password": hashed_password,
         "full_name": schema.full_name.strip(),
         "is_active": True,
         "created_at": datetime.now(UTC),
@@ -76,50 +79,83 @@ def _get_failed_logins_coll():
     return get_collection(Collections.FAILED_LOGINS)
 
 
+async def _is_doc_locked(coll: Any, doc_id: str, threshold: int, now_dt: datetime) -> bool:
+    doc = await coll.find_one({"_id": doc_id})
+    if not doc:
+        return False
+    window_expires = doc.get("window_expires")
+    if window_expires:
+        if getattr(window_expires, "tzinfo", None) is None:
+            window_expires = window_expires.replace(tzinfo=UTC)
+        if window_expires < now_dt:
+            await coll.delete_one({"_id": doc["_id"]})
+            return False
+    return bool(doc.get("count", 0) >= threshold)
+
+
 async def _is_locked_out(email: str, client_ip: str | None = None) -> bool:
     settings = get_settings()
     now_dt = datetime.now(UTC)
     coll = _get_failed_logins_coll()
-    key = f"{email}|{client_ip}" if client_ip else email
-    doc = await coll.find_one({"_id": key})
-    if not doc and client_ip:
-        doc = await coll.find_one({"_id": email})
-    if not doc:
-        return False
-    # If window expired, TTL will clean it; but double-check
-    if doc.get("window_expires") and doc["window_expires"] < now_dt:
-        await coll.delete_one({"_id": doc["_id"]})
-        return False
-    return bool(doc.get("count", 0) >= settings.login_max_attempts)
+    per_ip_limit = max(1, settings.login_max_attempts)
+    account_limit = max(per_ip_limit, per_ip_limit * 3)
+    if client_ip and await _is_doc_locked(coll, f"{email}|{client_ip}", per_ip_limit, now_dt):
+        return True
+    if await _is_doc_locked(coll, f"{email}|*", account_limit, now_dt):
+        return True
+    if not client_ip:
+        return await _is_doc_locked(coll, email, per_ip_limit, now_dt)
+    return False
+
+
+async def _bump_failure_counter(
+    coll: Any,
+    doc_id: str,
+    base_window: int,
+    step: int,
+    now_dt: datetime,
+    client_ip: str | None,
+) -> None:
+    updated = await coll.find_one_and_update(
+        {"_id": doc_id},
+        {
+            "$inc": {"count": 1},
+            "$set": {"client_ip": client_ip},
+        },
+        upsert=True,
+        return_document=ReturnDocument.AFTER,
+    )
+    count = int((updated or {}).get("count", 1))
+    prior = max(0, count - 1)
+    # Exponential escalation: each full window of failures doubles the lockout.
+    multiplier = 2 ** (prior // max(1, step))
+    window = base_window * multiplier
+    window_expires = datetime.fromtimestamp(now_dt.timestamp() + window, tz=UTC)
+    await coll.update_one(
+        {"_id": doc_id},
+        {"$max": {"window_expires": window_expires}},
+    )
 
 
 async def _record_failed_login(email: str, client_ip: str | None = None) -> None:
     settings = get_settings()
     now_dt = datetime.now(UTC)
     base_window = settings.login_lockout_seconds
-    key = f"{email}|{client_ip}" if client_ip else email
+    per_ip_limit = max(1, settings.login_max_attempts)
     coll = _get_failed_logins_coll()
-    existing = await coll.find_one({"_id": key})
-    prior = int((existing or {}).get("count", 0))
-    # Exponential escalation: each full window of failures doubles the lockout.
-    multiplier = 2 ** (prior // max(1, settings.login_max_attempts))
-    window = base_window * multiplier
-    window_expires = datetime.fromtimestamp(now_dt.timestamp() + window, tz=UTC)
-    await coll.update_one(
-        {"_id": key},
-        {
-            "$inc": {"count": 1},
-            "$push": {"attempts": now_dt},
-            "$set": {"window_expires": window_expires, "client_ip": client_ip},
-        },
-        upsert=True,
-    )
+    key = f"{email}|{client_ip}" if client_ip else email
+    await _bump_failure_counter(coll, key, base_window, per_ip_limit, now_dt, client_ip)
+    if client_ip:
+        await _bump_failure_counter(
+            coll, f"{email}|*", base_window, max(per_ip_limit, per_ip_limit * 3), now_dt, client_ip
+        )
 
 
 async def _clear_failed_logins(email: str, client_ip: str | None = None) -> None:
     coll = _get_failed_logins_coll()
     if client_ip:
         await coll.delete_one({"_id": f"{email}|{client_ip}"})
+    await coll.delete_one({"_id": f"{email}|*"})
     await coll.delete_one({"_id": email})
 
 
@@ -147,11 +183,15 @@ async def authenticate_user(
         # real hashes) so this branch takes as long as the "wrong password" branch below.
         # A malformed dummy hash would make bcrypt fail fast instead of doing the full
         # cost-12 computation, reopening the exact timing side-channel this guards against.
-        verify_password(password, "$2b$12$Fhvxd2NUDtaI9Np/Ct9Tn.jCLcGFUPgwN5oMcPCk8PlX36lOm2iFO")
+        await asyncio.to_thread(
+            verify_password,
+            password,
+            "$2b$12$Fhvxd2NUDtaI9Np/Ct9Tn.jCLcGFUPgwN5oMcPCk8PlX36lOm2iFO",
+        )
         await _record_failed_login(email_clean, client_ip)
         raise AuthenticationError("Authentication failed", detail="Invalid email or password")
 
-    if not verify_password(password, user["hashed_password"]):
+    if not await asyncio.to_thread(verify_password, password, user["hashed_password"]):
         await _record_failed_login(email_clean, client_ip)
         raise AuthenticationError("Authentication failed", detail="Invalid email or password")
 

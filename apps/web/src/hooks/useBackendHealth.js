@@ -1,5 +1,5 @@
 /**
- * TRUSTRAG — Backend health-check hook.
+ * CiteLatch — Backend health-check hook.
  *
  * Polls GET /api/v1/health at a configurable interval (default 20 s).
  * Returns { isOnline, isChecking, lastChecked } plus a manual
@@ -14,7 +14,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import api from '@/lib/api'
+import api from '@/lib/httpClient'
 
 const POLL_MS = 20_000
 const TIMEOUT_MS = 5_000
@@ -25,6 +25,7 @@ export default function useBackendHealth(intervalMs = POLL_MS) {
   const [lastChecked, setLastChecked] = useState(null)
   const timerRef = useRef(null)
   const abortRef = useRef(null)
+  const mountedRef = useRef(true)
 
   const probe = useCallback(async () => {
     // Cancel any in-flight probe
@@ -33,26 +34,43 @@ export default function useBackendHealth(intervalMs = POLL_MS) {
     abortRef.current = controller
 
     setIsChecking(true)
-    const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS)
+    let timedOut = false
+    const timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, TIMEOUT_MS)
     try {
       await api.get('/api/v1/health', { signal: controller.signal })
-      setIsOnline(true)
+      if (mountedRef.current && abortRef.current === controller) {
+        setIsOnline(true)
+      }
     } catch (err) {
-      if (err.name !== 'CanceledError' && err.code !== 'ERR_CANCELED') {
+      // Our own timeout abort means the backend hung — that IS offline.
+      // A supersede abort (a newer probe replaced this controller) changes
+      // abortRef.current, so it is already excluded by the identity check.
+      if (
+        mountedRef.current &&
+        abortRef.current === controller &&
+        (timedOut || (err.name !== 'CanceledError' && err.code !== 'ERR_CANCELED'))
+      ) {
         setIsOnline(false)
       }
     } finally {
       clearTimeout(timeoutId)
-      setIsChecking(false)
-      setLastChecked(Date.now())
+      if (mountedRef.current && abortRef.current === controller) {
+        setIsChecking(false)
+        setLastChecked(Date.now())
+      }
     }
   }, [])
 
   // Probe immediately on mount, then poll periodically
   useEffect(() => {
+    mountedRef.current = true
     probe()
     timerRef.current = setInterval(probe, intervalMs)
     return () => {
+      mountedRef.current = false
       clearInterval(timerRef.current)
       if (abortRef.current) abortRef.current.abort()
     }

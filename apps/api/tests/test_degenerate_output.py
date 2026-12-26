@@ -28,6 +28,7 @@ def test_prompt_echo_is_detected():
         "### Role\nAnswer only from the Context."
     )
     assert svc._looks_like_scaffold_echo(echo) is True
+    assert svc._looks_like_scaffold_echo("30 [Segment N]\n\n--- Segment 1 --- \nHandbook")
 
 
 def test_repetition_loop_is_detected():
@@ -52,6 +53,20 @@ def test_real_answer_is_not_flagged():
 def test_short_or_empty_answers_are_not_degenerate(value):
     """The guard must not fire on legitimately short answers."""
     assert svc._looks_like_scaffold_echo(value) is False
+
+
+def test_response_and_craft_xml_tags_are_stripped():
+    """Small models may wrap replies in <response> or <craft> tags."""
+    from app.rag.generation.context import strip_scaffold_tags
+
+    raw = (
+        "<response>\nAntherina is a monotypic genus, meaning it has only one species.\n</response>"
+    )
+    assert (
+        strip_scaffold_tags(raw)
+        == "Antherina is a monotypic genus, meaning it has only one species."
+    )
+    assert strip_scaffold_tags("<craft>Grounded fact.</craft>") == "Grounded fact."
 
 
 # ── The persist path ──────────────────────────────────────────────────────────
@@ -107,7 +122,65 @@ async def test_degenerate_answer_is_replaced_before_persist(monkeypatch):
     set_arg = coll.update_one.call_args_list[-1].args[1]["$set"]
     assert set_arg["answer"] == svc._UNVERIFIED_ANSWER
     assert set_arg["status"] == "abstained"
+    assert set_arg["reliability"] == {"score": 0.0, "status": "FAILED"}
+    assert set_arg["diagnosis"]["type"] == "GENERATION_DEGENERATE"
     assert any(e[0] == "generation.degenerate" for e in trace_events)
+
+
+@pytest.mark.asyncio
+async def test_prefinalization_trace_error_does_not_overwrite_terminal_state(monkeypatch):
+    """If analysis.grounding_gate or generation.degenerate trace raises,
+    the pipeline must still persist its real terminal state (I-07)."""
+    from app.rag.verification.verdict import DiagnosisType, ReliabilityStatus
+
+    async def _fake_flow(**_kwargs):
+        return {
+            "answer": "### Context\n---\nSegment 1 ---\nx\n### Role\nAnswer.",
+            "claims": [{"state": "NEUTRAL"}],
+            "diagnosis_type": "LOW_COVERAGE",
+            "diagnosis_failures": ["Unsupported claim"],
+            "reliability_score": 0.2,
+        }
+
+    coll = MagicMock()
+    coll.update_one = AsyncMock()
+
+    async def _broken_trace(_id, event, _data):
+        if event in ("analysis.grounding_gate", "generation.degenerate"):
+            raise RuntimeError("SSE bus down")
+
+    monkeypatch.setattr("app.rag.agent.graph.execute_agentic_rag_flow", _fake_flow)
+    monkeypatch.setattr(svc, "get_collection", lambda _n: coll, raising=False)
+    monkeypatch.setattr(svc, "add_trace_event", _broken_trace, raising=False)
+    monkeypatch.setattr(
+        svc,
+        "verdict_from_state",
+        lambda _s, _t: __import__("types").SimpleNamespace(
+            reliability_status=ReliabilityStatus.FAILED,
+            reliability_score=0.2,
+            diagnosis_type=DiagnosisType.LOW_COVERAGE,
+            diagnosis_failures=["Unsupported claim"],
+        ),
+    )
+    monkeypatch.setattr(
+        "app.observability.metrics.record_analysis_completed", lambda *_a, **_k: None
+    )
+
+    await svc.run_analysis_pipeline(
+        analysis_id_str=ANALYSIS_ID,
+        kb_id_str="64ee39d09c6292376e191982",
+        query="What is the retention period?",
+    )
+
+    filter_arg, update_doc = coll.update_one.call_args_list[-1].args
+    assert filter_arg == {
+        "_id": coll.update_one.call_args_list[0].args[0]["_id"],
+        "status": {"$in": ["pending", "processing"]},
+    }
+    set_arg = update_doc["$set"]
+    assert set_arg["status"] == "abstained"
+    assert set_arg["reliability"] == {"score": 0.0, "status": "FAILED"}
+    assert set_arg["diagnosis"]["type"] == "GENERATION_DEGENERATE"
 
 
 @pytest.mark.asyncio
@@ -155,3 +228,32 @@ async def test_clean_answer_is_stored_verbatim(monkeypatch):
     set_arg = coll.update_one.call_args_list[-1].args[1]["$set"]
     assert set_arg["status"] == "completed"
     assert set_arg["answer"] == answer
+
+
+@pytest.mark.asyncio
+async def test_verification_node_short_circuits_scaffold_echo(monkeypatch):
+    """Degenerate prompt echoes must skip decomposition, NLI calls, and retries."""
+    from app.config import get_model_config
+    from app.rag.agent.graph.nodes.verification import verification_node
+
+    called = False
+
+    async def _fail_if_called(*_a, **_k):
+        nonlocal called
+        called = True
+        raise AssertionError("Verifier must not run on scaffold-echo draft")
+
+    monkeypatch.setattr("app.rag.agent.graph.execute_claim_verification", _fail_if_called)
+    state = {
+        "answer": "<craft method='CRAFT'><premise>raw</premise></craft>\nAnswer.",
+        "chunks": [{"text": "Evidence"}],
+        "attempts": 0,
+        "node_errors": [],
+    }
+    out = await verification_node(state)
+    assert called is False
+    assert out["claims"] == []
+    assert out["reliability_score"] == 0.0
+    assert out["diagnosis_type"] == "GENERATION_DEGENERATE"
+    assert out["verdict_status"] == "FAIL"
+    assert out["attempts"] == get_model_config().max_recovery_attempts

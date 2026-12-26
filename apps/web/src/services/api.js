@@ -1,10 +1,10 @@
 /**
- * TRUSTRAG — Knowledge Base and Analysis services.
+ * CiteLatch — Knowledge Base and Analysis services.
  * All API calls go through the centralized Axios client.
  * Uses standardized response handling with retry logic.
  */
 
-import api from '@/lib/api'
+import api from '@/lib/httpClient'
 import { withRetryAndResponse } from '@/lib/apiResponse'
 
 // ─── Helper: unwrap standardized response or throw ────────────────────────────
@@ -23,23 +23,29 @@ function unwrap(response) {
 // ─── Knowledge Bases ──────────────────────────────────────────────────────────
 const kbServiceBase = {
   list: () => api.get('/api/v1/knowledge-bases'),
-  get: (id) => api.get(`/api/v1/knowledge-bases/${id}`),
+  get: (id) => api.get(`/api/v1/knowledge-bases/${encodeURIComponent(id)}`),
   create: (body) => api.post('/api/v1/knowledge-bases', body),
-  delete: (id) => api.delete(`/api/v1/knowledge-bases/${id}`),
+  delete: (id) => api.delete(`/api/v1/knowledge-bases/${encodeURIComponent(id)}`),
 
-  getDocument: (docId) => api.get(`/api/v1/documents/${docId}`),
+  getDocument: (docId) => api.get(`/api/v1/documents/${encodeURIComponent(docId)}`),
+  getDocumentChunks: (docId, params) =>
+    api.get(`/api/v1/documents/${encodeURIComponent(docId)}/chunks`, { params }),
 
-  uploadDocument: (kbId, file) => {
+  uploadDocument: (kbId, file, onUploadProgress) => {
     const form = new FormData()
     form.append('file', file)
-    return api.post(`/api/v1/knowledge-bases/${kbId}/documents`, form)
+    // The API parses the file (including OCR) before acknowledging the upload.
+    return api.post(`/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/documents`, form, {
+      onUploadProgress,
+      timeout: 120_000,
+    })
   },
 
   listDocuments: (kbId) =>
-    api.get(`/api/v1/knowledge-bases/${kbId}/documents`),
+    api.get(`/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/documents`),
 
   deleteDocument: (docId) =>
-    api.delete(`/api/v1/documents/${docId}`),
+    api.delete(`/api/v1/documents/${encodeURIComponent(docId)}`),
 }
 
 // Wrap with retry for read operations, no retry for mutations.
@@ -58,8 +64,11 @@ export const kbService = {
   delete: (id) => withRetryAndResponse(() => kbServiceBase.delete(id), NO_RETRY).then(unwrap),
 
   getDocument: (docId) => withRetryAndResponse(() => kbServiceBase.getDocument(docId)).then(unwrap),
+  getDocumentChunks: (docId, params) =>
+    withRetryAndResponse(() => kbServiceBase.getDocumentChunks(docId, params)).then(unwrap),
 
-  uploadDocument: (kbId, file) => withRetryAndResponse(() => kbServiceBase.uploadDocument(kbId, file), NO_RETRY).then(unwrap),
+  uploadDocument: (kbId, file, onUploadProgress) =>
+    withRetryAndResponse(() => kbServiceBase.uploadDocument(kbId, file, onUploadProgress), NO_RETRY).then(unwrap),
 
   listDocuments: (kbId) => withRetryAndResponse(() => kbServiceBase.listDocuments(kbId)).then(unwrap),
   deleteDocument: (docId) => withRetryAndResponse(() => kbServiceBase.deleteDocument(docId), NO_RETRY).then(unwrap),
@@ -68,12 +77,12 @@ export const kbService = {
 // ─── Analyses ──────────────────────────────────────────────────────────────────
 const analysisServiceBase = {
   create: (body) => api.post('/api/v1/analyses', body),
-  get: (id) => api.get(`/api/v1/analyses/${id}`),
+  get: (id) => api.get(`/api/v1/analyses/${encodeURIComponent(id)}`),
   list: () => api.get('/api/v1/analyses'),
-  claims: (id) => api.get(`/api/v1/analyses/${id}/claims`),
-  evidence: (id) => api.get(`/api/v1/analyses/${id}/evidence`),
-  trace: (id) => api.get(`/api/v1/analyses/${id}/trace`),
-  detail: (id) => api.get(`/api/v1/analyses/${id}/detail`),
+  claims: (id) => api.get(`/api/v1/analyses/${encodeURIComponent(id)}/claims`),
+  evidence: (id) => api.get(`/api/v1/analyses/${encodeURIComponent(id)}/evidence`),
+  trace: (id) => api.get(`/api/v1/analyses/${encodeURIComponent(id)}/trace`),
+  detail: (id) => api.get(`/api/v1/analyses/${encodeURIComponent(id)}/detail`),
 }
 
 // Analysis creation: one attempt. A retry would start a second run of the
@@ -112,6 +121,8 @@ export const claimService = {
 export const conflictService = {
   list: () =>
     withRetryAndResponse(() => api.get('/api/v1/conflicts'), { maxAttempts: 1 }).then(unwrap),
+  listCorpus: () =>
+    withRetryAndResponse(() => api.get('/api/v1/conflicts/corpus'), { maxAttempts: 1 }).then(unwrap),
 }
 
 // ─── Health & Diagnostics ──────────────────────────────────────────────────────
@@ -121,6 +132,9 @@ export const healthService = {
 
 // ─── Models & AI Providers ──────────────────────────────────────────────────────
 export const modelService = {
+  checkGemini: () => withRetryAndResponse(
+    () => api.post('/api/v1/models/gemini/check'), NO_RETRY,
+  ).then(unwrap),
   getProviders: () => withRetryAndResponse(() => api.get('/api/v1/models/providers')).then(unwrap),
   // Trimming twice is the same as trimming once, so this one is safe to retry.
   trimMemory: () => withRetryAndResponse(() => api.post('/api/v1/models/memory/trim')).then(unwrap),

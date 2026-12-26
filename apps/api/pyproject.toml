@@ -1,7 +1,7 @@
 [project]
-name = "trustrag-api"
+name = "citelatch-api"
 version = "0.1.0"
-description = "TRUSTRAG — AI Reliability Workbench backend"
+description = "CiteLatch — AI Reliability Workbench backend"
 # readme intentionally omitted: README.md lives at the repo root,
 # not inside apps/api/ — hatchling would fail to find it in the Docker build context.
 requires-python = ">=3.11,<3.13"
@@ -43,7 +43,7 @@ dependencies = [
     "defusedxml>=0.7.1",          # Defused XML parsing against XXE attacks
 
     # ── Security ─────────────────────────────────────────────────────────────
-    "python-jose[cryptography]>=3.3.0",  # JWT
+    "PyJWT>=2.15.1",                     # JWT
     "bcrypt>=4.1.0",                     # Password hashing (security.py uses bcrypt directly)
     "email-validator>=2.0.0",            # Email format validation for Pydantic EmailStr
     "python-dotenv>=1.0.0",              # .env file loading
@@ -66,7 +66,7 @@ dependencies = [
     # plain `transformers` installs hub + tokenizers + safetensors, no ML
     # framework. Was an undeclared transitive dep — CI (pip install -e .)
     # failed 17 onnx tests with ModuleNotFoundError while uv envs passed.
-    "transformers>=4.48.0",
+    "transformers>=5.25.0",
 ]
 
 [project.optional-dependencies]
@@ -96,7 +96,6 @@ dev = [
     "ruff>=0.4.0",                # Linter + formatter
     "mypy>=1.10.0",
     "types-pyyaml",
-    "types-python-jose",
 ]
 eval-ragas = [
     "ragas>=0.4.3",
@@ -130,11 +129,11 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 # N-93/A-15: coverage was printed every run but never gated. --cov-fail-under
 # is the ratchet: it fails the suite below the floor, so coverage cannot silently
-# regress. Lower it deliberately as the floor is raised over time.
+# regress. Last measured 82.56% (2026-12-12 audit); raise deliberately over time.
 addopts = "--cov=app --cov-report=term-missing --cov-fail-under=78 -v"
 
 [tool.mypy]
-python_version = "3.11"
+# Match the installed dependency stubs on 3.11 (CI) and 3.12.
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true

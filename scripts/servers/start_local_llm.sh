@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRUSTRAG — hardware-aware local LLM launcher (router server mode).
+# CiteLatch — hardware-aware local LLM launcher (router server mode).
 #
 # Starts llama-server in router mode to serve multiple models from cache.
 # Models are loaded on-demand when selected from UI.
@@ -42,10 +42,7 @@ read -ra LAUNCH_FLAGS <<< "$_LAUNCH_FLAGS_LINE"
 MAX_MODELS=""
 # Port comes from config/ports.yaml (single source of truth) so
 # `python3 scripts/checks/apply_ports.py` propagates it everywhere. Overridable.
-PORT=$(cd "$API_DIR" && "$PY" -c "
-from app.core.config.settings import get_ports
-print(get_ports().get('llamacpp', 9931))
-" | tail -n 1)
+PORT=$(cd "$API_DIR" && "$PY" -c "from app.config import get_ports; print(get_ports()['llamacpp'])" | tail -n 1)
 DRY_RUN=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -63,9 +60,8 @@ done
 if [ -z "$MAX_MODELS" ]; then
   # Same stdout-log caveat as LAUNCH_FLAGS above: keep the value line only.
   MAX_MODELS=$(cd "$API_DIR" && "$PY" -c "
-from app.core.system.hardware import get_system_memory_info
-total = get_system_memory_info()['total_gb']
-print(1 if total <= 8.5 else (2 if total <= 16.5 else 4))
+from app.core.system.hardware import get_system_memory_info, local_model_slots
+print(local_model_slots(get_system_memory_info()['total_gb']))
 " | tail -n 1)
 fi
 

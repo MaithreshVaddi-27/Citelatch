@@ -1,17 +1,6 @@
-import { useState, useEffect } from 'react'
 import { RefreshCw, Cpu, Layers, Zap } from 'lucide-react'
-import { modelService } from '@/services/api'
 import { shortModelId, providerShortLabel } from '@/lib/modelLabels'
-import { useQuery } from '@tanstack/react-query'
-
-function readPlaygroundEngine() {
-  try {
-    const raw = localStorage.getItem('trustrag.playground.engine')
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
+import { usePlaygroundEngine } from '@/hooks/usePlaygroundEngine'
 
 /**
  * EngineTelemetry — the engine readout for narrow screens.
@@ -25,28 +14,14 @@ function readPlaygroundEngine() {
  * into the drawer, where it is one tap away instead of gone.
  */
 export function EngineTelemetry({ isOnline, recheck }) {
-  const [playgroundEngine, setPlaygroundEngine] = useState(readPlaygroundEngine)
-  useEffect(() => {
-    const sync = () => setPlaygroundEngine(readPlaygroundEngine())
-    window.addEventListener('trustrag:engine-change', sync)
-    window.addEventListener('storage', sync)
-    return () => {
-      window.removeEventListener('trustrag:engine-change', sync)
-      window.removeEventListener('storage', sync)
-    }
-  }, [])
-
-  const { data: providersData } = useQuery({
-    queryKey: ['model-providers'],
-    queryFn: modelService.getProviders,
-    staleTime: 30000,
-  })
-
-  const effProvider = playgroundEngine?.provider || providersData?.active_provider
-  const effModel = playgroundEngine?.model || providersData?.active_model
-  const isEngineOverride = !!playgroundEngine?.model && playgroundEngine.model !== providersData?.active_model
-  const effEmbeddingModel = providersData?.active_embedding_model || null
-  const accelerator = providersData?.hardware?.accelerator
+  const {
+    hardwareTitle,
+    effProvider,
+    effModel,
+    isEngineOverride,
+    effEmbeddingModel,
+    acceleratorLabel,
+  } = usePlaygroundEngine()
 
   return (
     <div className="flex flex-col gap-2 border-t border-[color:var(--rule)] pt-3">
@@ -118,18 +93,10 @@ export function EngineTelemetry({ isOnline, recheck }) {
 
       <span
         className="lx-telemetry__item"
-        title={`${providersData?.hardware?.accelerator_name || 'Hardware'} · Memory: ${
-          providersData?.hardware?.memory?.total_gb || 8
-        }GB`}
+        title={hardwareTitle}
       >
         <Zap size={12} strokeWidth={1.5} aria-hidden="true" />
-        <span>
-          {accelerator === 'mps'
-            ? 'Metal (MPS)'
-            : accelerator === 'cuda'
-              ? 'CUDA GPU'
-              : 'Multi-thread CPU'}
-        </span>
+        <span>{acceleratorLabel}</span>
       </span>
     </div>
   )

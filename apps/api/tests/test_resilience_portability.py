@@ -19,37 +19,48 @@ resilience = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(resilience)
 
 
-def test_posix_stop_resolves_pgrep_and_signals_pid(monkeypatch) -> None:
-    commands = []
+def test_posix_stop_uses_recorded_pid_with_cmdline_check(monkeypatch, tmp_path: Path) -> None:
+    """Scoped contract: only the pid-file PID, identity-checked, is signalled."""
     signals = []
-    monkeypatch.setattr(resilience.os, "name", "posix")
-    monkeypatch.setattr(resilience.shutil, "which", lambda name: "/opt/bin/pgrep")
-    monkeypatch.setattr(resilience, "_run", lambda cmd: commands.append(cmd) or "4242\n")
+    monkeypatch.setattr(resilience, "_IS_WINDOWS", False)
+    monkeypatch.setattr(resilience, "_scratch_dir", lambda: tmp_path)
+    (tmp_path / "ollama.pid").write_text("4242\n", encoding="utf-8")
+    monkeypatch.setattr(resilience, "_cmdline", lambda pid: "ollama serve")
     monkeypatch.setattr(resilience.os, "kill", lambda pid, sig: signals.append((pid, sig)))
 
     assert resilience._stop("ollama serve") is True
-    assert commands == [["/opt/bin/pgrep", "-f", "ollama serve"]]
     assert signals == [(4242, resilience.signal.SIGTERM)]
 
 
-def test_posix_stop_without_pgrep_is_a_clean_noop(monkeypatch) -> None:
-    monkeypatch.setattr(resilience.os, "name", "posix")
+def test_posix_stop_cmdline_mismatch_is_refused(monkeypatch, tmp_path: Path) -> None:
+    """A recycled PID whose cmdline does not match must never be killed."""
+    signals = []
+    monkeypatch.setattr(resilience, "_IS_WINDOWS", False)
+    monkeypatch.setattr(resilience, "_scratch_dir", lambda: tmp_path)
+    (tmp_path / "ollama.pid").write_text("4242\n", encoding="utf-8")
+    monkeypatch.setattr(resilience, "_cmdline", lambda pid: "some unrelated process")
+    monkeypatch.setattr(resilience.os, "kill", lambda pid, sig: signals.append((pid, sig)))
+
+    assert resilience._stop("ollama serve") is False
+    assert signals == []
+
+
+def test_posix_stop_without_pgrep_is_a_clean_noop(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(resilience, "_IS_WINDOWS", False)
+    monkeypatch.setattr(resilience, "_scratch_dir", lambda: tmp_path)
     monkeypatch.setattr(resilience.shutil, "which", lambda _name: None)
     assert resilience._stop("mongod --dbpath") is False
 
 
-def test_windows_stop_uses_graceful_taskkill(monkeypatch) -> None:
+def test_windows_stop_uses_graceful_taskkill(monkeypatch, tmp_path: Path) -> None:
     launches = []
-    monkeypatch.setattr(resilience.os, "name", "nt")
+    monkeypatch.setattr(resilience, "_IS_WINDOWS", True)
+    monkeypatch.setattr(resilience, "_scratch_dir", lambda: tmp_path)
+    (tmp_path / "mongod.pid").write_text("1234\n", encoding="utf-8")
     monkeypatch.setattr(
         resilience.shutil,
         "which",
         lambda name: f"C:\\Windows\\System32\\{name}.exe",
-    )
-    monkeypatch.setattr(
-        resilience,
-        "_run",
-        lambda cmd: '"mongod.exe","1234","Console","1","100 K"\n',
     )
 
     class _Result:
@@ -68,7 +79,7 @@ def test_windows_stop_uses_graceful_taskkill(monkeypatch) -> None:
 
 def test_windows_repair_invokes_the_python_launcher(monkeypatch, tmp_path: Path) -> None:
     launches = []
-    monkeypatch.setattr(resilience.os, "name", "nt")
+    monkeypatch.setattr(resilience, "_IS_WINDOWS", True)
     monkeypatch.setattr(resilience, "REPO", tmp_path)
     monkeypatch.setattr(resilience.shutil, "which", lambda name: f"C:\\Tools\\{name}.exe")
 
@@ -90,7 +101,7 @@ def test_windows_repair_invokes_the_python_launcher(monkeypatch, tmp_path: Path)
 
 def test_posix_repair_uses_resolved_bash(monkeypatch, tmp_path: Path) -> None:
     launches = []
-    monkeypatch.setattr(resilience.os, "name", "posix")
+    monkeypatch.setattr(resilience, "_IS_WINDOWS", False)
     monkeypatch.setattr(resilience, "REPO", tmp_path)
     monkeypatch.setattr(resilience.shutil, "which", lambda name: "/usr/local/bin/bash")
 

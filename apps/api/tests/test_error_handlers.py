@@ -60,7 +60,7 @@ _CASES = [
     ("ConfigurationError", 503, "CONFIGURATION_ERROR"),
     ("DatabaseError", 503, "SERVICE_UNAVAILABLE"),
     ("VectorStoreError", 503, "SERVICE_UNAVAILABLE"),
-    ("TrustRAGError", 500, "INTERNAL_ERROR"),
+    ("CiteLatchError", 500, "INTERNAL_ERROR"),
 ]
 
 

@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Claim verification pipeline: orchestration.
+CiteLatch — Claim verification pipeline: orchestration.
 
 Main orchestrator for decompose → batch-verify → individual-fallback flow,
 plus claim retrieval and persistence. Coordinates the pipeline sub-modules:
@@ -12,11 +12,15 @@ plus claim retrieval and persistence. Coordinates the pipeline sub-modules:
 
 from __future__ import annotations
 
+import asyncio
+import inspect
 import re
+import time
 from datetime import UTC, datetime
 from typing import Any
 
 from bson import ObjectId
+from pydantic import ValidationError
 
 from app.config import get_model_config
 from app.llm.llm_ledger import nli_fallback_exhausted, record_nli_fallback_call
@@ -24,9 +28,15 @@ from app.llm.local_llm import is_reasoning_model, is_small_model
 from app.observability.logging import get_logger
 from app.persistence.mongodb import Collections
 from app.persistence.mongodb import get_collection as _mongodb_get_collection
-from app.rag.generation.context import extract_citations
-from app.rag.generation.generator import format_context_with_chunk_indices
-from app.rag.verification.meta import _filter_degenerate_claims, _fused_claims_cover_answer
+from app.rag.generation.context import extract_citations, format_evidence
+from app.rag.generation.prompt import neutralize_prompt_fences
+from app.rag.ingestion.text.stemming import stem_word
+from app.rag.verification.coercion import reconcile_verdict_with_explanation
+from app.rag.verification.meta import (
+    _filter_degenerate_claims,
+    _fused_claims_cover_answer,
+    _is_meta_claim,
+)
 from app.rag.verification.pipeline.infra import _chunk_identity
 from app.rag.verification.pipeline.metrics import get_nli_metrics
 from app.rag.verification.pipeline.retrieval import (
@@ -67,7 +77,7 @@ def _get_collection(name):
 
 
 def fused_decompose_verify(*args, **kwargs):
-    from app.rag.verification.pipeline.decomposition import decompose_answer_to_claims as _real
+    from app.rag.verification.pipeline.nli import fused_decompose_verify as _real
 
     return _shim_or("fused_decompose_verify", _real)(*args, **kwargs)
 
@@ -182,6 +192,58 @@ def _apply_cap_via_model_copy(model_obj: Any, cap: dict[str, Any]) -> Any:
         return model_obj
 
 
+def _dedupe_claims_and_map(
+    claims_texts: list[str],
+    results_map: dict[int, dict[str, Any]] | None = None,
+) -> tuple[list[str], dict[int, dict[str, Any]]]:
+    """Deduplicate normalized claims in order while preserving aligned NLI results."""
+    seen: set[str] = set()
+    deduped: list[str] = []
+    remapped: dict[int, dict[str, Any]] = {}
+    for idx, claim in enumerate(claims_texts, start=1):
+        norm = re.sub(r"\s+", " ", claim.strip().rstrip(".")).lower()
+        if not norm or norm in seen:
+            continue
+        seen.add(norm)
+        new_pos = len(deduped) + 1
+        deduped.append(claim)
+        if results_map is not None and idx in results_map:
+            remapped[new_pos] = results_map[idx]
+    return deduped, remapped
+
+
+# Check explicit numeric durations against verifier citations before adding
+# generator references. A matching duration alone never establishes support.
+_DURATION = re.compile(
+    r"(?<![\w.])(\d+(?:\.\d+)?)[\s-]+(second|minute|hour|day|week|month|year)s?\b",
+)
+
+
+def _durations(text: str) -> set[tuple[str, str]]:
+    return set(_DURATION.findall(text.lower()))
+
+
+def _splices_evidence_sentences(claim: str, evidence: list[str]) -> bool:
+    """Detect near-verbatim claims that join different rules at a shared phrase."""
+
+    def words(text: str) -> list[str]:
+        return [stem_word(w) for w in re.findall(r"\w+", text.casefold())]
+
+    tokens = words(re.sub(r"\[Segment\s+\d+\]", "", claim))
+    # Two overlapping trigrams are the shortest possible splice.
+    if len(tokens) < 4:
+        return False
+    needed = set(zip(tokens, tokens[1:], tokens[2:], strict=False))
+    vocabulary = set(tokens)
+    for passage in evidence:
+        for sentence in re.split(r"[.!?;]\s+|\n+", passage):
+            source = words(sentence)
+            if vocabulary.issubset(source):
+                return False
+            needed.difference_update(zip(source, source[1:], source[2:], strict=False))
+    return not needed
+
+
 # ─── Main orchestrator ──────────────────────────────────────────────────────
 
 
@@ -195,6 +257,9 @@ async def execute_claim_verification(
     model: str | None = None,
     attempt: int = 0,
     kb_id_str: str | None = None,
+    query: str | None = None,
+    reference_time: datetime | None = None,
+    timings_out: dict[str, int] | None = None,
 ) -> list[dict[str, Any]]:
     """
     Decompose answer, execute NLI verifications, and save claims to MongoDB.
@@ -207,10 +272,23 @@ async def execute_claim_verification(
     cfg = get_model_config()
     caps = cfg.tier_caps(provider)
     max_claims = caps["max_verification_claims"]
-    context_str, context_chunk_indices = format_context_with_chunk_indices(chunks)
+    context_str, context_chunk_indices, bodies = format_evidence(chunks, provider=provider)
 
     claims_texts: list[str] = []
     results_map: dict[int, dict[str, Any]] = {}
+    decomposition_ms = 0
+    claim_retrieval_ms = 0
+    nli_ms = 0
+
+    def _flush_timings() -> None:
+        if timings_out is not None:
+            timings_out.update(
+                {
+                    "decomposition_ms": decomposition_ms,
+                    "claim_retrieval_ms": claim_retrieval_ms,
+                    "nli_ms": nli_ms,
+                }
+            )
 
     # 0. Fused fast path
     fused_enabled = bool(getattr(cfg, "fused_decompose_verify", True))
@@ -221,6 +299,7 @@ async def execute_claim_verification(
         and not is_reasoning_model(model)
         and not is_small_model(model, provider)
     ):
+        fused_started = time.monotonic()
         try:
             fused_items = await _await_nli_call(
                 fused_decompose_verify(
@@ -230,31 +309,49 @@ async def execute_claim_verification(
             )
         except TimeoutError:
             fused_items = None
+        fused_elapsed = int((time.monotonic() - fused_started) * 1000)
         if fused_items is not None:
             fused_items = [
                 it for it in fused_items if it.get("claim") and not _is_meta_claim(it["claim"])
             ]
-            if len(fused_items) > max_claims:
-                fused_items = fused_items[:max_claims]
             if fused_items:
                 fused_claims = [it["claim"] for it in fused_items]
+                raw_results_map = {
+                    i + 1: {
+                        "verdict": it["verdict"],
+                        "supporting_segments": it["supporting_segments"],
+                        "explanation": it["explanation"],
+                    }
+                    for i, it in enumerate(fused_items)
+                }
+                fused_claims, remapped_results = _dedupe_claims_and_map(
+                    fused_claims, raw_results_map
+                )
+                if len(fused_claims) > max_claims:
+                    fused_claims = fused_claims[:max_claims]
+                    remapped_results = {
+                        i: remapped_results[i]
+                        for i in range(1, len(fused_claims) + 1)
+                        if i in remapped_results
+                    }
                 if not _fused_claims_cover_answer(answer, fused_claims):
                     logger.warning(
                         "Fused verification omitted answer content; using two-step verification"
                     )
+                    decomposition_ms += fused_elapsed
                 else:
                     claims_texts = fused_claims
-                    results_map = {
-                        i + 1: {
-                            "verdict": it["verdict"],
-                            "supporting_segments": it["supporting_segments"],
-                            "explanation": it["explanation"],
-                        }
-                        for i, it in enumerate(fused_items)
-                    }
+                    results_map = remapped_results
+                    decomposition_ms += fused_elapsed // 2
+                    nli_ms += fused_elapsed - (fused_elapsed // 2)
+            else:
+                decomposition_ms += fused_elapsed
+        else:
+            decomposition_ms += fused_elapsed
 
     if not results_map:
         # 1. Classic two-step path
+        decomp_started = time.monotonic()
         try:
             claims_texts = await _await_nli_call(
                 decompose_answer_to_claims(answer, provider=provider, model=model),
@@ -262,47 +359,41 @@ async def execute_claim_verification(
             )
         except TimeoutError:
             claims_texts = [answer] if answer and answer.strip() else []
-        if not claims_texts and answer and not is_refusal_answer(answer):
-            parts = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if len(s.strip()) > 40]
-            if parts:
-                logger.info(
-                    "Empty structured decomposition; split answer into sentences",
-                    sentences=len(parts),
-                )
-                claims_texts = parts
-        if len(claims_texts) == 1 and len(claims_texts[0]) > 400:
-            parts = [
-                s.strip()
-                for s in re.split(r"(?<=[.!?])\s+", claims_texts[0])
-                if len(s.strip()) > 40
-            ]
-            if parts:
-                logger.info("Split fallback answer blob into sentences", sentences=len(parts))
-                claims_texts = parts
-
+        decomposition_ms += int((time.monotonic() - decomp_started) * 1000)
         claims_texts = [c for c in claims_texts if not _is_meta_claim(c)]
         claims_texts = _filter_degenerate_claims(claims_texts)
-        if not claims_texts:
-            parts = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if len(s.strip()) > 40]
-            if parts:
-                logger.info(
-                    "All claims filtered as degenerate; sentence-split answer fallback",
-                    sentences=len(parts),
-                )
+        # A single extracted fact must not stand in for a multi-sentence answer.
+        single_claim_fallback = len(claims_texts) == 1 and (
+            len(claims_texts[0]) > 400 or not _fused_claims_cover_answer(answer, claims_texts)
+        )
+        if (not claims_texts or single_claim_fallback) and answer and not is_refusal_answer(answer):
+            parts = [
+                s.strip()
+                for s in re.split(r"(?<=[.!?])\s+", answer)
+                if s.strip() and not _is_meta_claim(s)
+            ]
+            if not claims_texts or len(parts) > 1:
                 claims_texts = _filter_degenerate_claims(parts)
-            else:
-                return []
+        if not claims_texts:
+            _flush_timings()
+            return []
+
+        claims_texts, _ = _dedupe_claims_and_map(claims_texts)
 
         if len(claims_texts) > max_claims:
             claims_texts = claims_texts[:max_claims]
 
         # 2. Execute verification (batch first)
         batch_kwargs = {"provider": provider, "model": model, "context_str": context_str}
+        batch_started = time.monotonic()
         try:
             results_map = await _await_nli_call(
                 batch_verify_claims_nli(claims_texts, chunks, **batch_kwargs),
                 what="batch_verify_claims_nli",
             )
+        except ValidationError:
+            # Repeating the same zero-temperature malformed batch wastes the fallback budget.
+            logger.warning("Invalid batch verdict schema, falling back to individual checks")
         except Exception:
             logger.warning("Batch verification failed, retrying once before individual fallback")
             try:
@@ -312,9 +403,30 @@ async def execute_claim_verification(
                 )
             except Exception:
                 logger.warning("Batch verification retry failed, falling back to individual checks")
+        nli_ms += int((time.monotonic() - batch_started) * 1000)
+        # A partial batch can cite a claim number instead of a displayed segment.
+        # Leave only those rows for the existing budgeted individual fallback.
+        if len(claims_texts) > 1:
+            for position, row in list(results_map.items()):
+                if not isinstance(row, dict) or row.get("verdict") not in (
+                    "SUPPORTED",
+                    "CONTRADICTED",
+                ):
+                    continue
+                if not any(
+                    isinstance(n, int) and 1 <= n <= len(context_chunk_indices)
+                    for n in row.get("supporting_segments") or []
+                ):
+                    logger.warning("Batch verdict lacks a displayed citation", claim_id=position)
+                    del results_map[position]
 
     # 2b. Targeted retrieval for NEUTRAL claims
     claim_evidence_ids: dict[int, list[ObjectId]] = {}
+    evidence_text = {
+        evidence_ids[idx]: neutralize_prompt_fences(body)
+        for idx, body in zip(context_chunk_indices, bodies, strict=True)
+        if idx < len(evidence_ids)
+    }
     if kb_id_str:
         neutral_positions = [
             i
@@ -325,25 +437,58 @@ async def execute_claim_verification(
         if retrieval_budget:
             seen_keys = {_chunk_identity(c) for c in chunks}
             claim_top_k = int(cfg.claim_retrieval_top_k or 5)
-            for position in neutral_positions[:retrieval_budget]:
-                claim_text = claims_texts[position - 1]
+            target_positions = neutral_positions[:retrieval_budget]
+
+            claim_ref_time: datetime | None = reference_time
+            if claim_ref_time is None and query and getattr(cfg, "router_enabled", True):
                 try:
-                    fresh = await _await_nli_call(
+                    from app.rag.agent.router import route_query
+
+                    claim_ref_time = route_query(query).reference_time
+                except Exception:
+                    claim_ref_time = None
+
+            retrieve_sig = inspect.signature(retrieve_evidence_for_claim)
+            accepts_ref = "reference_time" in retrieve_sig.parameters or any(
+                p.kind is inspect.Parameter.VAR_KEYWORD for p in retrieve_sig.parameters.values()
+            )
+
+            async def _fetch_claim_chunks(pos: int) -> list[dict[str, Any]]:
+                try:
+                    call_kwargs: dict[str, Any] = {"top_k": claim_top_k}
+                    if claim_ref_time is not None and accepts_ref:
+                        call_kwargs["reference_time"] = claim_ref_time
+                    fetched: list[dict[str, Any]] = await _await_nli_call(
                         retrieve_evidence_for_claim(
-                            claim_text, kb_id_str, seen_keys, top_k=claim_top_k
+                            claims_texts[pos - 1], kb_id_str, seen_keys, **call_kwargs
                         ),
                         what="retrieve_evidence_for_claim",
                     )
+                    return fetched
                 except TimeoutError:
-                    continue
+                    return []
+
+            retr_started = time.monotonic()
+            fetched_lists = await asyncio.gather(
+                *(_fetch_claim_chunks(pos) for pos in target_positions)
+            )
+            claim_retrieval_ms += int((time.monotonic() - retr_started) * 1000)
+            for position, candidates in zip(target_positions, fetched_lists, strict=True):
+                claim_text = claims_texts[position - 1]
+                fresh = [c for c in candidates if _chunk_identity(c) not in seen_keys]
                 if not fresh:
                     continue
                 seen_keys.update(_chunk_identity(c) for c in fresh)
+                persist_started = time.monotonic()
                 pairs = await _persist_claim_evidence(analysis_id, user_id_str, fresh)
+                claim_retrieval_ms += int((time.monotonic() - persist_started) * 1000)
                 if not pairs:
                     continue
                 mini_chunks = [chunk for chunk, _ in pairs]
-                mini_str, mini_indices = format_context_with_chunk_indices(mini_chunks)
+                mini_str, mini_indices, mini_bodies = format_evidence(
+                    mini_chunks, provider=provider
+                )
+                re_nli_started = time.monotonic()
                 try:
                     re_res = await _await_nli_call(
                         verify_claim_nli(
@@ -356,7 +501,9 @@ async def execute_claim_verification(
                         what="verify_claim_nli(targeted)",
                     )
                 except TimeoutError:
+                    nli_ms += int((time.monotonic() - re_nli_started) * 1000)
                     continue
+                nli_ms += int((time.monotonic() - re_nli_started) * 1000)
                 re_verdict = str(re_res.get("verdict", "")).upper()
                 if re_verdict in ("SUPPORTED", "CONTRADICTED"):
                     mapped: list[ObjectId] = []
@@ -364,7 +511,11 @@ async def execute_claim_verification(
                         if isinstance(idx, int) and 0 < idx <= len(mini_indices):
                             mini_pos = mini_indices[idx - 1]
                             if 0 <= mini_pos < len(pairs):
-                                mapped.append(pairs[mini_pos][1])
+                                _, eid = pairs[mini_pos]
+                                mapped.append(eid)
+                                evidence_text[eid] = neutralize_prompt_fences(mini_bodies[idx - 1])
+                    if not mapped:
+                        continue
                     results_map[position] = {
                         "verdict": re_res.get("verdict", "NEUTRAL"),
                         "supporting_segments": [],
@@ -396,6 +547,7 @@ async def execute_claim_verification(
             nli_res = results_map[i]
         elif fallback_budget > 0:
             fallback_budget -= 1
+            fb_started = time.monotonic()
             try:
                 nli_res = await _await_nli_call(
                     verify_claim_nli(
@@ -417,6 +569,8 @@ async def execute_claim_verification(
                         f"({NLI_PER_CALL_TIMEOUT_SECONDS}s)."
                     ),
                 }
+            finally:
+                nli_ms += int((time.monotonic() - fb_started) * 1000)
         else:
             nli_res = {
                 "verdict": UNCHECKED_CLAIM_STATE,
@@ -445,7 +599,36 @@ async def execute_claim_verification(
             if 0 <= chunk_idx < len(evidence_ids):
                 supporting_evidence_ids.append(evidence_ids[chunk_idx])
 
-        if nli_res.get("verdict") in ("SUPPORTED", "CONTRADICTED", "NEUTRAL"):
+        for extra_id in claim_evidence_ids.get(i, []):
+            if extra_id not in supporting_evidence_ids:
+                supporting_evidence_ids.append(extra_id)
+
+        state = reconcile_verdict_with_explanation(
+            nli_res.get("verdict", "NEUTRAL"),
+            nli_res.get("explanation", ""),
+        )
+        explanation = nli_res.get("explanation", "")
+        if state in ("SUPPORTED", "CONTRADICTED") and not supporting_evidence_ids:
+            # A generator citation is not a substitute for the verifier's evidence.
+            state = UNCHECKED_CLAIM_STATE
+            explanation = "No verifier citation matched the displayed evidence."
+
+        if state == "SUPPORTED" and (missing := _durations(text)):
+            for eid in supporting_evidence_ids:
+                missing.difference_update(_durations(evidence_text.get(eid, "")))
+            if missing:
+                state = UNCHECKED_CLAIM_STATE
+                explanation = "The cited evidence does not explicitly verify the claimed duration."
+                supporting_evidence_ids = []
+
+        if state == "SUPPORTED" and _splices_evidence_sentences(
+            text, [evidence_text.get(eid, "") for eid in supporting_evidence_ids]
+        ):
+            state = UNCHECKED_CLAIM_STATE
+            explanation = "The cited sentences do not establish the combined claim."
+            supporting_evidence_ids = []
+
+        if state in ("SUPPORTED", "CONTRADICTED", "NEUTRAL"):
             for cited_num in extract_citations(text):
                 if 1 <= cited_num <= len(context_chunk_indices):
                     chunk_idx = context_chunk_indices[cited_num - 1]
@@ -453,18 +636,6 @@ async def execute_claim_verification(
                         cited_id = evidence_ids[chunk_idx]
                         if cited_id not in supporting_evidence_ids:
                             supporting_evidence_ids.append(cited_id)
-
-        for extra_id in claim_evidence_ids.get(i, []):
-            if extra_id not in supporting_evidence_ids:
-                supporting_evidence_ids.append(extra_id)
-
-        if (
-            not supporting_evidence_ids
-            and evidence_ids
-            and nli_res.get("verdict") in ("SUPPORTED", "CONTRADICTED")
-            and i not in claim_evidence_ids
-        ):
-            supporting_evidence_ids = list(evidence_ids)
 
         subj, pred, obj = extract_claim_triple_heuristic(text)
         claim_doc = {
@@ -474,8 +645,8 @@ async def execute_claim_verification(
             "subject": subj,
             "predicate": pred,
             "object": obj,
-            "state": nli_res.get("verdict", "NEUTRAL"),
-            "explanation": nli_res.get("explanation", ""),
+            "state": state,
+            "explanation": explanation,
             "evidence_ids": supporting_evidence_ids,
             "attempt": attempt,
             "created_at": datetime.now(UTC),
@@ -483,6 +654,15 @@ async def execute_claim_verification(
         claim_docs.append(claim_doc)
 
     if claim_docs:
+        if attempt > 0 and hasattr(claims_coll, "delete_many"):
+            try:
+                del_res = claims_coll.delete_many(
+                    {"analysis_id": analysis_id, "attempt": {"$lt": attempt}}
+                )
+                if inspect.isawaitable(del_res):
+                    await del_res
+            except Exception:
+                logger.debug("Prior-attempt claim cleanup skipped", exc_info=True)
         try:
             insert_res = await claims_coll.insert_many(claim_docs)
             for doc, inserted_id in zip(claim_docs, insert_res.inserted_ids, strict=False):
@@ -492,14 +672,5 @@ async def execute_claim_verification(
                 res = await claims_coll.insert_one(doc)
                 doc["_id"] = res.inserted_id
 
+    _flush_timings()
     return claim_docs
-
-
-def _is_meta_claim(text: str) -> bool:
-    """True when a claim is about the QA process, not the subject matter."""
-    lowered = text.lower().strip()
-    if lowered.startswith("#"):
-        return True
-    if "<context>" in lowered or "answering_criteria" in lowered or "final_section" in lowered:
-        return True
-    return any(p in lowered for p in ("the user asks", "the user query", "the question asks"))

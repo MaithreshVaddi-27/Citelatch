@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Local LLM provider: model discovery.
+CiteLatch — Local LLM provider: model discovery.
 
 Runtime discovery of locally-installed generative models via CLI tools
 (ollama list, llama-server --cache-list, MLX HF scan). Includes persistence
@@ -116,8 +116,13 @@ def load_discovery_snapshot() -> None:
             merge_discovered_llms(str(provider), [str(m) for m in models])
 
 
-async def discover_ollama_cli_models() -> list[str]:
-    """Run 'ollama list' CLI and return installed GENERATIVE model names only."""
+async def discover_ollama_cli_models() -> list[str] | None:
+    """Run 'ollama list' CLI and return installed GENERATIVE model names only.
+
+    Returns None when discovery FAILED (CLI missing/timeout/nonzero exit) —
+    distinct from a successful empty listing — so callers can avoid
+    evicting the known-model allowlist on a transient failure.
+    """
     llm_models: list[str] = []
     try:
         proc = await asyncio.create_subprocess_exec(
@@ -139,13 +144,17 @@ async def discover_ollama_cli_models() -> list[str]:
                 parts = line.split()
                 if parts and not _is_embedding_model_name(parts[0]):
                     llm_models.append(parts[0])
+            return llm_models
     except Exception:
         logger.debug("Failed to run 'ollama list' CLI", exc_info=True)
-    return llm_models
+    return None
 
 
-async def discover_llamacpp_cache_models() -> list[str]:
-    """Run 'llama-server --cache-list' CLI and return cached GENERATIVE model IDs only."""
+async def discover_llamacpp_cache_models() -> list[str] | None:
+    """Run 'llama-server --cache-list' CLI and return cached GENERATIVE model IDs only.
+
+    Returns None when discovery FAILED (see discover_ollama_cli_models).
+    """
     cache_models: list[str] = []
     try:
         proc = await asyncio.create_subprocess_exec(
@@ -169,9 +178,10 @@ async def discover_llamacpp_cache_models() -> list[str]:
                     name = match.group(1).strip()
                     if not _is_embedding_model_name(name):
                         cache_models.append(name)
+            return cache_models
     except Exception:
         logger.debug("Failed to run 'llama-server --cache-list' CLI", exc_info=True)
-    return cache_models
+    return None
 
 
 def discover_mlx_cache_models() -> list[str]:
@@ -204,28 +214,34 @@ def discover_hf_hub_gguf_models() -> list[str]:
     return gguf_models
 
 
-async def seed_local_model_discovery() -> dict[str, list[str]]:
+async def seed_local_model_discovery(
+    *, served_llamacpp: list[str] | None = None
+) -> dict[str, list[str]]:
     """Discover locally-installed GENERATIVE models and warm the shared cache."""
     load_discovery_snapshot()
 
     # Import lazily so test monkeypatches on app.llm.local_llm take effect
     import app.llm.local_llm as _llm_mod
 
-    ollama_models = [
-        m for m in await _llm_mod.discover_ollama_cli_models() if not _is_embedding_model_name(m)
-    ]
-    llamacpp_models = [
-        m
-        for m in await _llm_mod.discover_llamacpp_cache_models()
-        if not _is_embedding_model_name(m)
-    ]
+    # None = discovery FAILED (CLI missing/timeout): keep the warmed
+    # snapshot cache untouched. A successful listing REPLACES the bucket so
+    # uninstalled models are evicted instead of lingering in the allowlist.
+    ollama_raw = await _llm_mod.discover_ollama_cli_models()
+    llamacpp_raw = served_llamacpp or await _llm_mod.discover_llamacpp_cache_models()
     mlx_models = [
         m for m in _llm_mod.discover_mlx_cache_models() if not _is_embedding_model_name(m)
     ]
 
-    merge_discovered_llms("ollama", ollama_models)
-    merge_discovered_llms("llama_cpp", llamacpp_models)
-    merge_discovered_llms("mlx", mlx_models)
+    ollama_models: list[str] = []
+    if ollama_raw is not None:
+        ollama_models = [m for m in ollama_raw if not _is_embedding_model_name(m)]
+        merge_discovered_llms("ollama", ollama_models, replace=True)
+    llamacpp_models: list[str] = []
+    if llamacpp_raw is not None:
+        llamacpp_models = [m for m in llamacpp_raw if not _is_embedding_model_name(m)]
+        merge_discovered_llms("llama_cpp", llamacpp_models, replace=True)
+    # MLX cache scan is a plain filesystem walk — always authoritative.
+    merge_discovered_llms("mlx", mlx_models, replace=True)
     save_discovery_snapshot()
 
     return {"ollama": ollama_models, "llama_cpp": llamacpp_models, "mlx": mlx_models}

@@ -15,7 +15,7 @@ export function Skeleton({ className = '' }) {
 
 export function SkeletonRows({ rows = 4, className = 'h-12', gap = 'gap-2' }) {
   return (
-    <div className={`flex flex-col ${gap}`.trim()} aria-hidden="true" role="status" aria-label="Loading content">
+    <div className={`flex flex-col ${gap}`.trim()} role="status" aria-label="Loading content">
       {Array.from({ length: rows }).map((_, index) => (
         <Skeleton key={index} className={className} />
       ))}

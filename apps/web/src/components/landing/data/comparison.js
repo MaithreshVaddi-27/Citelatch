@@ -1,5 +1,5 @@
 /**
- * TrustRAG — landing page content.
+ * CiteLatch — landing page content.
  *
  * Every string on the marketing page lives here so the components stay
  * presentational and the copy can be reviewed in one place.
@@ -7,10 +7,9 @@
  * Split by section. Each module owns one export; `data/index.js` re-exports
  * them for the components that want a single import.
  *
- * Benchmark figures carry their provenance in the `note` field. TrustRAG's
+ * Benchmark figures carry their provenance in the `note` field. CiteLatch's
  * own numbers are measured on the internal reliability fixture documented in
- * `docs/evaluation/`; competitor figures are published literature values.
- * Do not add a number without a source.
+ * `docs/evaluation/`. Do not add a number without a source.
  */
 
 /**
@@ -34,7 +33,7 @@ export const COMPARISON_ROWS = [
     naive:
       'Blind single-pass generation with no post-generation verification. A wrong statement passes silently to the reader.',
     ours:
-      'Prose is decomposed into atomic propositional claims, then each is audited in parallel against its cited chunks.',
+      'Prose is decomposed into discrete propositional claims, then checked in a batched NLI audit against retrieved context.',
     impact: 'A wrong statement has to survive a check before it is shown.',
   },
   {
@@ -44,7 +43,7 @@ export const COMPARISON_ROWS = [
     naive:
       'Broken or unverified output is returned directly, or the request fails with a generic error.',
     ours:
-      'A LangGraph state machine rewrites the query and expands candidate retrieval, up to two attempts.',
+      'A LangGraph state machine rewrites the query and expands candidate retrieval, up to one retry by default.',
     impact: 'Transient retrieval failures are resolved without a human in the loop.',
   },
   {
@@ -64,8 +63,8 @@ export const COMPARISON_ROWS = [
     naive:
       'Blind trust in stored chunks. Silently tampered documents and stale cached vectors are cited.',
     ours:
-      'SHA-256 root checksum checks and ISO temporal document expiry enforcement.',
-    impact: 'A citation can be checked against the exact bytes it came from.',
+      'Per-chunk SHA-256 text_hash verification and ISO temporal document expiry enforcement after RRF fusion.',
+    impact: 'Altered chunk text is flagged before generation or citation.',
   },
   {
     category: 'retrieval',
@@ -74,8 +73,8 @@ export const COMPARISON_ROWS = [
     naive:
       'Isolated chunks with no context, or an LLM call per chunk to restore it.',
     ours:
-      'Parent document metadata is prepended without an LLM call, at no token cost.',
-    impact: 'An orphaned passage arrives with the context needed to read it.',
+      'A [filename | ZONE] prefix is prepended for dense embeddings without an LLM call.',
+    impact: 'An orphaned passage keeps source and zone context in vector search.',
   },
   {
     category: 'developer',
@@ -94,7 +93,7 @@ export const COMPARISON_ROWS = [
     naive:
       'Soft logical filters, or one shared vector space with a cross-tenant leakage risk.',
     ours:
-      'Hard physical collection partitioning in Qdrant with tenant-scoped MongoDB indexes.',
-    impact: 'The boundary is enforced by the store, not by application code.',
+      'Per-KB Qdrant collections (kb_<id>) paired with application-enforced user_id / knowledge_base_id filters on shared MongoDB collections.',
+    impact: 'Vectors are partitioned per KB while MongoDB isolation is enforced in service code.',
   },
 ]

@@ -1,27 +1,24 @@
 """
-TRUSTRAG API — Internal service-to-service endpoints.
+CiteLatch API — Internal service-to-service endpoints.
 
 These endpoints are protected by service token authentication and are
-intended for communication between TrustRAG microservices (workers, gateways, etc.).
+intended for communication between CiteLatch microservices (workers, gateways, etc.).
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime
 from typing import Any
 
-from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, field_validator
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.api.deps import enforce_service_tenant, require_service_permission
 from app.llm.model_registry import registry_status
 from app.rag.retrieval.retriever import retrieve_hybrid_chunks
 from app.rag.verification.verifier import batch_verify_claims_nli
-from app.security.exceptions import RetrievalOutageError
+from app.security.exceptions import AuthorizationError, NotFoundError, RetrievalOutageError
 from app.security.security import create_service_token
-from app.services.kb_service import add_document
+from app.services.kb_service import get_kb
 
 # Cost-DoS backstop for service-to-service routes (generous: functionality is
 # already gated by service-token permissions, this only bounds LLM fan-out).
@@ -29,29 +26,12 @@ from app.services.kb_service import add_document
 router = APIRouter(prefix="/internal", tags=["internal"])
 
 
-class InternalDocumentIngest(BaseModel):
-    """Strict body for service-triggered ingestion (422, never 500, on bad input)."""
-
-    filename: str
-    file_size: int
-    content_hash: str
-    user_id: str
-    effective_from: datetime | None = None
-    effective_until: datetime | None = None
-
-    @field_validator("user_id")
-    @classmethod
-    def _valid_user_id(cls, value: str) -> str:
-        if not ObjectId.is_valid(value):
-            raise ValueError("user_id must be a valid ObjectId")
-        return value
-
-    @field_validator("file_size")
-    @classmethod
-    def _non_negative_size(cls, value: int) -> int:
-        if value < 0:
-            raise ValueError("file_size must be non-negative")
-        return value
+# NOTE: there is deliberately no internal ingest endpoint. The previous
+# POST /internal/ingest/document registered metadata only (no content bytes,
+# so nothing could ever be indexed) while returning {"status": "queued"}.
+# Document ingestion happens through the user upload route, which owns
+# parsing/chunking/indexing; service callers should use that path's pipeline
+# server-side rather than a metadata-only stub here.
 
 
 # ─── Service Token Management ─────────────────────────────────────────────────
@@ -87,49 +67,6 @@ async def generate_service_token_endpoint(
     }
 
 
-# ─── Internal Ingestion Endpoints ────────────────────────────────────────────
-
-
-@router.post(
-    "/ingest/document",
-    status_code=status.HTTP_202_ACCEPTED,
-    summary="Internal document ingestion trigger",
-)
-async def internal_ingest_document(
-    kb_id: str,
-    document_data: InternalDocumentIngest,
-    current_service: Mapping[str, Any] = Depends(require_service_permission("ingest:write")),
-) -> dict[str, Any]:
-    """
-    Trigger document ingestion from an internal service (e.g., worker, scheduler).
-
-    Requires ingest:write permission. Malformed bodies are rejected with 422
-    (the strict schema above); tenant binding of service tokens remains a
-    tracked hardening item (M-2) — the KB-ownership check inside add_document
-    is the current cross-tenant backstop.
-    """
-    service_name = current_service.get("sub")
-
-    enforce_service_tenant(current_service, kb_id, document_data.user_id)
-
-    # Add document metadata
-    doc = await add_document(
-        kb_id_str=kb_id,
-        filename=document_data.filename,
-        file_size=document_data.file_size,
-        content_hash=document_data.content_hash,
-        user_id_str=document_data.user_id,
-        effective_from=document_data.effective_from,
-        effective_until=document_data.effective_until,
-    )
-
-    return {
-        "document_id": doc.id,
-        "status": "queued",
-        "triggered_by": service_name,
-    }
-
-
 # ─── Internal Search/Retrieval ────────────────────────────────────────────────
 
 
@@ -138,9 +75,9 @@ async def internal_ingest_document(
     summary="Internal hybrid search",
 )
 async def internal_search(
-    query: str,
     kb_id: str,
-    top_k: int = 10,
+    query: str = Query(..., min_length=1, max_length=2000, description="Search query"),
+    top_k: int = Query(10, ge=1, le=50, description="Number of chunks to retrieve"),
     current_service: Mapping[str, Any] = Depends(require_service_permission("search:read")),
 ) -> dict[str, Any]:
     """
@@ -149,6 +86,17 @@ async def internal_search(
     Requires search:read permission.
     """
     enforce_service_tenant(current_service, kb_id)
+    # A user-bound token without a KB binding must still be confined to that
+    # user's KBs — enforce_service_tenant only checks bound_kb_id here.
+    bound_user = current_service.get("bound_user_id")
+    if bound_user and not current_service.get("bound_kb_id"):
+        try:
+            await get_kb(kb_id, str(bound_user))
+        except (NotFoundError, AuthorizationError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Service token not authorized for this knowledge base",
+            ) from exc
     try:
         top_k = max(1, min(int(top_k), 50))
     except (TypeError, ValueError):
@@ -184,8 +132,8 @@ async def internal_verify_claims(
 
     Requires verify:execute permission.
     """
-    # Cost-DoS guard: unbounded lists fan out to LLM calls.
-    claims = claims[:20]
+    # Cost-DoS guard: unbounded lists or multi-MB claims fan out to LLM calls.
+    claims = [str(c)[:2000] for c in claims[:20]]
     evidence_texts = [t[:4000] for t in evidence_texts[:20]]
     fake_chunks = [
         {"chunk_id": f"ev_{idx}", "text": text} for idx, text in enumerate(evidence_texts)
@@ -218,7 +166,7 @@ async def internal_status(
     Requires admin:status:read permission.
     """
     return {
-        "service": "trustrag-api",
+        "service": "citelatch-api",
         "status": "operational",
         "models": registry_status(),
     }

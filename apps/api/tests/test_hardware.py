@@ -139,14 +139,14 @@ def test_ingest_batch_size_path_is_torch_free(monkeypatch):
 
     assert size > 0
     # Must be one of the sizes the tier table defines, not an arbitrary number.
-    assert size in {s for _, s in _INGEST_EMBED_BATCH_BY_TIER}, (
+    assert size in _INGEST_EMBED_BATCH_BY_TIER.values(), (
         f"batch size {size} is not a configured tier size"
     )
 
 
 @pytest.mark.parametrize(
     "tier,expected",
-    [("lean_accelerated", 32), ("lean_cpu", 32), ("standard_gpu", 64), ("high_gpu", 128)],
+    [("lean_accelerated", 8), ("lean_cpu", 8), ("standard_gpu", 32), ("high_gpu", 64)],
 )
 def test_ingest_batch_size_follows_the_tier(monkeypatch, tier, expected):
     """Pins the tier -> batch-size mapping. Previously nothing tied the two
@@ -161,7 +161,7 @@ def test_unknown_tier_falls_back_to_the_documented_default(monkeypatch):
     from app.core.system import hardware
 
     monkeypatch.setattr(hardware, "get_cached_hardware_profile", lambda: {"tier": "something_new"})
-    assert hardware.get_ingest_embed_batch_size() == 64
+    assert hardware.get_ingest_embed_batch_size() == 8
 
 
 def test_torch_trap_actually_has_teeth(monkeypatch):
@@ -175,6 +175,42 @@ def test_torch_trap_actually_has_teeth(monkeypatch):
     _install_torch_trap(monkeypatch)
     with pytest.raises(_TorchImportTrap):
         hardware.get_optimal_torch_device()
+
+
+def test_container_memory_limits(tmp_path):
+    from app.core.system.hardware import _container_memory
+
+    (tmp_path / "memory.max").write_text("8")
+    (tmp_path / "memory.current").write_text("7")
+    assert _container_memory(64, 40, tmp_path) == (8, 1)
+    (tmp_path / "memory.max").write_text("max")
+    assert _container_memory(64, 40, tmp_path) == (64, 40)
+    legacy = tmp_path / "memory"
+    legacy.mkdir()
+    (legacy / "memory.limit_in_bytes").write_text("16")
+    (legacy / "memory.usage_in_bytes").write_text("2")
+    assert _container_memory(64, 5, tmp_path) == (16, 5)
+
+
+def test_macos_memory_pages(monkeypatch):
+    from app.core.system import hardware
+
+    def vm_stat(command, **kwargs):
+        assert command == ["/usr/bin/vm_stat"]
+        return (
+            b"Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"
+            b"Pages free: 65536.\nPages inactive: 131072.\n"
+        )
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(
+        hardware.os,
+        "sysconf",
+        {"SC_PAGE_SIZE": 16384, "SC_PHYS_PAGES": 524288}.__getitem__,
+        raising=False,
+    )
+    monkeypatch.setattr(hardware.subprocess, "check_output", vm_stat)
+    assert get_system_memory_info()["free_gb"] == 3.0
 
 
 def test_get_system_memory_info():
@@ -215,7 +251,12 @@ def test_llamacpp_cpu_path_has_no_kv_quant_flags(monkeypatch):
         "get_system_memory_info",
         lambda: {"total_gb": 8.0, "free_gb": 4.0, "used_gb": 4.0, "usage_pct": 50.0},
     )
+    monkeypatch.delenv("LLAMA_ARG_THREADS", raising=False)
+    monkeypatch.setattr(hw.os, "sched_getaffinity", lambda _: set(range(8)), raising=False)
     args = hw.get_llamacpp_launch_args()
+    assert args[args.index("-t") + 1] == "2"
+    monkeypatch.setenv("LLAMA_ARG_THREADS", "1")
+    assert "-t" not in hw.get_llamacpp_launch_args()
     assert "-ctk" not in args and "-ctv" not in args
     # 8 GB tier is single-slot: -np 2 would halve each slot to 2048 ctx while
     # the backend sends num_ctx=4096 through one serial consumer (measured).
@@ -245,18 +286,18 @@ def test_memory_utilities():
 
 
 def test_ingest_embed_batch_size_follows_tier():
-    """Audit MEDIUM backend-3: lean 32 / standard 64 / high 128, safe default."""
+    """Use the lean budget if hardware detection fails."""
     from unittest.mock import patch
 
     from app.core.system.hardware import get_ingest_embed_batch_size
 
     for tier, expected in [
-        ("lean_cpu", 32),
-        ("lean_accelerated", 32),
-        ("standard_cpu", 64),
-        ("standard_accelerated", 64),
-        ("high_performance", 128),
-        ("unknown-tier", 64),
+        ("lean_cpu", 8),
+        ("lean_accelerated", 8),
+        ("standard_cpu", 32),
+        ("standard_accelerated", 32),
+        ("high_performance", 64),
+        ("unknown-tier", 8),
     ]:
         with patch(
             "app.core.system.hardware.get_cached_hardware_profile",
@@ -268,7 +309,7 @@ def test_ingest_embed_batch_size_follows_tier():
         "app.core.system.hardware.get_cached_hardware_profile",
         side_effect=RuntimeError("probe failed"),
     ):
-        assert get_ingest_embed_batch_size() == 64
+        assert get_ingest_embed_batch_size() == 8
 
 
 def test_tiers_recommend_different_llm_weights(monkeypatch):
@@ -292,8 +333,14 @@ def test_tiers_recommend_different_llm_weights(monkeypatch):
     standard = profile_for(16.0)["recommendations"]["primary_llm"]
     high = profile_for(64.0)["recommendations"]["primary_llm"]
     assert lean != standard, f"8GB tier recommends same weights as 16GB: {lean}"
-    assert "1b" in lean.lower(), f"8GB tier should recommend 1B-class weights, got: {lean}"
-    assert standard == high == "ibm-granite/granite-4.2-3b-GGUF:Q4_K_M"
+    assert "1b" in lean.lower() or "1.2b" in lean.lower(), (
+        f"8GB tier should recommend 1B-class weights, got: {lean}"
+    )
+    # Standard/high recommend the configured 3B-class weights (models.yaml
+    # model_standard_llamacpp) — read from config, never hardcoded here.
+    from app.config import get_model_config
+
+    assert standard == high == get_model_config().standard_local_model
 
 
 def test_windows_memory_telemetry(monkeypatch):
@@ -315,3 +362,18 @@ def test_windows_memory_telemetry(monkeypatch):
     info = hw.get_system_memory_info()
     assert "total_gb" in info
     assert info["total_gb"] > 0
+
+
+def test_live_profile_refreshes_without_overwriting_cached_topology(monkeypatch):
+    from app.core.system import hardware
+
+    cached = {"tier": "lean_cpu", "process_rss_mb": 10}
+    monkeypatch.setattr(hardware, "get_cached_hardware_profile", lambda: cached)
+    monkeypatch.setattr(hardware, "get_memory_usage_mb", lambda: 42)
+    monkeypatch.setattr(hardware, "get_system_memory_info", lambda: {"usage_pct": 95})
+    live = hardware.get_live_hardware_profile()
+    assert live["tier"] == "lean_cpu" and live["process_rss_mb"] == 42
+    assert live["health"]["status"] == "critical"
+    assert cached["process_rss_mb"] == 10
+    monkeypatch.setattr(hardware, "get_system_memory_info", lambda: {"estimated": True})
+    assert hardware.get_live_hardware_profile()["health"]["status"] == "unknown"

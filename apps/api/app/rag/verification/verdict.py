@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Unified Trust Verdict Module.
+CiteLatch — Unified Trust Verdict Module.
 
 Single source of truth for reliability verdict computation.
 Eliminates split-brain between graph.py and analysis_service.py.
@@ -19,6 +19,11 @@ from enum import StrEnum
 # non-retrieval problem. Lives here so verdict computation and the verifier
 # share one definition.
 _REFUSAL_REGEXES = (
+    re.compile(
+        r"^(?:the )?(?:premise|(?:provided |retrieved )?(?:context|evidence|text|passages?)) "
+        r"(?:does|do) not (?:specify|state|mention|provide) [^.!?]+[.!?]?"
+        r"(?:\s*\[segment (?:n|\d+)\])?[.]?$"
+    ),
     re.compile(r"couldn.?t verify"),
     re.compile(r"could not verify"),
     re.compile(r"cann?ot (provide|give|answer|verify|ground)"),
@@ -27,19 +32,31 @@ _REFUSAL_REGEXES = (
     re.compile(r"do n[o']t have (enough|sufficient)"),
     re.compile(r"insufficient (evidence|information|context|grounding|support)"),
     re.compile(
-        r"no (verifiable|sufficient|relevant) (claims|evidence|information|context|support)"
+        r"\bno (verifiable|sufficient|relevant) "
+        r"(claims|facts?|evidence|information|context|support)\b"
     ),
     re.compile(r"cannot be (verified|grounded|supported)"),
+    # A global absence statement can follow several true statements about the
+    # sources. A caveat limited to one segment need not be a refusal.
+    re.compile(
+        r"\bno (?:[\w-]+ ){1,8}(?:appears?|is (?:given|provided|stated|found)) "
+        r"(?:anywhere )?in the (?:provided|retrieved|supplied) "
+        r"(?:content|context|sources?|documents?)\b"
+    ),
 )
+
+
+_SEGMENT_CITE_RE = re.compile(r"\[Segment\s+\d+\]")
 
 
 def is_refusal_answer(answer: str | None) -> bool:
     """True for ABSTAIN and hedged-refusal prose no verifier can use."""
     if not answer:
         return False
-    if answer.strip() == "ABSTAIN":
+    normalized = _SEGMENT_CITE_RE.sub("", answer).strip().lstrip("-* ").rstrip(".")
+    if normalized == "ABSTAIN":
         return True
-    lowered = answer.lower()
+    lowered = answer.strip().lower()
     return any(rx.search(lowered) for rx in _REFUSAL_REGEXES)
 
 
@@ -234,13 +251,18 @@ def is_responsive_answer(query: str | None, answer: str | None) -> bool:
         return True
 
     # Stem / substring match: e.g. "tokens" in query vs "token" in answer,
-    # "retention" vs "retained"
+    # "retention" vs "retained". Guard against compound gibberish tokens like
+    # "tokenlifetime" matching unrelated short answer words via a 4-char prefix.
     for q_tok in query_tokens:
         if len(q_tok) >= 4:
             if q_tok.endswith("s") and q_tok[:-1] in answer_tokens:
                 return True
             stem = q_tok[:4]
-            if any(a_tok.startswith(stem) for a_tok in answer_tokens if len(a_tok) >= 4):
+            if any(
+                a_tok.startswith(stem) and abs(len(q_tok) - len(a_tok)) <= 4
+                for a_tok in answer_tokens
+                if len(a_tok) >= 4
+            ):
                 return True
         elif q_tok in answer_tokens:
             return True
@@ -278,9 +300,16 @@ class DiagnosisType(StrEnum):
     # (q022/q024: 12 claims stored with "Verification skipped" explanations were
     # scored as unsupported evidence).
     VERIFICATION_UNAVAILABLE = "VERIFICATION_UNAVAILABLE"
+    VERIFICATION_ERROR = "VERIFICATION_ERROR"
+    # Retrieval succeeded but decomposition produced no verifiable claims.
+    # Distinct from RETRIEVAL_FAILURE: recovery must regenerate the answer,
+    # not rewrite the query.
+    VERIFICATION_FAILURE = "VERIFICATION_FAILURE"
     # The configured LLM could not be constructed (missing optional extra,
     # invalid key, unknown provider). Never reported as an evidence shortage.
     GENERATION_ERROR = "GENERATION_ERROR"
+    # Generated output echoed prompt scaffolding instead of answering.
+    GENERATION_DEGENERATE = "GENERATION_DEGENERATE"
     NONE = "NONE"
 
 
@@ -313,6 +342,7 @@ def compute_verdict(
     answer: str | None = None,
     unchecked: int = 0,
     query: str | None = None,
+    evidence_count: int | None = None,
 ) -> VerdictResult:
     """
     Compute the unified trust verdict from claim verification counts.
@@ -330,6 +360,9 @@ def compute_verdict(
             TRUSTED: an unverified sentence is an unknown, not trust. Reported as
             VERIFICATION_UNAVAILABLE, never LOW_COVERAGE, so a verifier outage is
             never misattributed to insufficient evidence.
+        evidence_count: Optional number of retrieved evidence chunks. With
+            ``total == 0`` claims, a non-empty evidence set means decomposition
+            failed (VERIFICATION_FAILURE), not retrieval (RETRIEVAL_FAILURE).
         query: Optional user query string. If provided, answers that are completely
             non-responsive to the query topic (e.g. answering about backups when
             asked about deletion requests) are downgraded to UNCERTAIN / LOW_COVERAGE
@@ -379,7 +412,19 @@ def compute_verdict(
                 diagnosis_type=DiagnosisType.RETRIEVAL_FAILURE,
                 diagnosis_failures=["Model abstained: insufficient grounded evidence"],
             )
-        # No claims verified — treat as retrieval failure
+        # No claims verified. Evidence present → decomposition failed, not
+        # retrieval; recovery regenerates instead of rewriting the query.
+        if evidence_count:
+            return VerdictResult(
+                verdict_status=VerdictStatus.FAIL,
+                reliability_status=ReliabilityStatus.FAILED,
+                reliability_score=0.0,
+                diagnosis_type=DiagnosisType.VERIFICATION_FAILURE,
+                diagnosis_failures=[
+                    "No verifiable claims extracted from the generated answer "
+                    "(retrieved evidence was non-empty)"
+                ],
+            )
         return VerdictResult(
             verdict_status=VerdictStatus.FAIL,
             reliability_status=ReliabilityStatus.FAILED,
@@ -448,6 +493,24 @@ def verdict_from_state(
     separately and force VERIFICATION_UNAVAILABLE, so the trust decision and the
     diagnosis stay honest about what was actually verified.
     """
+    # E0 eval arm: verification disabled delivers the raw answer as TRUSTED
+    # so the grounding gate presents it (B1/B2 baselines measure the raw
+    # generator). Refusals still abstain via the normal path below.
+    try:
+        from app.config import get_model_config
+
+        verification_off = not get_model_config().verification_enabled
+    except Exception:
+        verification_off = False
+    if verification_off and state.get("answer") and not is_refusal_answer(state.get("answer")):
+        return VerdictResult(
+            verdict_status=VerdictStatus.PASS,
+            reliability_status=ReliabilityStatus.TRUSTED,
+            reliability_score=1.0,
+            diagnosis_type=DiagnosisType.NONE,
+            diagnosis_failures=["Verification disabled (VERIFICATION_ENABLED=0, eval arm)"],
+        )
+
     claims = state.get("claims", [])
     supported = sum(1 for c in claims if c.get("state") == "SUPPORTED")
     contradicted = sum(1 for c in claims if c.get("state") == "CONTRADICTED")
@@ -470,6 +533,24 @@ def verdict_from_state(
             diagnosis_failures=[str(f) for f in failures],
         )
 
+    # Preserve authoritative empty-KB retrieval failure instead of overwriting
+    # it with a generic "No claims extracted for verification" message.
+    raw_diag = state.get("diagnosis_type")
+    raw_failures = [str(f) for f in (state.get("diagnosis_failures") or [])]
+    if (
+        not (state.get("chunks") or [])
+        and not claims
+        and raw_diag in (DiagnosisType.RETRIEVAL_FAILURE, DiagnosisType.RETRIEVAL_FAILURE.value)
+        and any("0 indexed chunks" in f for f in raw_failures)
+    ):
+        return VerdictResult(
+            verdict_status=VerdictStatus.FAIL,
+            reliability_status=ReliabilityStatus.FAILED,
+            reliability_score=0.0,
+            diagnosis_type=DiagnosisType.RETRIEVAL_FAILURE,
+            diagnosis_failures=raw_failures,
+        )
+
     return compute_verdict(
         supported=supported,
         contradicted=contradicted,
@@ -479,4 +560,5 @@ def verdict_from_state(
         answer=answer,
         unchecked=unchecked,
         query=query,
+        evidence_count=len(state.get("chunks") or []),
     )

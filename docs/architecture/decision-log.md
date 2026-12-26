@@ -1,4 +1,4 @@
-# TRUSTRAG — Architecture Decision Log
+# CiteLatch — Architecture Decision Log
 
 Records material decisions made during development.
 Any deviation from the specification must be logged here with rationale.
@@ -13,7 +13,7 @@ Any deviation from the specification must be logged here with rationale.
 
 **Decision:** All LLM and embedding interactions go through LangChain interfaces (`ChatGoogleGenerativeAI`, `HuggingFaceEmbeddings`). No direct Google GenAI SDK or `requests` calls to Gemini.
 
-**Rationale:** Spec §7 mandates `TRUSTRAG → LangChain → langchain-google-genai → Gemini API`. This enforces a clean swap boundary: changing the LLM provider requires updating `model_registry.py` only, not routes, services, or workflow nodes.
+**Rationale:** Spec §7 mandates `CiteLatch → LangChain → langchain-google-genai → Gemini API`. This enforces a clean swap boundary: changing the LLM provider requires updating `model_registry.py` only, not routes, services, or workflow nodes.
 
 **Consequences:** Adds LangChain as a mandatory dependency. Abstractions slightly increase indirection. Accepted because the spec is explicit.
 
@@ -122,7 +122,7 @@ Docker Compose connects to host MongoDB; Atlas remains supported via
 **Status:** Accepted  
 **Phase:** 0
 
-**Decision:** Frontend uses Tailwind CSS v3 as specified in the TRUSTRAG spec §3.
+**Decision:** Frontend uses Tailwind CSS v3 as specified in the CiteLatch spec §3.
 
 **Rationale:** Spec explicitly lists Tailwind CSS. This overrides the default Vanilla CSS guideline. Design tokens are centralized in `tailwind.config.js`.
 
@@ -155,6 +155,8 @@ Docker Compose connects to host MongoDB; Atlas remains supported via
 **Amendment 2026-10-03:** NVIDIA NIM was removed entirely (provider, settings, dependency). `SUPPORTED_LLM_PROVIDERS` is now `ollama | llama_cpp | mlx | gemini`; CUDA remains only as a llama.cpp launch flag. Gemini requires the optional `cloud` extra. The Gemini IDs above apply only when the Gemini provider is selected.
 
 **Action required:** Verify the exact model ID at [Google AI Studio](https://aistudio.google.com/app/apikey) before deployment and update `models.yaml` if needed.
+
+**Amendment 2026-12-09:** the Gemini default is now `gemini-4-hydrogen`, the only Gemini 4 text model on the free tier (Carbon, Neon and Argon are paid; Argon is deprecated). The allowlist lives in `apps/api/config/models.yaml`.
 
 ---
 
@@ -214,6 +216,8 @@ Docker Compose connects to host MongoDB; Atlas remains supported via
 - Decouples LLM generation from specific search engine vendors.
 - Allows free-tier zero-API-key search via DuckDuckGo, high-accuracy RAG search via Tavily, or parallel hybrid execution with automatic URL deduplication.
 - Centralizes security controls (SSRF URL sanitization and query length enforcement).
+
+**Amendment:** DuckDuckGo support was later removed; web grounding is Tavily-only (`test_search_mcp.py`).
 
 ---
 

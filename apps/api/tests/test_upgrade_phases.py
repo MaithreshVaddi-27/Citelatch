@@ -26,6 +26,19 @@ from app.rag.ingestion.parser import (
 from app.security.exceptions import IngestionError
 
 
+@pytest.fixture(autouse=True)
+def _mock_mongo_connected_for_mcp(monkeypatch):
+    """Default MCP tests run with a connected, empty revocation list."""
+    from unittest.mock import AsyncMock, MagicMock
+
+    from app.mcp import server as mcp_server
+
+    monkeypatch.setattr(mcp_server.mongodb_mod, "is_connected", lambda: True)
+    revoked_coll = MagicMock()
+    revoked_coll.find_one = AsyncMock(return_value=None)
+    monkeypatch.setattr(mcp_server, "get_collection", lambda _name: revoked_coll)
+
+
 def test_detect_encoding_samples_head_only(monkeypatch):
     seen_lengths: list[int] = []
     import chardet
@@ -85,7 +98,7 @@ async def test_mcp_local_chat_rejects_cloud_provider():
     from app.mcp.server import handle_tool_call
     from app.security.security import create_service_token
 
-    token = create_service_token("test-service")
+    token = create_service_token("test-service", permissions=["llm:chat"])
     with pytest.raises(ValueError, match="local providers only"):
         await handle_tool_call(
             "local_llm_chat",
@@ -126,7 +139,7 @@ async def test_mcp_search_rejects_wrong_bound_kb():
     )
     with pytest.raises(AuthenticationError, match="not authorized"):
         await handle_tool_call(
-            "trustrag_search",
+            "citelatch_search",
             {
                 "kb_id": "64ee39d09c6292376e191982",
                 "query": "q",
@@ -153,7 +166,7 @@ async def test_mcp_search_rejects_foreign_bound_user():
     ):
         with pytest.raises(AuthenticationError, match="not authorized"):
             await handle_tool_call(
-                "trustrag_search",
+                "citelatch_search",
                 {
                     "kb_id": "64ee39d09c6292376e191981",
                     "query": "q",
@@ -174,7 +187,7 @@ async def test_mcp_search_unbound_token_proceeds():
         AsyncMock(return_value=[{"chunk_id": "c1", "text": "t", "rrf_score": 0.03}]),
     ):
         res = await handle_tool_call(
-            "trustrag_search",
+            "citelatch_search",
             {"kb_id": "64ee39d09c6292376e191981", "query": "q", "service_token": token},
         )
         assert res["content"][0]["text"].find("c1") != -1
@@ -204,12 +217,15 @@ async def test_mcp_list_kbs_scoped_to_bound_user():
             return _gen()
 
     class _Coll:
+        async def find_one(self, _filt):
+            return None
+
         def find(self, filt, proj):
             seen["filter"] = filt
             return _Cursor([])
 
     with patch("app.mcp.server.get_collection", return_value=_Coll()):
-        res = await handle_tool_call("trustrag_list_kbs", {"service_token": token})
+        res = await handle_tool_call("citelatch_list_kbs", {"service_token": token})
         assert res["content"] is not None
     assert "user_id" in seen["filter"]
 

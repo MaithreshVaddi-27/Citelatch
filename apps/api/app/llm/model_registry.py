@@ -1,13 +1,13 @@
 """
-TRUSTRAG — Model Registry.
+CiteLatch — Model Registry.
 
 This is the ONLY place in the application that instantiates LangChain
 model objects. All other modules receive models through dependency injection
 or by calling these factory functions.
 
 Architecture:
-  TRUSTRAG → LangChain → langchain-google-genai → Gemini API
-  TRUSTRAG → LangChain → langchain-huggingface → sentence-transformers (local)
+  CiteLatch → LangChain → langchain-google-genai → Gemini API
+  CiteLatch → LangChain → langchain-huggingface → sentence-transformers (local)
 
 Changing a model requires updating models.yaml only — no code changes.
 """
@@ -147,6 +147,7 @@ def _create_llm(
         return ChatLlamaCppClient(
             base_url=settings.mlx_base_url,
             model=model,
+            provider_label="MLX",
             temperature=temperature,
             top_p=top_p if top_p is not None else cfg.llm_top_p,
             max_tokens=max_tokens if max_tokens is not None else cfg.llm_max_output_tokens,
@@ -189,14 +190,23 @@ def _create_llm(
         )
 
     try:
+        # The Google SDK counts the first request in its attempt limit.
+        retries = max_retries if max_retries is not None else cfg.llm_max_retries
+        # Flash-Lite uses fixed sampling. Hydrogen supports lower reasoning effort.
+        options: dict[str, Any] = {}
+        if model == "gemini-4-hydrogen":
+            options["thinking_level"] = "low"
+        elif model != "gemini-3.5-flash-lite":
+            options.update(
+                temperature=temperature, top_p=top_p if top_p is not None else cfg.llm_top_p
+            )
         llm = ChatGoogleGenerativeAI(
             model=model,
             google_api_key=settings.gemini_api_key,
-            temperature=temperature,
-            top_p=top_p if top_p is not None else cfg.llm_top_p,
             max_output_tokens=max_tokens if max_tokens is not None else cfg.llm_max_output_tokens,
             timeout=timeout,
-            max_retries=max_retries if max_retries is not None else cfg.llm_max_retries,
+            max_retries=1 + retries,
+            **options,
         )
     except Exception as exc:
         raise ConfigurationError(
@@ -277,8 +287,6 @@ def get_verification_model(provider: str | None = None, model: str | None = None
         active_model = model or settings.ollama_model or cfg.verification_model_for("ollama")
     elif active_provider in ("llama_cpp", "llamacpp"):
         active_model = model or settings.llamacpp_model or cfg.verification_model_for("llama_cpp")
-    elif active_provider == "mlx":
-        active_model = model or settings.mlx_model or cfg.verification_model_for("mlx")
     else:
         active_model = model or cfg.verification_model_for(active_provider)
 
@@ -311,7 +319,7 @@ def get_verification_model(provider: str | None = None, model: str | None = None
 
 def get_embedding_model() -> Embeddings:
     """
-    Return the single ONNX embedding model wrapped with persistent disk cache.
+    Return the single ONNX embedding model wrapped with an in-memory LRU cache.
 
     The model id comes from models.yaml ``embedding.model`` (default
     ``BAAI/bge-small-en-v1.5``). There is no provider choice and no
@@ -351,34 +359,36 @@ def get_embedding_model() -> Embeddings:
             "'python scripts/setup/ensure_onnx_models.py') to download/export it.",
         )
 
-    logger.info(
-        "Initializing ONNX Runtime BGE embedding model",
-        model=active_model,
-        onnx_path=str(onnx_model_path),
-    )
-
-    cache_key = (active_model, str(onnx_model_path), int(cfg.embedding_max_seq_length))
+    # Lowercased model in the key: a case-only yaml edit must hit the same
+    # cache entry (same on-disk weights), not double-load the model.
+    cache_key = (active_model.lower(), str(onnx_model_path), int(cfg.embedding_max_seq_length))
+    # Construct UNDER the lock (double-checked): releasing it during the
+    # multi-second ONNX load let concurrent first-callers each build a full
+    # second engine — duplicated RAM on lean hosts.
     with _embedding_lock:
         cached = _embedding_cache.get(cache_key)
         if isinstance(cached, Embeddings):
             return cached
-
-    try:
-        base_emb = ONNXBGEEmbeddings(
-            model_path=str(onnx_model_path),
-            tokenizer_name=active_model,
-            max_seq_length=cfg.embedding_max_seq_length,
+        logger.info(
+            "Initializing ONNX Runtime BGE embedding model",
+            model=active_model,
+            onnx_path=str(onnx_model_path),
         )
-    except Exception as exc:
-        raise ConfigurationError(
-            f"Failed to load ONNX embedding model from {onnx_model_path}. "
-            "Re-run 'python scripts/setup/bootstrap.py --force' to re-export it.",
-            detail=str(exc)[:300],
-        ) from exc
-    wrapped = ONNXBGEEmbeddingsWrapper(base_emb, model_name=f"onnx::{active_model}")
-    with _embedding_lock:
+        try:
+            base_emb = ONNXBGEEmbeddings(
+                model_path=str(onnx_model_path),
+                tokenizer_name=active_model,
+                max_seq_length=cfg.embedding_max_seq_length,
+            )
+        except Exception as exc:
+            raise ConfigurationError(
+                f"Failed to load ONNX embedding model from {onnx_model_path}. "
+                "Re-run 'python scripts/setup/bootstrap.py --force' to re-export it.",
+                detail=str(exc)[:300],
+            ) from exc
+        wrapped = ONNXBGEEmbeddingsWrapper(base_emb, model_name=f"onnx::{active_model}")
         _embedding_cache[cache_key] = wrapped
-    return wrapped
+        return wrapped
 
 
 # ─── Reranker ─────────────────────────────────────────────────────────────────
@@ -430,15 +440,15 @@ def get_reranker():  # type: ignore[return]
                 )
                 return None
 
-            cache_key = (cfg.reranker_model, str(onnx_path))
+            cache_key = (cfg.reranker_model.lower(), str(onnx_path))
+            # Construct under the lock — same double-load race as embeddings.
             with _reranker_lock:
                 cached = _reranker_cache.get(cache_key)
                 if cached is not None:
                     return cached
-            instance = ONNXCrossEncoder(str(onnx_path), tokenizer_name=cfg.reranker_model)
-            with _reranker_lock:
+                instance = ONNXCrossEncoder(str(onnx_path), tokenizer_name=cfg.reranker_model)
                 _reranker_cache[cache_key] = instance
-            return instance
+                return instance
         except ImportError:
             logger.warning("ONNX runtime not available for reranker, falling back to PyTorch")
         except Exception as exc:
@@ -474,10 +484,18 @@ def get_reranker():  # type: ignore[return]
     device = get_optimal_torch_device()
     logger.debug("Reranker target device", device=device)
 
+    cache_key = ("torch", cfg.reranker_model.lower(), str(device))
     try:
-        if settings.hf_token:
-            return CrossEncoder(cfg.reranker_model, token=settings.hf_token, device=device)
-        return CrossEncoder(cfg.reranker_model, device=device)
+        with _reranker_lock:
+            cached = _reranker_cache.get(cache_key)
+            if cached is not None:
+                return cached
+            if settings.hf_token:
+                instance = CrossEncoder(cfg.reranker_model, token=settings.hf_token, device=device)
+            else:
+                instance = CrossEncoder(cfg.reranker_model, device=device)
+            _reranker_cache[cache_key] = instance
+            return instance
     except Exception as exc:
         raise ConfigurationError(
             f"Failed to initialize reranker '{cfg.reranker_model}'",
@@ -495,6 +513,19 @@ def registry_status() -> dict[str, Any]:
     """
     cfg = get_model_config()
     settings = get_settings()
+    reranker_available = False
+    if cfg.reranker_enabled:
+        if cfg.reranker_use_onnx:
+            onnx_path = cfg.reranker_onnx_model_path
+            if onnx_path:
+                resolved_onnx = Path(onnx_path)
+            else:
+                api_base = Path(__file__).parent.parent.parent
+                cache_dir = (api_base / cfg.embedding_cache_dir).resolve()
+                resolved_onnx = _resolve_reranker_onnx_path(cache_dir, cfg.reranker_model)
+            reranker_available = resolved_onnx.exists()
+        else:
+            reranker_available = True
     return {
         "config_version": cfg.config_version,
         "llm_provider": cfg.llm_provider,
@@ -509,5 +540,7 @@ def registry_status() -> dict[str, Any]:
         "tavily_configured": bool(settings.tavily_api_key),
         "gemini_configured": bool(settings.gemini_api_key),
         "reranker_enabled": cfg.reranker_enabled,
+        "reranker_available": reranker_available,
+        "reranker_active": bool(cfg.reranker_enabled and reranker_available),
         "reranker_model": cfg.reranker_model if cfg.reranker_enabled else None,
     }

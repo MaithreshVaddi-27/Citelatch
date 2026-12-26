@@ -1,11 +1,12 @@
 """
-TRUSTRAG — Analysis service: analytics & dossier export.
+CiteLatch — Analysis service: analytics & dossier export.
 
 Aggregated analytics dashboard data and full compliance/audit dossier export.
 """
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 __all__ = [
@@ -25,14 +26,16 @@ async def export_analysis_dossier(
     with SHA-256 provenance hashes, and reliability diagnosis.
     """
     from app.services.analysis_service import (
+        _fetch_claims,
+        _fetch_evidence,
         get_analysis,
-        get_analysis_claims,
-        get_analysis_evidence,
     )
 
     analysis = await get_analysis(analysis_id_str, user_id_str)
-    claims = await get_analysis_claims(analysis_id_str, user_id_str)
-    evidence = await get_analysis_evidence(analysis_id_str, user_id_str)
+    claims, evidence = await asyncio.gather(
+        _fetch_claims(analysis_id_str),
+        _fetch_evidence(analysis_id_str),
+    )
 
     created_at_str = (
         analysis.created_at.isoformat()
@@ -41,19 +44,19 @@ async def export_analysis_dossier(
     )
 
     if export_format.lower() == "jsonld":
-        return {
+        payload: dict[str, Any] = {
             "@context": {
                 "@vocab": "https://schema.org/",
-                "trustrag": "https://trustrag.dev/ontology/",
-                "Claim": "trustrag:Claim",
-                "Evidence": "trustrag:Evidence",
-                "reliabilityScore": "trustrag:reliabilityScore",
-                "integrityStatus": "trustrag:integrityStatus",
-                "contentHash": "trustrag:contentHash",
+                "citelatch": "https://citelatch.dev/ontology/",
+                "Claim": "citelatch:Claim",
+                "Evidence": "citelatch:Evidence",
+                "reliabilityScore": "citelatch:reliabilityScore",
+                "integrityStatus": "citelatch:integrityStatus",
+                "contentHash": "citelatch:contentHash",
             },
             "@type": "Report",
-            "@id": f"urn:trustrag:analysis:{analysis.id}",
-            "name": f"TRUSTRAG Verification Audit — {analysis.id}",
+            "@id": f"urn:citelatch:analysis:{analysis.id}",
+            "name": f"CiteLatch Verification Audit — {analysis.id}",
             "dateCreated": created_at_str,
             "about": {"@type": "Question", "text": analysis.query},
             "text": analysis.answer,
@@ -91,6 +94,9 @@ async def export_analysis_dossier(
                 for e in evidence
             ],
         }
+        if analysis.token_usage is not None:
+            payload["tokenUsage"] = analysis.token_usage
+        return payload
 
     return {
         "analysis": analysis.model_dump(),

@@ -28,7 +28,7 @@ Every route follows the same frame.
   clip the footer.
 - The content area scrolls; the shell does not.
 - The sidebar collapses to 72px and the preference persists in
-  `localStorage` under `trustrag_sidebar_collapsed`.
+  `localStorage` under `citelatch_sidebar_collapsed`.
 - `⌘B` / `Ctrl+B` toggles it, and the shortcut is shown as a keycap.
 - Below 768px the sidebar is replaced by `.lx-app-drawer`, a full-height
   sheet that slides from the left along a single path, traps focus on
@@ -159,7 +159,7 @@ like a document.
 ```
 01  ─────────────────────────────────────────────
     LangGraph self-healing state machine         Recovery bound  2 iterations
-    When a run's aggregation drops below…        Trigger         confidence < 0.70
+    Review the failed claim checks.              Decision        retry or stop
     LangGraph · StateGraph · Conditional edge
 02  ─────────────────────────────────────────────
     Atomic claim decomposition                   Granularity     propositional
@@ -173,7 +173,7 @@ so it is not a decorative section number.
 
 ## The comparison table
 
-Three columns separated by hairlines. The TrustRAG column is marked with
+Three columns separated by hairlines. The CiteLatch column is marked with
 a **crimson** hairline, because it is the column that differs.
 
 At <900px each row stacks and every column carries its own label, so the

@@ -25,8 +25,8 @@ export function QueryPanel({
   handleSubmit,
   handleReset,
   handlePresetSelect,
-  errorMsg,
-  setErrorMsg,
+  error,
+  dismissError,
   enableWebSearch,
   setEnableWebSearch,
   selectedProvider,
@@ -36,6 +36,7 @@ export function QueryPanel({
   selectedEmbeddingModel,
   embedding,
   activeProviderInfo,
+  engineReady,
   availableModels,
   refetchProviders,
   providersPending,
@@ -43,6 +44,8 @@ export function QueryPanel({
   kbEmbeddingPin,
   embeddingMismatch,
   elapsedSec,
+  kbError,
+  onRetryKbs,
 }) {
   return (
     <div className="lx-workbench__pane">
@@ -70,10 +73,10 @@ export function QueryPanel({
       <form id="query-form" onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <div className="flex-1 space-y-5 overflow-y-auto">
           <ErrorDisplay
-            errorMsg={errorMsg}
-            setErrorMsg={setErrorMsg}
-            onRetry={() => {
-              setErrorMsg('')
+            errorMsg={error?.message}
+            setErrorMsg={dismissError}
+            onRetry={error?.code === 'OBSERVATION_TIMEOUT' ? null : () => {
+              dismissError()
               requestAnimationFrame(() =>
                 document.getElementById('query-form')?.requestSubmit(),
               )
@@ -87,6 +90,8 @@ export function QueryPanel({
               knowledgeBases={knowledgeBases}
               selectedKb={selectedKb}
               loading={loading}
+              kbError={kbError}
+              onRetryKbs={onRetryKbs}
             />
 
             <AIEngineSelector
@@ -138,7 +143,7 @@ export function QueryPanel({
         <RunButton
           loading={loading}
           elapsedSec={elapsedSec}
-          disabled={!query.trim() || !kbId || !selectedProvider || !selectedModel}
+          disabled={!query.trim() || !kbId || !engineReady}
           onClick={handleSubmit}
         />
       </div>

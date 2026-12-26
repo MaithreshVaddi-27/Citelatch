@@ -1,0 +1,54 @@
+# SHA-256 digests of research artifacts and private logs in this historical commit only.
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-local-p04-ec7311a/B1-records.manifest.json:generic-api-key:350
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-local-p04-ec7311a/B2-records.manifest.json:generic-api-key:350
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-local-p04-ec7311a/B3-records.manifest.json:generic-api-key:352
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-local-p04-ec7311a/T-Full-local-records.manifest.json:generic-api-key:352
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-routing-20261214/routing-manifest.json:generic-api-key:5
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-routing-20261214/routing-manifest.json:generic-api-key:9
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-20261214/manifest.json:generic-api-key:39
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-20261214/manifest.json:generic-api-key:40
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-20261214/manifest.json:generic-api-key:41
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-20261214/manifest.json:generic-api-key:42
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-batch-20261214/manifest.json:generic-api-key:36
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-batch-20261214/manifest.json:generic-api-key:37
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-citations-20261214/manifest.json:generic-api-key:43
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-citations-20261214/manifest.json:generic-api-key:44
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-citations-20261214/manifest.json:generic-api-key:45
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-citations-20261214/manifest.json:generic-api-key:46
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-final-20261214/manifest.json:generic-api-key:43
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-final-20261214/manifest.json:generic-api-key:44
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-final-20261214/manifest.json:generic-api-key:45
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e2-validation-v132-final-20261214/manifest.json:generic-api-key:46
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-continued/manifest.json:generic-api-key:28
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-continued/manifest.json:generic-api-key:34
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-continued/manifest.json:generic-api-key:35
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-continued/plan.json:generic-api-key:231
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-continued/plan.json:generic-api-key:244
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-continued/plan.json:generic-api-key:255
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-continued/plan.json:generic-api-key:363
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-retry/plan.json:generic-api-key:231
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-retry/plan.json:generic-api-key:244
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-retry/plan.json:generic-api-key:255
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214-retry/plan.json:generic-api-key:363
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214/manifest.json:generic-api-key:20
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214/manifest.json:generic-api-key:21
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214/plan.json:generic-api-key:231
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214/plan.json:generic-api-key:244
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214/plan.json:generic-api-key:255
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e4-paired-local-20261214/plan.json:generic-api-key:363
+b056399bcb3ede29facc011b1b7992885b804aa9:experiments/results/e6-fixture-v131-20261214/preflight.json:generic-api-key:338
+
+# Both baseline runs record the SHA-256 of apps/api/tests/eval/fixtures/corpus/service-api.md.
+997d29bb3cd9299d3b6d009aba76701fbf92cf22:docs/engineering/benchmark-results/backend-2026-12-18.json:generic-api-key:1003
+997d29bb3cd9299d3b6d009aba76701fbf92cf22:docs/engineering/benchmark-results/backend-2026-12-18.json:generic-api-key:1342
+
+# Freeze manifest records the SHA-256 of apps/api/tests/eval/fixtures/corpus/service-api.md.
+9fbcb8f4bfea43a619fdaf1ba7a4000c22353c99:experiments/results/baseline-freeze-20261225/MANIFEST.json:generic-api-key:28
+
+# Public Hugging Face git commit SHA for BAAI/bge-small-en-v1.5 (not a secret).
+5425d1c3e87a0f1a25e853d168f6759669728d89:scripts/setup/export_bge_onnx.py:generic-api-key:52
+
+# Public Hugging Face git commit SHAs for BAAI/bge-small-en-v1.5 and cross-encoder/ms-marco-MiniLM-L-6-v2
+# documented as commented examples in .env.example (match settings.py:147,155; not secrets).
+3d31ffde55321a016f7d2bab18d9300469112c7c:.env.example:generic-api-key:218
+3d31ffde55321a016f7d2bab18d9300469112c7c:.env.example:generic-api-key:219

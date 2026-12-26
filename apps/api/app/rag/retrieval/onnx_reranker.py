@@ -1,5 +1,5 @@
 """
-TRUSTRAG — ONNX Runtime CrossEncoder for fast CPU inference.
+CiteLatch — ONNX Runtime CrossEncoder for fast CPU inference.
 
 Provides ONNX-accelerated cross-encoder reranking with int8 quantization
 for 3-4x speedup over PyTorch on CPU, fully torch-free.
@@ -8,6 +8,8 @@ for 3-4x speedup over PyTorch on CPU, fully torch-free.
 from __future__ import annotations
 
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import numpy as np
@@ -16,7 +18,7 @@ import structlog
 
 from app.config import get_model_config
 from app.config.settings import get_settings
-from app.llm.onnx_runtime import build_session_options
+from app.llm.onnx_runtime import build_session_options, create_session
 
 # structlog for consistency with the rest of app/core (JSON logs in prod).
 logger = structlog.get_logger(__name__)
@@ -85,18 +87,13 @@ class ONNXCrossEncoder:
         # defaults as the previous inline block.
         sess_options = build_session_options()
 
-        # Providers from central config (default CPU-only for flat RAM).
+        # Fall back to CPU if the local config is unreadable.
         try:
             providers = get_model_config().onnx_providers
         except Exception:
             providers = ["CPUExecutionProvider"]
 
-        logger.info("Loading ONNX reranker model", path=self.model_path, providers=providers)
-        self._session = ort.InferenceSession(
-            self.model_path,
-            sess_options=sess_options,
-            providers=providers,
-        )
+        self._session = create_session(ort, self.model_path, sess_options, providers)
 
         # Load tokenizer — prefer local cache when offline (HF_HUB_OFFLINE=1
         # set in app/main.py); otherwise allow download on first cold start.
@@ -151,9 +148,8 @@ class ONNXCrossEncoder:
         except Exception as exc:
             logger.debug("Reranker batch fell back to 16", error=str(exc))
         try:
-            _lean = (os.getenv("TRUSTRAG_TIER", "").strip().lower() == "lean") or int(
-                os.getenv("OMP_NUM_THREADS", "4")
-            ) <= 2
+            _tier = os.getenv("CITELATCH_TIER") or ""
+            _lean = (_tier.strip().lower() == "lean") or int(os.getenv("OMP_NUM_THREADS", "4")) <= 2
         except ValueError:
             _lean = False
         if _lean:
@@ -181,11 +177,11 @@ class ONNXCrossEncoder:
             # (token_type_ids exists only when the export included it).
             inputs: dict[str, np.ndarray] = {}
             if "input_ids" in session_inputs:
-                inputs["input_ids"] = encoded["input_ids"].astype(np.int64)
+                inputs["input_ids"] = encoded["input_ids"].astype(np.int64, copy=False)
             if "attention_mask" in session_inputs:
-                inputs["attention_mask"] = encoded["attention_mask"].astype(np.int64)
+                inputs["attention_mask"] = encoded["attention_mask"].astype(np.int64, copy=False)
             if "token_type_ids" in session_inputs and "token_type_ids" in encoded:
-                inputs["token_type_ids"] = encoded["token_type_ids"].astype(np.int64)
+                inputs["token_type_ids"] = encoded["token_type_ids"].astype(np.int64, copy=False)
 
             outputs = self._session.run(None, inputs)
 
@@ -200,13 +196,11 @@ class ONNXCrossEncoder:
             else:
                 # For classification heads, take the positive class (usually index 1)
                 scores = logits[:, 1] if logits.shape[1] > 1 else logits[:, 0]
-            all_scores.append(scores.astype(np.float32))
+            all_scores.append(scores.astype(np.float32, copy=False))
 
-        return (
-            np.concatenate(all_scores).astype(np.float32)
-            if all_scores
-            else np.array([], dtype=np.float32)
-        )
+        if len(all_scores) == 1:
+            return all_scores[0]
+        return np.concatenate(all_scores) if all_scores else np.array([], dtype=np.float32)
 
     def __call__(self, *args: Any, **kwargs: Any) -> np.ndarray:
         """Allow calling like a function."""
@@ -247,7 +241,7 @@ def export_crossencoder_to_onnx(
     # Get tokenizer for dummy input (revision pinned for supply-chain security, Bandit B615)
     settings = get_settings()
     tokenizer = AutoTokenizer.from_pretrained(
-        tokenizer_name, use_fast=True, revision=settings.hf_tokenizer_revision
+        tokenizer_name, use_fast=True, revision=settings.hf_reranker_tokenizer_revision
     )
 
     # Create dummy inputs
@@ -266,45 +260,35 @@ def export_crossencoder_to_onnx(
     # Export to ONNX — include token_type_ids so graphs for BERT-style
     # encoders match what predict() feeds at inference time.
     dummy_inputs = (encoded["input_ids"], encoded["attention_mask"], encoded["token_type_ids"])
-    torch.onnx.export(
-        inner,
-        dummy_inputs,
-        output_path,
-        export_params=True,
-        opset_version=opset_version,
-        do_constant_folding=True,
-        input_names=["input_ids", "attention_mask", "token_type_ids"],
-        output_names=["logits"],
-        dynamic_axes={
-            "input_ids": {0: "batch_size", 1: "sequence_length"},
-            "attention_mask": {0: "batch_size", 1: "sequence_length"},
-            "token_type_ids": {0: "batch_size", 1: "sequence_length"},
-            "logits": {0: "batch_size"},
-        },
-    )
+    target = Path(output_path)
+    # Stage on the same volume so a failed conversion cannot replace a working model.
+    with TemporaryDirectory(dir=target.parent) as work:
+        graph = Path(work) / "model.onnx"
+        torch.onnx.export(
+            inner,
+            dummy_inputs,
+            str(graph),
+            # The dynamo graph fixes a sequence dimension and fails INT8 shape inference.
+            dynamo=False,
+            export_params=True,
+            opset_version=opset_version,
+            do_constant_folding=True,
+            input_names=["input_ids", "attention_mask", "token_type_ids"],
+            output_names=["logits"],
+            dynamic_axes={
+                "input_ids": {0: "batch_size", 1: "sequence_length"},
+                "attention_mask": {0: "batch_size", 1: "sequence_length"},
+                "token_type_ids": {0: "batch_size", 1: "sequence_length"},
+                "logits": {0: "batch_size"},
+            },
+        )
 
-    logger.info("Base ONNX export complete", path=output_path)
-
-    if quantize_int8:
-        try:
+        if quantize_int8:
             from onnxruntime.quantization import QuantType, quantize_dynamic
 
-            quantized_path = output_path.replace(".onnx", "_int8.onnx")
-            quantize_dynamic(
-                output_path,
-                quantized_path,
-                weight_type=QuantType.QInt8,
-                optimize_model=True,
-                per_channel=False,
-                reduce_range=False,
-            )
-
-            # Replace original with quantized version
-            import shutil
-
-            shutil.move(quantized_path, output_path)
-            logger.info("Int8 quantization complete", path=output_path)
-        except Exception as exc:
-            logger.warning("Int8 quantization failed, keeping FP32 model", error=str(exc))
+            quantized = Path(work) / "quantized.onnx"
+            quantize_dynamic(str(graph), str(quantized), weight_type=QuantType.QInt8)
+            graph = quantized
+        graph.replace(target)
 
     logger.info("ONNX export complete", path=output_path)

@@ -6,7 +6,9 @@
  */
 
 export function normalizeClaimState(c) {
-  return String(c?.state ?? c?.status ?? c?.verification_status ?? 'NEUTRAL').toUpperCase()
+  const state = String(c?.state ?? c?.status ?? c?.verification_status ?? '').trim().toUpperCase()
+  if (state === 'VERIFIED') return 'SUPPORTED'
+  return ['SUPPORTED', 'CONTRADICTED', 'NEUTRAL'].includes(state) ? state : 'UNCHECKED'
 }
 
 export function isWebSource(c) {
@@ -24,8 +26,8 @@ export function isWebSource(c) {
  * must not render as 7400%.
  */
 export function normalizeScore(score) {
-  if (score == null) return null
+  if (typeof score !== 'number' && (typeof score !== 'string' || !score.trim())) return null
   const n = Number(score)
-  if (!Number.isFinite(n)) return null
+  if (!Number.isFinite(n) || n < 0 || n > 100) return null
   return n > 1 ? n / 100 : n
 }

@@ -1,5 +1,5 @@
 /**
- * TrustRAG — landing page content.
+ * CiteLatch — landing page content.
  *
  * Every string on the marketing page lives here so the components stay
  * presentational and the copy can be reviewed in one place.
@@ -50,15 +50,15 @@ export const FOOTER = {
   legal: [
     {
       label: 'Licence',
-      href: 'https://github.com/MaithreshVaddi-27/TrustRAG/blob/main/LICENSE',
+      href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/e7f902d/LICENSE',
     },
     {
       label: 'Methodology',
-      href: 'https://github.com/MaithreshVaddi-27/TrustRAG/blob/main/docs/evaluation/methodology.md',
+      href: 'https://github.com/MaithreshVaddi-27/Citelatch/blob/e7f902d/docs/evaluation/methodology.md',
     },
     {
       label: 'Source',
-      href: 'https://github.com/MaithreshVaddi-27/TrustRAG',
+      href: 'https://github.com/MaithreshVaddi-27/Citelatch',
     },
   ],
 }

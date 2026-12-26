@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Distributed Tracing and Request Telemetry.
+CiteLatch — Distributed Tracing and Request Telemetry.
 
 Provides OpenTelemetry / LangSmith instrumentation setup and request lifecycle
 tracing middleware for observability across all API and agent workloads.
@@ -26,13 +26,13 @@ def init_tracing() -> None:
     In local offline mode, sets conservative defaults without throwing errors.
     """
     langsmith_api_key = os.getenv("LANGSMITH_API_KEY") or os.getenv("LANGCHAIN_API_KEY")
-    langsmith_project = os.getenv("LANGCHAIN_PROJECT", "trustrag-api")
+    langsmith_project = os.getenv("LANGCHAIN_PROJECT", "citelatch-api")
 
     # Offline by default (P1-14/C-5): tracing ships prompts/chunks/answers
     # off-box. Require explicit opt-in, not just a stray key in the env.
     if (
         langsmith_api_key
-        and os.getenv("TRUSTRAG_TRACING", "").lower() in ("1", "true", "on")
+        and os.getenv("CITELATCH_TRACING", "").lower() in ("1", "true", "on")
         and os.getenv("LANGCHAIN_TRACING_V2", "").lower() == "true"
     ):
         os.environ["LANGCHAIN_TRACING_V2"] = "true"
@@ -58,8 +58,17 @@ async def tracing_middleware(request: Request, call_next: Callable[[Request], An
         duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
         response.headers["X-Response-Time"] = f"{duration_ms}ms"
 
-        # Record route templates, never attacker-controlled raw paths.
-        metric_path = getattr(request.scope.get("route"), "path", "/unmatched")
+        # Record route templates, never attacker-controlled raw 404 paths.
+        # Sub-routers under api_router emit relative route.path (e.g. "/health"),
+        # so re-attach the "/api/v1" prefix when matched under it.
+        route_path = getattr(request.scope.get("route"), "path", None)
+        if route_path:
+            if path.startswith("/api/v1") and not route_path.startswith("/api/"):
+                metric_path = f"/api/v1{route_path}"
+            else:
+                metric_path = route_path
+        else:
+            metric_path = "/unmatched"
         try:
             record_http_request(method, metric_path, response.status_code, duration_ms)
         except Exception:
@@ -86,7 +95,15 @@ async def tracing_middleware(request: Request, call_next: Callable[[Request], An
             error=str(exc),
         )
         try:
-            metric_path = getattr(request.scope.get("route"), "path", "/unmatched")
+            route_path = getattr(request.scope.get("route"), "path", None)
+            if route_path:
+                metric_path = (
+                    f"/api/v1{route_path}"
+                    if path.startswith("/api/v1") and not route_path.startswith("/api/")
+                    else route_path
+                )
+            else:
+                metric_path = "/unmatched"
             record_http_request(method, metric_path, 500, duration_ms)
         except Exception:  # noqa: S110
             pass

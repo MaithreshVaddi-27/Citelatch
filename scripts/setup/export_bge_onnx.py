@@ -14,13 +14,14 @@ corrupts every vector — scripts/setup/ensure_onnx_models.py verifies this.
 Usage:
     python scripts/setup/export_bge_onnx.py
     # Outputs to apps/api/.model_cache/bge-small-en-v1.5.onnx (canonical;
-    # the backend reads exactly this path — see app/core/model_registry.py)
+    # the backend reads exactly this path — see app/llm/model_registry.py)
 
     python scripts/setup/bootstrap.py   # preferred: checks cache first, exports only if missing
 """
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -45,7 +46,12 @@ def export_bge_to_onnx(output_path: Path | None = None, model_name: str | None =
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     print(f"Loading {resolved_model}...")
-    model = SentenceTransformer(resolved_model)
+    st_kwargs = {}
+    if resolved_model == DEFAULT_MODEL_NAME:
+        st_kwargs["revision"] = os.getenv(
+            "HF_TOKENIZER_REVISION", "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+        )
+    model = SentenceTransformer(resolved_model, **st_kwargs)
     model.max_seq_length = MAX_SEQ_LENGTH
     # Force CPU for ONNX export (MPS not supported by torch.export)
     model.to("cpu")

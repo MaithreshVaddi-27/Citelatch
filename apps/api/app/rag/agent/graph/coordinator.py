@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Agentic RAG coordinator.
+CiteLatch — Agentic RAG coordinator.
 
 High-level entry point previously exposed as ``execute_agentic_rag_flow`` from
 graph.py. Wraps graph building, state initialization, execution, and
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from datetime import datetime
 from typing import cast
 
 import app.rag.agent.graph as _graph_mod
@@ -44,6 +45,9 @@ async def execute_agentic_rag_flow(
     web_search_provider: str = "both",
     llm_provider: str | None = None,
     llm_model: str | None = None,
+    verification_provider: str | None = None,
+    verification_model: str | None = None,
+    reference_time: datetime | None = None,
     analysis_deadline_monotonic: float | None = None,
 ) -> AgentState:
     """Compile and execute the full agent graph pipeline."""
@@ -66,6 +70,9 @@ async def execute_agentic_rag_flow(
         web_search_provider=web_search_provider,
         llm_provider=llm_provider,
         llm_model=llm_model,
+        verification_provider=verification_provider,
+        verification_model=verification_model,
+        reference_time=reference_time,
         analysis_deadline_monotonic=analysis_deadline_monotonic,
     )
 
@@ -74,7 +81,23 @@ async def execute_agentic_rag_flow(
     # Open a per-analysis LLM ledger so every provider call made below is
     # counted and bounded (audit B-4). ContextVar-scoped, so concurrent
     # analyses do not share a budget.
-    ledger_token = _graph_mod.begin_analysis()
+    # Effective provider for the spend cap: a cloud generation OR verification
+    # provider caps the run even when the configured default is local.
+    _provider_candidates = [
+        llm_provider,
+        verification_provider,
+        getattr(cfg, "llm_provider", None),
+        getattr(cfg, "verification_provider", None),
+    ]
+    _effective_provider = next(
+        (
+            p
+            for p in _provider_candidates
+            if p and str(p).strip().lower() in ("gemini", "google_genai")
+        ),
+        llm_provider or getattr(cfg, "llm_provider", None),
+    )
+    ledger_token = _graph_mod.begin_analysis(provider=_effective_provider)
     analysis_started = time.monotonic()
     try:
         final_state = await graph.ainvoke(state)
@@ -94,6 +117,10 @@ async def execute_agentic_rag_flow(
                 elapsed_ms=elapsed_ms,
                 budget_ms=budget * 1000,
             )
+
+        ledger = _graph_mod.current_ledger()
+        if ledger is not None and hasattr(ledger, "token_usage"):
+            final_state["token_usage"] = ledger.token_usage()
 
         return cast(AgentState, final_state)
     finally:

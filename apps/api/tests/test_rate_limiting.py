@@ -109,8 +109,14 @@ def test_excluded_paths_are_never_limited():
     assert 429 not in codes, f"a monitoring endpoint was rate limited: {codes}"
 
 
-def test_the_client_key_prefers_the_forwarded_address():
-    """Behind a reverse proxy every user shares one peer address."""
+def test_the_client_key_prefers_the_forwarded_address(monkeypatch):
+    """Behind a reverse proxy every user shares one peer address.
+
+    Only explicitly configured TRUSTED_PROXIES are honored (RFC1918 ranges
+    are not implicit trust); the chain is walked right-to-left past trusted
+    hops so spoofed left-most entries cannot pose as the client.
+    """
+    monkeypatch.setenv("TRUSTED_PROXIES", "10.0.0.1")
 
     class _Request:
         def __init__(self, headers, host):
@@ -119,6 +125,9 @@ def test_the_client_key_prefers_the_forwarded_address():
 
     forwarded = _Request({"x-forwarded-for": "203.0.113.7, 10.0.0.1"}, "10.0.0.1")
     assert client_key(forwarded) == "203.0.113.7"
+
+    spoofed_first = _Request({"x-forwarded-for": "198.51.100.99, 203.0.113.7"}, "10.0.0.1")
+    assert client_key(spoofed_first) == "203.0.113.7"
 
     direct = _Request({}, "198.51.100.9")
     assert client_key(direct) == "198.51.100.9"
@@ -143,3 +152,32 @@ def test_a_zero_limit_disables_the_budget():
     limiter = FixedWindowLimiter(per_minute=0)
     for _ in range(100):
         assert limiter.check("1.2.3.4", "/a")[0] is True
+
+
+def test_dynamic_object_ids_share_one_rate_limit_bucket(limited_client):
+    """Rotating ObjectIds in /analyses/<id> must not bypass the per-client limit."""
+    client, _limiter = limited_client
+    ids = [
+        "64ee39d09c6292376e191901",
+        "64ee39d09c6292376e191902",
+        "64ee39d09c6292376e191903",
+        "64ee39d09c6292376e191904",
+    ]
+    codes = [client.get(f"/api/v1/analyses/{oid}").status_code for oid in ids]
+    assert codes[:3] != [429] * 3
+    assert codes[3] == 429, f"path-ID rotation bypassed rate limit: {codes}"
+
+
+def test_untrusted_peers_cannot_spoof_x_forwarded_for():
+    """Loopback and public peers must not bypass rate limits by rotating XFF."""
+
+    class _Request:
+        def __init__(self, headers, host):
+            self.headers = headers
+            self.client = type("C", (), {"host": host})()
+
+    loopback = _Request({"x-forwarded-for": "203.0.113.77"}, "127.0.0.1")
+    assert client_key(loopback) == "127.0.0.1"
+
+    public_peer = _Request({"x-forwarded-for": "203.0.113.77"}, "198.51.100.5")
+    assert client_key(public_peer) == "198.51.100.5"

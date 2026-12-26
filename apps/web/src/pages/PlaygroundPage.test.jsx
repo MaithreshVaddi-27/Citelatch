@@ -1,12 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { analysisService, kbService } from '@/services/api'
+import { openAnalysisStream } from '@/lib/httpClient'
 import PlaygroundPage from './PlaygroundPage'
+
+vi.mock('@/lib/httpClient', async (importOriginal) => ({
+  ...await importOriginal(),
+  openAnalysisStream: vi.fn(),
+}))
 
 vi.mock('@/services/api', () => ({
   kbService: { list: vi.fn().mockResolvedValue([]) },
-  analysisService: {},
+  analysisService: { create: vi.fn(), get: vi.fn(), trace: vi.fn() },
   modelService: {
     getProviders: vi.fn().mockResolvedValue({
       active_provider: 'llama_cpp',
@@ -51,6 +58,77 @@ function renderPage() {
   )
 }
 
+describe('PlaygroundPage analysis observation', () => {
+  const scrollDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+  })
+  afterEach(() => {
+    if (scrollDescriptor) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scrollDescriptor)
+    else delete HTMLElement.prototype.scrollIntoView
+  })
+
+  async function renderRunnablePage() {
+    localStorage.clear()
+    kbService.list.mockResolvedValueOnce([{ id: 'kb', name: 'Test collection' }])
+    renderPage()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Query or prompt input' }), {
+      target: { value: 'What is the policy?' },
+    })
+    return waitFor(() => {
+      const run = screen.getAllByRole('button', { name: 'Run analysis' }).find((button) => button.id === 'run-analysis')
+      expect(run?.disabled).toBe(false)
+      return run
+    })
+  }
+
+  it('does not offer a retry shortcut when an accepted run may still be processing', async () => {
+    const run = await renderRunnablePage()
+    vi.useFakeTimers()
+    try {
+      analysisService.create.mockResolvedValueOnce({ id: 'a1' })
+      analysisService.get.mockResolvedValue({ status: 'processing' })
+      analysisService.trace.mockResolvedValue([])
+      openAnalysisStream.mockResolvedValueOnce({ close: vi.fn() })
+      await act(() => { fireEvent.click(run) })
+      await act(() => vi.advanceTimersByTimeAsync(600_000))
+
+      const warning = /may still be running; check Activity/
+      const alert = screen.getByText(warning).closest('[role="alert"]')
+      expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull()
+      fireEvent.click(within(alert).getByRole('button', { name: 'Dismiss the error' }))
+      expect(screen.queryByText(warning)).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('replaces live progress with persisted progress after the stream disconnects', async () => {
+    const run = await renderRunnablePage()
+    analysisService.create.mockResolvedValueOnce({ id: 'a1' })
+    analysisService.get.mockResolvedValue({ status: 'processing' })
+    analysisService.trace.mockResolvedValue([{ event: 'fixture.persisted', data: {} }])
+    openAnalysisStream.mockResolvedValueOnce({ close: vi.fn() })
+    await act(() => { fireEvent.click(run) })
+    const [, stream] = openAnalysisStream.mock.lastCall
+    act(() => stream.onEvent({ event: 'fixture.live', data: {} }))
+    expect(screen.getByText('fixture.live')).toBeTruthy()
+
+    await act(() => { stream.onError(new Error('Stream disconnected')) })
+    expect(screen.queryByText('fixture.persisted')).not.toBeNull()
+    expect(screen.queryByText('fixture.live')).toBeNull()
+  })
+
+  it('still offers retry when creation is rejected', async () => {
+    const run = await renderRunnablePage()
+    analysisService.create.mockRejectedValueOnce(new Error('Provider unavailable'))
+    fireEvent.click(run)
+
+    const alert = (await screen.findByText('Provider unavailable')).closest('[role="alert"]')
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeTruthy()
+  })
+})
+
 describe('PlaygroundPage engine selection', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -60,7 +138,7 @@ describe('PlaygroundPage engine selection', () => {
     renderPage()
 
     await waitFor(() => {
-      const raw = localStorage.getItem('trustrag.playground.engine')
+      const raw = localStorage.getItem('citelatch.playground.engine')
       expect(raw).toBeTruthy()
       // The provider advertises exactly one model. The selected model must be
       // that one — a model the provider does not offer is rejected by the
@@ -73,6 +151,20 @@ describe('PlaygroundPage engine selection', () => {
       const pill = document.querySelector('[title*="org/Picked-Model-GGUF:Q4_K_M"]')
       expect(pill).toBeTruthy()
     })
+  })
+
+  it('prevents submission when the API reports missing ONNX weights', async () => {
+    const { modelService } = await import('@/services/api')
+    modelService.getProviders.mockResolvedValueOnce({
+      active_provider: 'ollama',
+      providers: { ollama: { connected: true, models: ['model'] } },
+      embedding: { provider: 'onnx', weights_present: false },
+    })
+    kbService.list.mockResolvedValueOnce([{ id: 'kb', name: 'Policies', document_count: 1 }])
+    renderPage()
+    expect(await screen.findByText(/ONNX embedding weights are missing/)).toBeVisible()
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'What is covered?' } })
+    expect(document.getElementById('run-analysis')).toBeDisabled()
   })
 
   it('prefers the server active model when the provider offers it', async () => {
@@ -94,21 +186,21 @@ describe('PlaygroundPage engine selection', () => {
     renderPage()
 
     await waitFor(() => {
-      const raw = localStorage.getItem('trustrag.playground.engine')
+      const raw = localStorage.getItem('citelatch.playground.engine')
       expect(raw).toBeTruthy()
       expect(JSON.parse(raw).model).toBe('org/Picked-Model-GGUF:Q4_K_M')
     })
   })
 
-  it('shows the offline warning when the providers query fails', async () => {
+  it('distinguishes registry errors from a stopped inference server', async () => {
     // Regression: a failed /models/providers query left an empty model list
-    // with no explanation. The offline banner must render instead.
+    // with no explanation. Report the failed registry request.
     const { modelService } = await import('@/services/api')
     vi.mocked(modelService.getProviders).mockRejectedValueOnce(new Error('backend down'))
     renderPage()
 
     await waitFor(() => {
-      expect(screen.getByText('Inference server offline')).toBeTruthy()
+      expect(screen.getByText('Provider registry unavailable')).toBeTruthy()
     })
   })
 

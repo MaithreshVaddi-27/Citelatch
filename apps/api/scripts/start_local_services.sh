@@ -51,15 +51,20 @@ fi
 
 # ── Scratch directory ────────────────────────────────────────────────────────
 # TMPDIR is honoured where the platform sets it (macOS, most Linux desktops);
-# /tmp is the POSIX fallback. Git Bash and WSL both provide /tmp.
-SCRATCH="${TMPDIR:-/tmp}"
-if [ ! -d "$SCRATCH" ] || [ ! -w "$SCRATCH" ]; then
-  SCRATCH="$(mktemp -d 2>/dev/null || echo "$HOME/.trustrag-tmp")"
-  mkdir -p "$SCRATCH"
+# /tmp is the POSIX fallback. Git Bash and WSL both provide /tmp. The state
+# dir is per-user so two accounts on one host never share pid/log files (and
+# never kill each other's services via a stale pid file). validate_resilience
+# mirrors this path — keep the two in step.
+SCRATCH_BASE="${TMPDIR:-/tmp}"
+if [ ! -d "$SCRATCH_BASE" ] || [ ! -w "$SCRATCH_BASE" ]; then
+  SCRATCH_BASE="$(mktemp -d 2>/dev/null || echo "$HOME/.citelatch-tmp")"
 fi
+SCRATCH_WORKER="${USER:-$(id -un 2>/dev/null || echo shared)}"
+SCRATCH="$SCRATCH_BASE/citelatch-$SCRATCH_WORKER"
+mkdir -p "$SCRATCH"
 MONGODB_DIR="${MONGODB_DIR:-$SCRATCH/mongodata}"
-API_LOG="$SCRATCH/trustrag_api.log"
-API_PID_FILE="$SCRATCH/trustrag_api.pid"
+API_LOG="$SCRATCH/citelatch_api.log"
+API_PID_FILE="$SCRATCH/citelatch_api.pid"
 
 # start_daemon <logfile> <command...>
 # Runs the command detached: its own session, no controlling terminal, stdout
@@ -102,9 +107,10 @@ wait_for_http() {
 if ! mongosh --quiet --eval 'db.runCommand({ping:1}).ok' mongodb://localhost:27017 >/dev/null 2>&1; then
   if command -v mongod >/dev/null 2>&1; then
     mkdir -p "$MONGODB_DIR"
-    start_daemon "$SCRATCH/mongod.log" \
-      mongod --dbpath "$MONGODB_DIR" --port 27017 --logpath "$SCRATCH/mongod.log" >/dev/null
-    echo "started mongod"
+    MONGO_PID="$(start_daemon "$SCRATCH/mongod.log" \
+      mongod --dbpath "$MONGODB_DIR" --port 27017 --logpath "$SCRATCH/mongod.log")"
+    echo "$MONGO_PID" > "$SCRATCH/mongod.pid"
+    echo "started mongod (pid $MONGO_PID)"
     for _ in $(seq 1 30); do
       mongosh --quiet --eval 'db.runCommand({ping:1}).ok' mongodb://localhost:27017 >/dev/null 2>&1 && break
       sleep 1
@@ -117,8 +123,9 @@ fi
 # ── Ollama ───────────────────────────────────────────────────────────────────
 if ! curl -sf -o /dev/null --max-time 2 http://127.0.0.1:11434/api/tags; then
   if command -v ollama >/dev/null 2>&1; then
-    start_daemon "$SCRATCH/ollama.log" ollama serve >/dev/null
-    echo "started ollama"
+    OLLAMA_PID="$(start_daemon "$SCRATCH/ollama.log" ollama serve)"
+    echo "$OLLAMA_PID" > "$SCRATCH/ollama.pid"
+    echo "started ollama (pid $OLLAMA_PID)"
   else
     echo "ollama not found — start it yourself (ollama serve)" >&2
   fi
@@ -131,7 +138,10 @@ fi
 if ! curl -sf -o /dev/null --max-time 2 http://127.0.0.1:8000/api/v1/health; then
   if [ -f "$API_PID_FILE" ]; then
     OLD_PID="$(cat "$API_PID_FILE" 2>/dev/null || true)"
-    if [ -n "${OLD_PID}" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+    # Identity-check before killing: a recycled PID belonging to an
+    # unrelated process must never be terminated on a stale file's word.
+    if [ -n "${OLD_PID}" ] && kill -0 "$OLD_PID" 2>/dev/null \
+      && ps -p "$OLD_PID" -o args= 2>/dev/null | grep -q "uvicorn app.main:app"; then
       echo "stopping the unresponsive api (pid $OLD_PID)"
       kill -TERM "$OLD_PID" 2>/dev/null || true
       sleep 2

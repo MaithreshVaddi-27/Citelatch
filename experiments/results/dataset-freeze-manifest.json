@@ -1,0 +1,262 @@
+{
+  "manifest_version": "1.0",
+  "generated_at": "2026-12-12T17:48:02.532993+00:00",
+  "data_root": "experiments/data (gitignored; this manifest is the versioned record)",
+  "datasets": {
+    "alce": {
+      "source": "ALCE data tar (Stanford)",
+      "licence": "MIT (verified at source)",
+      "n_files": 9,
+      "total_bytes": 902582440,
+      "files": [
+        {
+          "path": "alce/ALCE-data.tar",
+          "bytes": 451297280,
+          "sha256": "eda837bf659a91b3648dc6e7ab6b17197664d93593857e8fdf3800b6aa6a98f0"
+        },
+        {
+          "path": "alce/extracted/ALCE-data/asqa_eval_dpr_top100.json",
+          "bytes": 83625528,
+          "sha256": "221b4a7fc074346096cf6298319feb635256ec12c5cdf10aae528402ee39c252"
+        },
+        {
+          "path": "alce/extracted/ALCE-data/asqa_eval_gtr_top100.json",
+          "bytes": 84762794,
+          "sha256": "d72737ce7d46629d3504fc508f29ec0c270e0ddd5cff3fad69625d2c0e4be35b"
+        },
+        {
+          "path": "alce/extracted/ALCE-data/asqa_eval_gtr_top100_reranked_oracle.json",
+          "bytes": 10350811,
+          "sha256": "aaab90bee9b0d3e53050326b4c4d05077a929046996ce4a9cfe9bab1dc9ee75a"
+        },
+        {
+          "path": "alce/extracted/ALCE-data/eli5_eval_bm25_top100.json",
+          "bytes": 83469180,
+          "sha256": "ae5f0d4333668b19390eb0c878def2a673971aa9190d5c02a30a87a6a867ca1e"
+        },
+        {
+          "path": "alce/extracted/ALCE-data/eli5_eval_bm25_top100_reranked_oracle.json",
+          "bytes": 7631357,
+          "sha256": "dfc96da193a183b769842b0d2efa2d795efb9edcc9328180663c9134d18f422a"
+        },
+        {
+          "path": "alce/extracted/ALCE-data/qampari_eval_dpr_top100.json",
+          "bytes": 85769271,
+          "sha256": "a10a96fb19593ead32dbc53758f829c6040ea2f5b3eccca5dba8da10f96f9412"
+        },
+        {
+          "path": "alce/extracted/ALCE-data/qampari_eval_gtr_top100.json",
+          "bytes": 87241220,
+          "sha256": "42b8ae06faae183d55be6768011c456a927daddb36def447bc92a66a9cfa38ac"
+        },
+        {
+          "path": "alce/extracted/ALCE-data/qampari_eval_gtr_top100_reranked_oracle.json",
+          "bytes": 8434999,
+          "sha256": "88f618efefe448779126ef2fa1d28c50bb12eb4e841951c85a9b3e3c6b5ac092"
+        }
+      ]
+    },
+    "auxiliary": {
+      "source": "HF mirrors copenlu/fever_gold_evidence, lucadiliello/hotpotqa, NQ-open (unaudited)",
+      "licence": "unverified",
+      "n_files": 3,
+      "total_bytes": 206061,
+      "files": [
+        {
+          "path": "auxiliary/fever_train_rows0-100.json",
+          "bytes": 44437,
+          "sha256": "8bdb2171d2480db9827fb49f50af636e9bac1c021ff3adba602655c9b271c59d"
+        },
+        {
+          "path": "auxiliary/hotpotqa_validation_rows0-100.json",
+          "bytes": 147318,
+          "sha256": "6716ea5a0f2c1eccc0529864d3b9859eae1838216b266009073ebe3c8e25e4d9"
+        },
+        {
+          "path": "auxiliary/nq_open_validation_rows0-100.json",
+          "bytes": 14306,
+          "sha256": "871986a735142f8d76e70df36abb740a0e82dc990b781ae0b0fb37dc624f62fc"
+        }
+      ]
+    },
+    "freshqa": {
+      "source": "freshllms/freshqa README-linked Google Sheet, sheet 1 export",
+      "licence": "Apache-2.0 (repo LICENSE); canonical sheet unconfirmed",
+      "n_files": 1,
+      "total_bytes": 202939,
+      "files": [
+        {
+          "path": "freshqa/freshqa_sheet1.csv",
+          "bytes": 202939,
+          "sha256": "3769244f66bb2666fe5160c8cc235339b7c54c61fc88d360995aa91d4c904789"
+        }
+      ]
+    },
+    "halueval": {
+      "source": "HaluEval official release",
+      "licence": "MIT (verified at source)",
+      "n_files": 1,
+      "total_bytes": 6164420,
+      "files": [
+        {
+          "path": "halueval/qa_data.json",
+          "bytes": 6164420,
+          "sha256": "89ed139ec5e3a3169a0b30e45569ac1283846f76f27f7bb5e908ee6deed57e88"
+        }
+      ]
+    },
+    "hotpotqa-mrqa": {
+      "source": "lucadiliello/hotpotqa validation parquet via HF (MRQA-2019 format)",
+      "licence": "untagged on mirror (unverified) \u2014 see E1 script provenance note",
+      "n_files": 1,
+      "total_bytes": 4423762,
+      "files": [
+        {
+          "path": "hotpotqa-mrqa/validation.parquet",
+          "bytes": 4423762,
+          "sha256": "e306703506f37b5be54fd3b0386df0bdf97c5c2da1b8b4e0e33a80edaa3c3f2e"
+        }
+      ]
+    },
+    "ragbench": {
+      "source": "RAGBench via datasets-server API (sampled rows)",
+      "licence": "empty via API (unverified)",
+      "n_files": 8,
+      "total_bytes": 9712556,
+      "files": [
+        {
+          "path": "ragbench/covidqa_test_rows0-100.json",
+          "bytes": 752205,
+          "sha256": "d86802cc15fdfc94e5badb179fffebed3047f21a3371083eb52f6064ae48c43c"
+        },
+        {
+          "path": "ragbench/covidqa_validation_rows0-100.json",
+          "bytes": 776933,
+          "sha256": "3150fdab8c038a2f22e7bfd4e9347ceb181a7048d231d0d49315aff585a17a26"
+        },
+        {
+          "path": "ragbench/expertqa_test_rows0-100.json",
+          "bytes": 2512121,
+          "sha256": "8adba548413b415c4d95edbd81aac14c6d76c956a4536fb7342c43457d4a6b00"
+        },
+        {
+          "path": "ragbench/expertqa_validation_rows0-100.json",
+          "bytes": 2216491,
+          "sha256": "0fb5b6a58fbc3157c8874fa3fe99acad3a876eaf023718a6dac92fb5f4391b88"
+        },
+        {
+          "path": "ragbench/hotpotqa_test_rows0-100.json",
+          "bytes": 655658,
+          "sha256": "60268d5b6ba741cfa6f71b98479b470c47910d92d3bd01c4b30e31e41c72ccaf"
+        },
+        {
+          "path": "ragbench/hotpotqa_validation_rows0-100.json",
+          "bytes": 672777,
+          "sha256": "33c2521a1cb68433fc5dbd731e12739001f7ef88621355ff7459248732fb42b2"
+        },
+        {
+          "path": "ragbench/msmarco_test_rows0-100.json",
+          "bytes": 1054974,
+          "sha256": "80351d4a59ab7ddc17e54a7b36c11752f71742a8f383db9b067631a99db75ebd"
+        },
+        {
+          "path": "ragbench/msmarco_validation_rows0-100.json",
+          "bytes": 1071397,
+          "sha256": "7a5f01adcb2c7f8e6b488d65f93e40c8effc103bb96c1d547c91350c8ac14462"
+        }
+      ]
+    },
+    "ragtruth": {
+      "source": "RAGTruth official release",
+      "licence": "MIT (verified at source)",
+      "n_files": 2,
+      "total_bytes": 36576706,
+      "files": [
+        {
+          "path": "ragtruth/response.jsonl",
+          "bytes": 21458735,
+          "sha256": "e4c2e4ac24fff676d8984cc61c35d791612fadc58015335d97dd632375e18073"
+        },
+        {
+          "path": "ragtruth/source_info.jsonl",
+          "bytes": 15117971,
+          "sha256": "0dffc26ea9f3c1c3d7c7e8336b56ef1646e3cec876edffcca3c9c624d12d578b"
+        }
+      ]
+    },
+    "rgb": {
+      "source": "RGB benchmark (AAAI 2024)",
+      "licence": "Other/NOASSERTION via API (prior survey: CC BY-NC-SA 4.0, unverified)",
+      "n_files": 4,
+      "total_bytes": 23417712,
+      "files": [
+        {
+          "path": "rgb/en_fact.json",
+          "bytes": 241320,
+          "sha256": "92f4b2330ee407f74fbd923197028ef5140cfbc1f4b4092efec2d4d10ae6c9e5"
+        },
+        {
+          "path": "rgb/en_int.json",
+          "bytes": 5138444,
+          "sha256": "ab824393a15bb3e0a6b2c9037c8b50f2865874fc7984091ffdec1961f9b37bdf"
+        },
+        {
+          "path": "rgb/rgb_en.json",
+          "bytes": 10808210,
+          "sha256": "872fc551cfb609895326bb9d76754855164d5cc715fe22694daeded8962f5285"
+        },
+        {
+          "path": "rgb/rgb_en_refine.json",
+          "bytes": 7229738,
+          "sha256": "1be6ec4b85364b5590c7683ed4df8d47535ae21bc021bbcd3f44a71579f64bcb"
+        }
+      ]
+    },
+    "timeqa": {
+      "source": "HF mirror hugosousa/TimeQA (unaudited)",
+      "licence": "unverified",
+      "n_files": 5,
+      "total_bytes": 5426628,
+      "files": [
+        {
+          "path": "timeqa/test_rows0-100.json",
+          "bytes": 1077370,
+          "sha256": "f0e8009c8ddb10c57242f3c7a91bd3957fb44cc06af823d440701c54bbd0587c"
+        },
+        {
+          "path": "timeqa/test_rows100-200.json",
+          "bytes": 1205508,
+          "sha256": "c8f596eeb375baffffdb94922d956b899dd4da077c9b7b067acaa78c1fd93710"
+        },
+        {
+          "path": "timeqa/test_rows200-300.json",
+          "bytes": 913303,
+          "sha256": "13a2a856a29f47f8a918503f8d5c4ee81b13bdcd6c2aff2b24a5ad80c4ddb7ba"
+        },
+        {
+          "path": "timeqa/test_rows300-400.json",
+          "bytes": 1232023,
+          "sha256": "f19e3eb7b7ca0795d286d77ad63092dd53b1dc5163c157838661345371582d44"
+        },
+        {
+          "path": "timeqa/test_rows400-500.json",
+          "bytes": 998424,
+          "sha256": "2563b3d4e7145f7b1c07e3371cd6f73483c85324e333d8cff78d37828dd0dda2"
+        }
+      ]
+    },
+    "wikicontradict": {
+      "source": "ibm-research/Wikipedia_contradict_benchmark (HF; via arXiv:2406.13805 ibm.biz link)",
+      "licence": "MIT (verified on dataset card 2026-12-12)",
+      "n_files": 1,
+      "total_bytes": 304596,
+      "files": [
+        {
+          "path": "wikicontradict/WikiContradict_dataset_v1_rag_qa.csv",
+          "bytes": 304596,
+          "sha256": "cef10054f8aad3e36bca95a0873c2cbb0de8ab4d7b716cadacc5da7aa179ff2b"
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Local LLM provider: Ollama client.
+CiteLatch — Local LLM provider: Ollama client.
 
 LangChain BaseChatModel interface for local Ollama instances.
 Calls POST {base_url}/api/chat via async httpx with connection pooling.
@@ -7,7 +7,6 @@ Calls POST {base_url}/api/chat via async httpx with connection pooling.
 
 from __future__ import annotations
 
-from contextlib import suppress
 from typing import Any, TypeVar
 
 import httpx
@@ -48,8 +47,8 @@ class ChatOllamaClient(BaseChatModel):
     """Lightweight, ultra-fast client for local Ollama instances."""
 
     base_url: str = Field(default="http://localhost:11434")
-    model: str = Field(default="gemma3:1b")
-    temperature: float = Field(default=0.2)
+    model: str = Field(default="granite4.2:3b")
+    temperature: float = Field(default=0.0)  # matches models.yaml llm.temperature
     top_p: float = Field(default=0.9)
     timeout: float = Field(default=120.0)
     format: str | None = Field(default=None)
@@ -92,7 +91,8 @@ class ChatOllamaClient(BaseChatModel):
         endpoint = f"{self.base_url.rstrip('/')}/api/chat"
 
         cfg = get_model_config()
-        default_num_ctx = cfg.local_llm_num_ctx
+        model = kwargs.get("model", self.model)
+        default_num_ctx = cfg.num_ctx_for(model, "ollama")
         default_num_batch = cfg.local_llm_num_batch
         default_keep_alive = cfg.local_llm_keep_alive
 
@@ -126,21 +126,18 @@ class ChatOllamaClient(BaseChatModel):
             options["stop"] = list(dict.fromkeys(_ollama_stops))
 
         payload: dict[str, Any] = {
-            "model": kwargs.get("model", self.model),
+            "model": model,
             "messages": dict_messages,
             "stream": False,
             "options": options,
             "keep_alive": kwargs.get("keep_alive", default_keep_alive),
         }
 
-        # Thinking switch (Ollama ≥ 0.9): a reasoning model can be asked to
-        # answer directly, which skips the reasoning trace. For a task that
-        # does not need reasoning — a query rewrite, say — that trace is the
-        # dominant cost (measured: a rewrite took 16.5 s with thinking and
-        # 0.3 s without). Only sent for models that actually think: a
-        # non-thinking model rejects the field.
         if "think" in kwargs and kwargs["think"] is not None:
             payload["think"] = bool(kwargs["think"])
+        elif model.startswith("granite4.2:"):
+            # This template enables reasoning by default, consuming the answer budget.
+            payload["think"] = cfg.deep_reasoning_mode
 
         requested_format = kwargs.get("format", self.format)
         if requested_format:
@@ -150,26 +147,25 @@ class ChatOllamaClient(BaseChatModel):
             async with get_global_semaphore():
                 client = _get_shared_http_client()(self.base_url, self.timeout)
                 res = await client.post(endpoint, json=payload)
-                if res.status_code == 404:
-                    with suppress(Exception):
-                        tags_res = await client.get(f"{self.base_url.rstrip('/')}/api/tags")
-                        if tags_res.is_success:
-                            avail = [m.get("name", "") for m in tags_res.json().get("models", [])]
-                            prefix = kwargs.get("model", self.model).split(":")[0]
-                            match = next((m for m in avail if m.startswith(prefix)), None)
-                            if match:
-                                payload["model"] = match
-                                res = await client.post(endpoint, json=payload)
 
             if res.status_code == 404:
                 raise ConfigurationError(
-                    f"Ollama model '{self.model}' not found. "
-                    f"Please run 'ollama pull {self.model}' in your terminal."
+                    f"Ollama model '{payload['model']}' not found. "
+                    "Select an installed model or install the requested tag."
                 )
             res.raise_for_status()
             data = res.json()
-            content = data.get("message", {}).get("content", "")
-            return ChatResult(generations=[ChatGeneration(message=AIMessage(content=content))])
+            message = AIMessage(
+                content=data.get("message", {}).get("content") or "",
+                response_metadata={
+                    "usage": {
+                        "prompt_tokens": data.get("prompt_eval_count"),
+                        "completion_tokens": data.get("eval_count"),
+                    },
+                    "finish_reason": data.get("done_reason"),
+                },
+            )
+            return ChatResult(generations=[ChatGeneration(message=message)])
         except httpx.ConnectError as exc:
             raise ConfigurationError(
                 f"Cannot connect to Ollama at '{self.base_url}'. "
@@ -183,7 +179,9 @@ class ChatOllamaClient(BaseChatModel):
                 f"Ollama generation failed for model '{self.model}'", detail=str(exc)
             ) from exc
 
-    def with_structured_output(self, schema: type[T], **kwargs: Any) -> Runnable[Any, T]:
+    def with_structured_output(  # type: ignore[override]
+        self, schema: type[T], **kwargs: Any
+    ) -> Runnable[Any, T]:
         """Prompt for structured JSON and parse into the Pydantic schema."""
         from app.llm.llm_utils import build_structured_output_runnable
 

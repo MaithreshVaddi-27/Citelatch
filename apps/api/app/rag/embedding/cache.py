@@ -1,5 +1,5 @@
 """
-TRUSTRAG — ONNX BGE embedding cache wrapper.
+CiteLatch — ONNX BGE embedding cache wrapper.
 
 An in-memory LRU cache around the ONNX BGE embedding engine. A cached
 embedding is returned without touching ONNX Runtime, which turns a ~4.6 ms
@@ -21,6 +21,8 @@ import threading
 from collections import OrderedDict
 from typing import Any
 
+from langchain_core.embeddings import Embeddings
+
 from app.config import get_model_config
 from app.rag.embedding.engine import (
     EMBEDDING_MODE_DOCUMENT,
@@ -31,7 +33,7 @@ from app.rag.embedding.engine import (
 __all__ = ["ONNXBGEEmbeddingsWrapper"]
 
 
-class ONNXBGEEmbeddingsWrapper:
+class ONNXBGEEmbeddingsWrapper(Embeddings):
     """
     In-memory LRU cache wrapper for ONNX BGE embeddings.
 

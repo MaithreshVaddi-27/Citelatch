@@ -1,5 +1,5 @@
 /**
- * TrustRAG — landing page content.
+ * CiteLatch — landing page content.
  *
  * Every string on the marketing page lives here so the components stay
  * presentational and the copy can be reviewed in one place.
@@ -7,10 +7,9 @@
  * Split by section. Each module owns one export; `data/index.js` re-exports
  * them for the components that want a single import.
  *
- * Benchmark figures carry their provenance in the `note` field. TrustRAG's
+ * Benchmark figures carry their provenance in the `note` field. CiteLatch's
  * own numbers are measured on the internal reliability fixture documented in
- * `docs/evaluation/`; competitor figures are published literature values.
- * Do not add a number without a source.
+ * `docs/evaluation/`. Do not add a number without a source.
  */
 
 import {
@@ -25,11 +24,11 @@ import {
 /**
  * The six layers, each with the code that implements it.
  *
- * The imports are the ones the running system uses. The verifier is
- * natural-language inference served by the local `ollama/gemma3:1b` model
- * named in `apps/api/config/models.yaml` — there is no cross-encoder in the
- * verification path, and the reranker that ships alongside it is disabled
- * (`reranker_enabled: false`).
+ * The imports are the ones the running system uses. At config 1.39 the
+ * verifier uses the same local model configured in `apps/api/config/models.yaml`
+ * (`granite4.2:3b` on Ollama, `Llama-3.2-3B-Instruct-4bit` on Apple Silicon
+ * MLX) — there is no cross-encoder in the verification path, and the reranker
+ * that ships alongside it is disabled by default (`reranker_enabled: false`).
  */
 export const CAPABILITIES = [
   {
@@ -38,11 +37,11 @@ export const CAPABILITIES = [
     title: 'LangGraph self-healing state machine',
     tagline: 'Bounded recovery, deterministic edges',
     desc:
-      'When the aggregate reliability of an answer falls below 0.50, the graph enters a recovery DAG. It rewrites the sub-query, widens the retrieval pool, and re-runs the audit — up to two attempts, then abstention. The bound is configuration, not a convention.',
+      'When verification does not return PASS, the graph enters a recovery DAG. It rewrites the sub-query, widens the retrieval pool, and re-runs the audit — up to one retry by default (config 1.39), then abstention. The bound is configuration, not a convention.',
     highlights: [
-      'Cyclical edge on threshold breach',
-      'Two-attempt bound from models.yaml',
-      'Deterministic abstention',
+      'Cyclical edge on non-PASS verdict',
+      'One-retry default from models.yaml',
+      'Bounded branching edges',
     ],
     code: `from app.config import get_model_config
 from app.rag.agent.graph.build import build_graph
@@ -52,8 +51,8 @@ cfg = get_model_config()
 graph = build_graph()
 
 # models.yaml — reliability.abstain_below / recovery.max_recovery_attempts
-cfg.abstain_below          # 0.50
-cfg.max_recovery_attempts  # 2
+cfg.abstain_below          # 0.50 (abstention floor, not trigger)
+cfg.max_recovery_attempts  # 1 (default since config 1.38)
 
 def should_recover(state) -> str:
     if state["verdict_status"] == "PASS":
@@ -70,7 +69,7 @@ def should_recover(state) -> str:
     desc:
       'A response is parsed into discrete, non-overlapping propositional assertions before any citation is aligned. One sentence cannot hide an unverified half, and the audit matrix is built from assertions rather than spans of text.',
     highlights: [
-      'Non-overlapping spans',
+      'Discrete propositional claims',
       'Pre-citation alignment',
       'One verdict per claim',
     ],
@@ -83,7 +82,7 @@ claims: list[str] = await decompose_answer_to_claims(answer)
 for index, claim in enumerate(claims, start=1):
     print(index, claim)
 
-# Or fuse the split and the audit into one structured call:
+# Optional fused helper (disabled automatically for small/reasoning models):
 from app.rag.verification.pipeline.nli import fused_decompose_verify
 
 items = await fused_decompose_verify(answer=answer, chunks=chunks)`,
@@ -118,11 +117,11 @@ fused = reciprocal_rank_fusion(dense_results, sparse_results, k=60)`,
     id: 'entailment',
     icon: ShieldCheck,
     title: 'Batch NLI entailment audit',
-    tagline: 'Every claim against every cited segment',
+    tagline: 'Every claim checked against retrieved context',
     desc:
-      'Verification is a matrix, not a lookup. Each atomic claim is judged against the retrieved segments by natural-language inference, which returns SUPPORTED, CONTRADICTED or NEUTRAL together with the reasoning and the segment numbers that decided it. The reasoning is stored with the claim, so the verdict can be re-read rather than trusted.',
+      'Extracted claims are checked together against the retrieved segments in a batched natural-language inference prompt (with sequential single-claim fallback), returning SUPPORTED, CONTRADICTED or NEUTRAL together with reasoning and segment numbers. The reasoning is stored with the claim so the verdict can be re-read rather than blindly trusted.',
     highlights: [
-      'Full claim-by-segment matrix',
+      'Batched NLI audit prompt',
       'Stored explanation per verdict',
       'Contradiction detection',
     ],
@@ -141,21 +140,21 @@ single = await verify_claim_nli(claim, chunks)`,
     id: 'provenance',
     icon: Lock,
     title: 'Cryptographic evidence provenance',
-    tagline: 'SHA-256 root hashes and ISO temporal validity',
+    tagline: 'Per-chunk SHA-256 hashes and ISO temporal validity',
     desc:
-      'Every segment is checked against the SHA-256 root hash of the document it came from, and a document past its effective date is pruned before it can be retrieved or scored. A file that changed after ingestion is marked CORRUPTED rather than cited.',
+      'Each retrieved chunk is re-hashed and checked against its stored SHA-256 text_hash in MongoDB, and documents past their effective window are pruned after RRF fusion before reranking, generation, or citation. A chunk whose text changed after ingestion is marked CORRUPTED rather than cited.',
     highlights: [
-      'Byte-for-byte root hash check',
-      'Anti-poisoning defence',
-      'Temporal expiry pruning',
+      'Per-chunk SHA-256 text check',
+      'Anti-tampering defence',
+      'Post-RRF temporal pruning',
     ],
     code: `from app.rag.verification.integrity import audit_evidence_integrity
 
 audited = await audit_evidence_integrity(chunks)
-# each chunk gains integrity_status: "VERIFIED" | "CORRUPTED"
+# integrity_status: "VERIFIED" | "CORRUPTED" | "UNVERIFIED" | "EXTERNAL_UNAUDITED"
 
-# A document whose effective_until has passed is pruned before retrieval,
-# so an expired specification is never a candidate for citation.`,
+# Expired documents (effective_until < now) are pruned after RRF fusion,
+# before reranking, generation, or citation.`,
   },
   {
     id: 'mcp',
@@ -163,7 +162,7 @@ audited = await audit_evidence_integrity(chunks)
     title: 'Model Context Protocol server',
     tagline: 'Standard JSON-RPC 2.0 agent connectivity',
     desc:
-      'TrustRAG exposes its search and verification tools over MCP, so an external agent — Claude Desktop, Cursor, or your own orchestrator — can call the audit directly instead of re-implementing it. Every call is scoped to the knowledge base the caller is allowed to read.',
+      'CiteLatch exposes its search and verification tools over MCP, so an external agent — Claude Desktop, Cursor, or your own orchestrator — can call the audit directly instead of re-implementing it. Bound service tokens (bound_kb_id / bound_user_id) are confined to their allowed knowledge base.',
     highlights: [
       'Claude and Cursor compatible',
       'Stdio JSON-RPC transport',
@@ -171,7 +170,7 @@ audited = await audit_evidence_integrity(chunks)
     ],
     code: `// app/mcp/server.py — the tools the server advertises
 {
-  "name": "trustrag_verify_claim",
+  "name": "citelatch_verify_claim",
   "description": "Audit and verify factual assertions against evidence chunks.",
   "inputSchema": {
     "type": "object",

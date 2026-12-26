@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Claim triple extraction heuristic.
+CiteLatch — Claim triple extraction heuristic.
 
 Splits a claim assertion into subject-predicate-object using relational verbs.
 Sentence order is the natural reading order, so the first relational verb
@@ -32,7 +32,5 @@ def extract_claim_triple_heuristic(
         if w.lower().strip(",;:") in _PREDICATE_VERBS:
             return " ".join(words[:i]), w, " ".join(words[i + 1 :])
 
-    # No known verb: fall back to a positional split.
-    if len(words) >= 4:
-        return " ".join(words[:2]), words[2], " ".join(words[3:])
-    return (words[0] if words else None), None, None
+    # There is no reliable predicate boundary without a recognized verb.
+    return (words[0] if len(words) == 1 else None), None, None

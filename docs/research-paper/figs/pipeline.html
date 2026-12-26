@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrustRAG Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital@0;1&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --color-paper: #ffffff;
+    --color-paper-2: #f2f4f7;
+    --color-ink: #1b2739;
+    --color-muted: #45566e;
+    --color-soft: #5b6b82;
+    --color-accent: #2456a6;
+    --font-sans: 'Source Sans 3', system-ui, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+  .frame { max-width: 1280px; width: 100%; }
+  .diagram-container { width: 100%; overflow-x: auto; }
+  .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+  h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+  svg { width: 100%; min-width: 1280px; display: block; background: #ffffff; }
+  @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Architecture · TrustRAG</p>
+  <h1>TrustRAG verification pipeline</h1>
+  <div class="diagram-container">
+  <svg viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="trustrag-pipeline-title trustrag-pipeline-desc">
+    <title id="trustrag-pipeline-title">TrustRAG verification pipeline</title>
+    <desc id="trustrag-pipeline-desc">Query router feeds hybrid retrieval, generation, claim decomposition, decoupled entailment verification and integrity audit; a verdict emits an answer or abstains, with bounded recovery returning to retrieval, and claims and evidence persisted to stores.</desc>
+    <defs>
+      <marker id="arrow" markerWidth="9" markerHeight="7" refX="7.5" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#45566e"/></marker>
+      <marker id="arrow-accent" markerWidth="9" markerHeight="7" refX="7.5" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#2456a6"/></marker>
+    </defs>
+
+    <!-- zone -->
+    <rect x="32" y="40" width="1216" height="224" rx="8" fill="#1b2739" fill-opacity="0.02" stroke="#1b2739" stroke-opacity="0.10" stroke-width="1"/>
+    <rect x="56" y="44" width="170" height="18" rx="2" fill="#ffffff"/>
+    <text x="141" y="57" fill="#5b6b82" font-size="13" font-family="'IBM Plex Mono', monospace" text-anchor="middle" letter-spacing="2.5">PIPELINE</text>
+
+    <!-- arrows first (behind nodes) -->
+    <g fill="none" stroke="#45566e" stroke-width="2">
+      <line x1="232" y1="156" x2="244" y2="156" marker-end="url(#arrow)"/>
+      <line x1="424" y1="156" x2="436" y2="156" marker-end="url(#arrow)"/>
+      <line x1="616" y1="156" x2="628" y2="156" marker-end="url(#arrow)"/>
+      <line x1="808" y1="156" x2="820" y2="156" marker-end="url(#arrow)"/>
+      <line x1="1000" y1="156" x2="1012" y2="156" marker-end="url(#arrow)"/>
+      <path d="M1104 200 V244 Q1104 252 1096 252 H920 Q912 252 912 260 V328" marker-end="url(#arrow)"/>
+    </g>
+    <path d="M720 420 V462 Q720 470 712 470 H344 Q336 470 336 462 V204" fill="none" stroke="#2456a6" stroke-width="2.2" stroke-dasharray="7,5" marker-end="url(#arrow-accent)"/>
+    <g fill="none" stroke="#45566e" stroke-width="1.6" stroke-dasharray="6,4">
+      <line x1="824" y1="376" x2="812" y2="376" marker-end="url(#arrow)"/>
+      <path d="M296 200 V508" marker-end="url(#arrow)"/>
+      <path d="M880 420 V508" marker-end="url(#arrow)"/>
+    </g>
+
+    <!-- nodes row 1 -->
+    <g font-family="'Source Sans 3', sans-serif" text-anchor="middle">
+      <g>
+        <rect x="56" y="112" width="176" height="88" rx="6" fill="#ffffff" stroke="#1b2739" stroke-width="1.4"/>
+        <text x="144" y="150" font-size="26" font-weight="600" fill="#1b2739">Query router</text>
+        <text x="144" y="180" font-size="19" font-family="'IBM Plex Mono', monospace" fill="#45566e">deterministic</text>
+      </g>
+      <g>
+        <rect x="248" y="112" width="176" height="88" rx="6" fill="#ffffff" stroke="#1b2739" stroke-width="1.4"/>
+        <text x="336" y="150" font-size="26" font-weight="600" fill="#1b2739">Retrieval</text>
+        <text x="336" y="180" font-size="19" font-family="'IBM Plex Mono', monospace" fill="#45566e">hybrid · RRF</text>
+      </g>
+      <g>
+        <rect x="440" y="112" width="176" height="88" rx="6" fill="#ffffff" stroke="#1b2739" stroke-width="1.4"/>
+        <text x="528" y="150" font-size="26" font-weight="600" fill="#1b2739">Generator</text>
+        <text x="528" y="180" font-size="19" font-family="'IBM Plex Mono', monospace" fill="#45566e">segment-cited</text>
+      </g>
+      <g>
+        <rect x="632" y="112" width="176" height="88" rx="6" fill="#ffffff" stroke="#1b2739" stroke-width="1.4"/>
+        <text x="720" y="150" font-size="26" font-weight="600" fill="#1b2739">Decompose</text>
+        <text x="720" y="180" font-size="19" font-family="'IBM Plex Mono', monospace" fill="#45566e">atomic claims</text>
+      </g>
+      <g>
+        <rect x="824" y="112" width="176" height="88" rx="6" fill="#ffffff" stroke="#1b2739" stroke-width="1.4"/>
+        <text x="912" y="150" font-size="26" font-weight="600" fill="#1b2739">Verify</text>
+        <text x="912" y="180" font-size="19" font-family="'IBM Plex Mono', monospace" fill="#45566e">decoupled</text>
+      </g>
+      <g>
+        <rect x="1016" y="112" width="176" height="88" rx="6" fill="#ffffff" stroke="#1b2739" stroke-width="1.4"/>
+        <text x="1104" y="150" font-size="26" font-weight="600" fill="#1b2739">Audit</text>
+        <text x="1104" y="180" font-size="19" font-family="'IBM Plex Mono', monospace" fill="#45566e">SHA-256 hashes</text>
+      </g>
+      <!-- row 2 -->
+      <g>
+        <rect x="632" y="332" width="176" height="88" rx="6" fill="#ffffff" stroke="#1b2739" stroke-width="1.4"/>
+        <text x="720" y="370" font-size="26" font-weight="600" fill="#1b2739">Recovery</text>
+        <text x="720" y="400" font-size="19" font-family="'IBM Plex Mono', monospace" fill="#45566e">bounded retries</text>
+      </g>
+      <g>
+        <rect x="824" y="332" width="176" height="88" rx="6" fill="#2456a6" fill-opacity="0.08" stroke="#2456a6" stroke-width="2"/>
+        <text x="912" y="370" font-size="26" font-weight="700" fill="#1b2739">Verdict</text>
+        <text x="912" y="400" font-size="19" font-family="'IBM Plex Mono', monospace" fill="#2456a6">ANSWER/ABSTAIN</text>
+      </g>
+      <!-- stores -->
+      <rect x="232" y="508" width="816" height="68" rx="6" fill="#f2f4f7" stroke="#c3cad4" stroke-width="1.4"/>
+      <text x="640" y="540" font-size="24" font-weight="600" fill="#1b2739">Stores — Qdrant · MongoDB</text>
+      <text x="640" y="566" font-size="18" font-family="'IBM Plex Mono', monospace" fill="#45566e">vectors · docs · chunks · claims · traces</text>
+    </g>
+
+    <!-- legend strip -->
+    <line x1="32" y1="596" x2="1248" y2="596" stroke="#c3cad4" stroke-width="1"/>
+    <text x="32" y="622" font-size="16" font-family="'IBM Plex Mono', monospace" fill="#5b6b82" letter-spacing="1.5">SOLID = PIPELINE FLOW　·　DASHED = RECOVERY RETURN / PERSISTENCE　·　BLUE = DECISION + BOUNDED RECOVERY</text>
+  </svg>
+  </div>
+</div>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { TrustRagEmblem } from '@/components/common/TrustRagLogo'
+import { CiteLatchEmblem } from '@/components/shared/CiteLatchLogo'
 import VerificationSeal from '@/components/landing/VerificationSeal'
 
 /**
@@ -13,7 +13,11 @@ import VerificationSeal from '@/components/landing/VerificationSeal'
  */
 export default function AuthLayout({ children, title, subtitle }) {
   return (
-    <main id="main-content" className="lx-auth" aria-label="Main content">
+    <>
+      <a href="#main-content" className="lx-skip-link">
+        Skip to content
+      </a>
+      <main id="main-content" className="lx-auth" aria-label="Main content">
       <div className="lx-auth__column">
         <Link to="/" className="lx-auth__back">
           <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -21,11 +25,11 @@ export default function AuthLayout({ children, title, subtitle }) {
         </Link>
 
         <div className="lx-auth__brand lx-enter">
-          <Link to="/" aria-label="TrustRAG home">
-            <TrustRagEmblem size={52} framed />
+          <Link to="/" aria-label="CiteLatch home">
+            <CiteLatchEmblem size={52} />
           </Link>
           <div>
-            <p className="lx-auth__wordmark">TRUSTRAG</p>
+            <p className="lx-auth__wordmark">CiteLatch</p>
             <p className="lx-auth__tagline">Reliability workbench</p>
           </div>
         </div>
@@ -50,5 +54,6 @@ export default function AuthLayout({ children, title, subtitle }) {
         </div>
       </div>
     </main>
+    </>
   )
 }

@@ -1,4 +1,4 @@
-import { Database } from 'lucide-react'
+import { Database, RotateCcw, ServerOff } from 'lucide-react'
 
 /**
  * KnowledgeBaseSelector — which corpus the question is asked against.
@@ -14,6 +14,8 @@ export function KnowledgeBaseSelector({
   selectedKb,
   loading,
   disabled,
+  kbError,
+  onRetryKbs,
 }) {
   const isEmpty = selectedKb && selectedKb.document_count === 0
 
@@ -45,7 +47,7 @@ export function KnowledgeBaseSelector({
           value={kbId}
           onChange={(event) => setKbId(event.target.value)}
           className="lx-control pl-8"
-          disabled={loading || disabled}
+          disabled={loading || disabled || Boolean(kbError)}
         >
           <option value="">Select a knowledge base</option>
           {knowledgeBases?.map((kb) => (
@@ -56,6 +58,29 @@ export function KnowledgeBaseSelector({
           ))}
         </select>
       </div>
+
+      {/* A failed KB load is not "no KBs exist" — say so and offer a retry,
+          mirroring the provider-registry alarm in AIEngineSelector. */}
+      {kbError && (
+        <div className="lx-message lx-message--alarm" role="alert">
+          <ServerOff size={14} strokeWidth={1.75} className="lx-message__icon" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <span className="lx-message__title">Knowledge bases could not be loaded</span>
+            <span className="lx-message__body">
+              {kbError} Check that the API server is running, then recheck.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onRetryKbs}
+            disabled={loading}
+            className="lx-btn lx-btn--secondary shrink-0"
+          >
+            <RotateCcw size={12} strokeWidth={1.75} aria-hidden="true" />
+            <span>Recheck</span>
+          </button>
+        </div>
+      )}
 
       {isEmpty && (
         <p className="lx-micro flex items-start gap-2" role="alert">

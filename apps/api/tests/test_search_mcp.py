@@ -13,6 +13,20 @@ from app.services.search_service import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _mock_mongo_connected_for_mcp(monkeypatch):
+    """Default MCP tests run with a connected, empty revocation list.
+
+    The fail-closed disconnected path has its own dedicated test below.
+    """
+    from app.mcp import server as mcp_server
+
+    monkeypatch.setattr(mcp_server.mongodb_mod, "is_connected", lambda: True)
+    revoked_coll = MagicMock()
+    revoked_coll.find_one = AsyncMock(return_value=None)
+    monkeypatch.setattr(mcp_server, "get_collection", lambda _name: revoked_coll)
+
+
 @pytest.mark.asyncio
 async def test_tavily_search_success():
     _ = pytest.importorskip("tavily")
@@ -87,7 +101,7 @@ async def test_execute_web_search_is_tavily_passthrough():
 async def test_mcp_tool_execution():
     from app.security.security import create_service_token
 
-    token = create_service_token("test-service")
+    token = create_service_token("test-service", permissions=["web:search"])
     with patch(
         "app.services.search_service.tavily_search",
         AsyncMock(return_value=[{"title": "MCP TVLY", "url": "https://mcp.com", "content": "MCP"}]),
@@ -263,7 +277,7 @@ def test_sanitize_search_results_drops_blocked_urls():
 async def test_local_llm_mcp_tools():
     from app.security.security import create_service_token
 
-    token = create_service_token("test-service")
+    token = create_service_token("test-service", permissions=["llm:chat"])
     # Test local_llm_status tool
     res = await handle_tool_call("local_llm_status", {"provider": "both", "service_token": token})
     assert "content" in res
@@ -275,7 +289,13 @@ async def test_local_llm_mcp_tools():
     # Test local_llm_chat tool with mock
     mock_llm = AsyncMock()
     mock_llm.ainvoke.return_value = MagicMock(content="Mocked response from local LLM")
-    with patch("app.llm.model_registry.get_llm", return_value=mock_llm):
+    with (
+        patch("app.llm.model_registry.get_llm", return_value=mock_llm),
+        patch(
+            "app.mcp.server.get_discovered_llms",
+            return_value={"granite4.2:3b-q4_K_M"},
+        ),
+    ):
         chat_res = await handle_tool_call(
             "local_llm_chat",
             {
@@ -287,3 +307,115 @@ async def test_local_llm_mcp_tools():
         )
         assert "content" in chat_res
         assert chat_res["content"][0]["text"] == "Mocked response from local LLM"
+
+
+@pytest.mark.asyncio
+async def test_mcp_list_kbs_enforces_bound_kb_id():
+    """A service token bound to bound_kb_id must not list other KBs."""
+    from bson import ObjectId
+
+    from app.security.security import create_service_token
+
+    kb_id = "64ee39d09c6292376e191982"
+    token = create_service_token("worker", permissions=["search:read"], bound_kb_id=kb_id)
+
+    seen_filters = []
+
+    class _Coll:
+        async def find_one(self, *_a, **_k):
+            return None
+
+        def find(self, filt, *_a, **_k):
+            seen_filters.append(filt)
+
+            class _Cur:
+                def __aiter__(self):
+                    async def _gen():
+                        yield {"_id": ObjectId(kb_id), "name": "Scoped KB", "document_count": 1}
+
+                    return _gen()
+
+            return _Cur()
+
+    with patch("app.mcp.server.get_collection", return_value=_Coll()):
+        res = await handle_tool_call("citelatch_list_kbs", {"service_token": token})
+
+    assert seen_filters[0]["_id"] == ObjectId(kb_id)
+    parsed = json.loads(res["content"][0]["text"])
+    assert len(parsed) == 1 and parsed[0]["id"] == kb_id
+
+
+@pytest.mark.asyncio
+async def test_mcp_rejects_revoked_service_token():
+    """Revoked service tokens must be rejected by MCP when MongoDB is active."""
+    from app.security.exceptions import AuthenticationError
+    from app.security.security import create_service_token
+
+    token = create_service_token("worker", permissions=["search:read"])
+    revoked_coll = MagicMock()
+    revoked_coll.find_one = AsyncMock(return_value={"_id": "revoked"})
+
+    with (
+        patch("app.mcp.server.mongodb_mod.client._database", MagicMock()),
+        patch("app.mcp.server.get_collection", return_value=revoked_coll),
+    ):
+        with pytest.raises(AuthenticationError, match="revoked"):
+            await handle_tool_call("citelatch_list_kbs", {"service_token": token})
+
+
+@pytest.mark.asyncio
+async def test_mcp_verify_claim_truncates_oversized_claims():
+    """Claim strings in citelatch_verify_claim must be bounded against DoS."""
+    from app.security.security import create_service_token
+
+    token = create_service_token("worker", permissions=["verify:execute"])
+    captured = {}
+
+    async def _fake_batch(*, claims, chunks):
+        captured["claims"] = claims
+        return {}
+
+    with patch("app.mcp.server.batch_verify_claims_nli", side_effect=_fake_batch):
+        await handle_tool_call(
+            "citelatch_verify_claim",
+            {"claims": ["x" * 10000], "evidence_texts": ["ev"], "service_token": token},
+        )
+    assert len(captured["claims"][0]) == 2000
+
+
+@pytest.mark.asyncio
+async def test_mcp_scoped_token_without_web_permission_cannot_tavily_search():
+    """A search:read token must not gain metered web search by calling MCP."""
+    from app.security.exceptions import AuthenticationError
+    from app.security.security import create_service_token
+
+    token = create_service_token("worker", permissions=["search:read"])
+    with pytest.raises(AuthenticationError, match="web:search"):
+        await handle_tool_call("tavily_search", {"query": "q", "service_token": token})
+
+
+@pytest.mark.asyncio
+async def test_mcp_unscoped_token_cannot_spend_on_local_llm_chat():
+    """Legacy unscoped tokens fail closed on spend tools (chat)."""
+    from app.security.exceptions import AuthenticationError
+    from app.security.security import create_service_token
+
+    token = create_service_token("worker")
+    with pytest.raises(AuthenticationError, match="llm:chat"):
+        await handle_tool_call(
+            "local_llm_chat",
+            {"prompt": "hi", "provider": "ollama", "service_token": token},
+        )
+
+
+@pytest.mark.asyncio
+async def test_mcp_search_token_cannot_verify_claims():
+    from app.security.exceptions import AuthenticationError
+    from app.security.security import create_service_token
+
+    token = create_service_token("worker", permissions=["search:read"])
+    with pytest.raises(AuthenticationError, match="verify:execute"):
+        await handle_tool_call(
+            "citelatch_verify_claim",
+            {"claims": ["x"], "evidence_texts": ["y"], "service_token": token},
+        )

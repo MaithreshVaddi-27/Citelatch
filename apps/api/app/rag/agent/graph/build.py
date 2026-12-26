@@ -1,5 +1,5 @@
 """
-TRUSTRAG — LangGraph builder.
+CiteLatch — LangGraph builder.
 
 Assembles the Agentic RAG workflow graph from its nodes and edges.
 """
@@ -92,7 +92,7 @@ async def _execute_with_fallback(
                 }
             )
             enriched["node_errors"] = errors
-            return enriched
+            return cast(AgentState, enriched)
         state["verdict_status"] = "FAIL"
         error_type = type(exc).__name__
         # Detect dead credentials (401/403) as terminal outage

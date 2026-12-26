@@ -1,0 +1,34 @@
+{
+  "scope": "Local development only. All rows of the auxiliary FEVER training mirror. One singleton call per claim in source order, only title and supplied evidence sentences as context. No threshold tuning, substitution or exclusion.",
+  "source": "experiments/data/auxiliary/fever_train_rows0-100.json",
+  "sha256": "8bdb2171d2480db9827fb49f50af636e9bac1c021ff3adba602655c9b271c59d",
+  "model": "mlx-community/SmolLM3-3B-4bit",
+  "n": 100,
+  "labels": {
+    "SUPPORTS": "SUPPORTED",
+    "REFUTES": "CONTRADICTED",
+    "NOT ENOUGH INFO": "NEUTRAL"
+  },
+  "metrics": "Three-way exact agreement on all assigned rows before and after explanation reconciliation and valid segment requirement for support and refutation. Unchecked counts as a miss. Report coverage, per-label confusion, 95% Wilson intervals and inspect errors. No formal gate.",
+  "driver_hashes": {
+    "check.py": "5eb965064571b5d7f126fb08122cb7548c585d76b5feebc2970478e290517b90",
+    "observe.py": "abcec43375457d38ea188bae8c68b4802b0dedb04b69a9502857a7be59baba49",
+    "launch.py": "8dbe773af8210856c0e63d5144a2d99fd18d34c865416d9314bb8976011433b2"
+  },
+  "source_hashes": {
+    "apps/api/app/services/pipeline.py": "08fd1a898887b977a6fec1c4565786a9ff6a4ff01315bcb2be3601cbbd9b7b13",
+    "apps/api/app/config/model_config.py": "96d694a0602d24aec34a20fc50bbd76dc8f975882d8700e6eb23f4f1eaf14e88",
+    "apps/api/app/llm/model_registry.py": "6b1bf7d4617d25024dbcc994bf2b28aee66f568a9ed6c9c4a14ae7a1692805e7",
+    "apps/api/app/llm/providers/capabilities.py": "e11e1a4c236aaafc0f843c695023d24a1761e30eda4d337ccb3002495aa75477",
+    "apps/api/app/rag/agent/graph/nodes/verification.py": "7bb15ba46434e2d1977c161c23a8682121f834f4c1c00434773571b634929666",
+    "apps/api/app/rag/verification/pipeline/orchestrator.py": "7b12d0cfa0087f5c2594f68ad602deb4054280be91d399423d2259ba3fbacc4d",
+    "apps/api/app/rag/verification/pipeline/nli.py": "9ca2a6db1954b4fdb03898842cda4bae7f9a39bcfe07363a93a281b950800896",
+    "apps/api/app/rag/verification/pipeline/decomposition.py": "0ac3dabecdf6e0aefb858357306f22c04af83309cd3278d52fddb9c10e5373ac",
+    "apps/api/app/rag/verification/meta.py": "879f64545a424f20cd5f57e0a62160205e780ba0b8cc8854e3225d0f02127741",
+    "apps/api/app/rag/verification/triple.py": "cc211a3ad69d148dd25d05035ed2c310dbe7c010b5a35c0cdfd436d914297fda",
+    "apps/api/app/rag/verification/prompts.py": "39d275c99d2ff7784107e88f71bc93dfead3354adf1fa1d33ca81ccaf6445c94",
+    "apps/api/config/models.yaml": "c6ceedd3609da9193196d934730ea8e92fe042e39ccce49bed4faee572ea696f",
+    "apps/api/app/rag/verification/coercion.py": "bb2cad0054ccb5c6e5f763774ab28ba0084b2132899273acf77e450371daf975",
+    "apps/api/app/llm/llm_utils.py": "6891f9aae68ee4fd6609f8efb5f1329e4f2d22627f07afd74fa5486644082313"
+  }
+}

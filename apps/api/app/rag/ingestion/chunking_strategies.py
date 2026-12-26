@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Pluggable Chunking Strategies.
+CiteLatch — Pluggable Chunking Strategies.
 
 Provides multiple chunking strategies that can be selected at runtime
 via models.yaml configuration. All strategies produce consistent output
@@ -71,6 +71,7 @@ class SemanticChunkingStrategy(ChunkingStrategy):
                 continue
 
             ocr_used = bool(page_obj.get("ocr_used", False))
+            ocr_failed = bool(page_obj.get("ocr_failed", False))
             ocr_confidence = page_obj.get("ocr_confidence")
             page_image_png = page_obj.get("page_image_png")
 
@@ -115,6 +116,7 @@ class SemanticChunkingStrategy(ChunkingStrategy):
                             "page": page_num,
                             "text": section,
                             "ocr_used": ocr_used,
+                            "ocr_failed": ocr_failed,
                             "ocr_confidence": ocr_confidence,
                             "page_image_png": page_image_png,
                         }
@@ -161,6 +163,7 @@ class ProgressiveChunkingStrategy(ChunkingStrategy):
                 continue
 
             ocr_used = bool(page_obj.get("ocr_used", False))
+            ocr_failed = bool(page_obj.get("ocr_failed", False))
             ocr_confidence = page_obj.get("ocr_confidence")
             page_image_png = page_obj.get("page_image_png")
 
@@ -202,6 +205,7 @@ class ProgressiveChunkingStrategy(ChunkingStrategy):
                             "character_offset": start + leading_ws,
                             "zone": zone,
                             "ocr_used": ocr_used,
+                            "ocr_failed": ocr_failed,
                             "ocr_confidence": ocr_confidence,
                             "page_image_png": page_image_png,
                         }
@@ -261,6 +265,7 @@ class LayoutAwareChunkingStrategy(ChunkingStrategy):
                 continue
 
             ocr_used = bool(page_obj.get("ocr_used", False))
+            ocr_failed = bool(page_obj.get("ocr_failed", False))
             ocr_confidence = page_obj.get("ocr_confidence")
             page_image_png = page_obj.get("page_image_png")
 
@@ -309,6 +314,7 @@ class LayoutAwareChunkingStrategy(ChunkingStrategy):
                         ocr_used,
                         ocr_confidence,
                         page_image_png,
+                        ocr_failed,
                     )
                     chunks.extend(table_chunks)
                     chunk_index += len(table_chunks)
@@ -319,6 +325,7 @@ class LayoutAwareChunkingStrategy(ChunkingStrategy):
                                 "page": page_num,
                                 "text": block_text,
                                 "ocr_used": ocr_used,
+                                "ocr_failed": ocr_failed,
                                 "ocr_confidence": ocr_confidence,
                                 "page_image_png": page_image_png,
                             }
@@ -346,6 +353,7 @@ class LayoutAwareChunkingStrategy(ChunkingStrategy):
         ocr_used: bool = False,
         ocr_confidence: float | None = None,
         page_image_png: bytes | None = None,
+        ocr_failed: bool = False,
     ) -> list[dict[str, Any]]:
         """Chunk table-related content while preserving row structure.
 
@@ -363,6 +371,7 @@ class LayoutAwareChunkingStrategy(ChunkingStrategy):
                     "page": page_num,
                     "text": combined,
                     "ocr_used": ocr_used,
+                    "ocr_failed": ocr_failed,
                     "ocr_confidence": ocr_confidence,
                     "page_image_png": page_image_png,
                 }
@@ -382,14 +391,16 @@ class LayoutAwareChunkingStrategy(ChunkingStrategy):
 
 # Global strategy instance
 _chunking_strategy: ChunkingStrategy | None = None
+_chunking_strategy_name: str | None = None
 
 
 def get_chunking_strategy() -> ChunkingStrategy:
     """Get the global chunking strategy instance from models.yaml config."""
-    global _chunking_strategy
-    if _chunking_strategy is None:
-        strategy_name = _get_strategy_from_config()
+    global _chunking_strategy, _chunking_strategy_name
+    strategy_name = _get_strategy_from_config()
+    if _chunking_strategy is None or _chunking_strategy_name != strategy_name:
         _chunking_strategy = _create_strategy(strategy_name)
+        _chunking_strategy_name = strategy_name
     return _chunking_strategy
 
 
@@ -413,5 +424,6 @@ def _create_strategy(strategy_name: str) -> ChunkingStrategy:
 
 def clear_chunking_strategy() -> None:
     """Clear the cached chunking strategy (useful for config reloads)."""
-    global _chunking_strategy
+    global _chunking_strategy, _chunking_strategy_name
     _chunking_strategy = None
+    _chunking_strategy_name = None

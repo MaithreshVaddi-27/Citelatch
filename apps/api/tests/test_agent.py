@@ -195,6 +195,29 @@ async def test_verification_node_pass(mock_execute):
 @patch("app.rag.agent.graph.add_trace_event", AsyncMock())
 @patch("app.rag.agent.graph.execute_claim_verification")
 @pytest.mark.asyncio
+async def test_verification_node_disabled_skips_nli(mock_execute, monkeypatch):
+    """E0 arm: VERIFICATION_ENABLED=0 passes raw answer, never calls NLI."""
+    monkeypatch.setenv("VERIFICATION_ENABLED", "0")
+    state = {
+        "analysis_id": "64ee39d09c6292376e191983",
+        "answer": "Raw baseline answer.",
+        "chunks": [{"text": "evidence"}],
+        "evidence_ids": [],
+        "verdict_status": "FAIL",
+        "claims": [],
+    }
+
+    res = await verification_node(state)
+
+    mock_execute.assert_not_called()
+    assert res["verdict_status"] == "PASS"
+    assert res["claims"] == []
+    assert res["diagnosis_type"] == "NONE"
+
+
+@patch("app.rag.agent.graph.add_trace_event", AsyncMock())
+@patch("app.rag.agent.graph.execute_claim_verification")
+@pytest.mark.asyncio
 async def test_verification_node_fail(mock_execute):
     mock_claims = [
         {"text": "Claim 1", "state": "SUPPORTED"},
@@ -369,66 +392,38 @@ async def test_rewrite_prompt_uses_neutral_acronym_example(
 @patch("app.rag.agent.graph.get_collection")
 @patch("app.rag.agent.graph.get_verification_model")
 @pytest.mark.asyncio
-async def test_recovery_empty_rewrite_on_abstain_short_circuits(mock_model, mock_collection):
-    """Empty rewrite after ABSTAIN reuses saved chunks (no repeat spend)."""
-    mock_response = MagicMock()
-    mock_response.content = "   "
-    mock_llm = MagicMock()
-    mock_llm.ainvoke = AsyncMock(return_value=mock_response)
-    mock_llm.bind = MagicMock(return_value=mock_llm)
-    mock_model.return_value = mock_llm
-
-    mock_db = MagicMock()
-    mock_db.insert_one = AsyncMock()
-    mock_collection.return_value = mock_db
-
+@pytest.mark.parametrize(
+    ("answer", "rewrite"),
+    [
+        ("ABSTAIN", " "),
+        ("There is insufficient evidence to answer this.", ""),
+        ("ABSTAIN", "helmets original"),
+    ],
+)
+async def test_recovery_unproductive_rewrite_ends_with_refusal(
+    mock_model, mock_collection, answer, rewrite
+):
+    mock_llm = mock_model.return_value
+    mock_llm.bind.return_value = mock_llm
+    mock_llm.ainvoke = AsyncMock(return_value=MagicMock(content=rewrite))
+    mock_collection.return_value.insert_one = AsyncMock()
     state = {
         "analysis_id": "64ee39d09c6292376e191983",
         "query": "original",
-        "current_query": "original",
-        "answer": "ABSTAIN",
+        "current_query": "original helmets",
+        "answer": answer,
         "claims": [],
         "chunks": [{"text": "same evidence"}],
         "attempts": 0,
-        "recovery_strategy": None,
+        "diagnosis_type": "RETRIEVAL_FAILURE",
+        "verdict_status": "FAIL",
     }
-
     res = await recovery_node(state)
-    assert res["current_query"] == "original"
-    assert res["recovery_strategy"] == "regenerate"
-
-
-@patch("app.rag.agent.graph.add_trace_event", AsyncMock())
-@patch("app.rag.agent.graph.get_collection")
-@patch("app.rag.agent.graph.get_verification_model")
-@pytest.mark.asyncio
-async def test_recovery_empty_rewrite_on_hedge_short_circuits(mock_model, mock_collection):
-    """Empty rewrite after a hedged refusal also reuses saved chunks."""
-    mock_response = MagicMock()
-    mock_response.content = ""
-    mock_llm = MagicMock()
-    mock_llm.ainvoke = AsyncMock(return_value=mock_response)
-    mock_llm.bind = MagicMock(return_value=mock_llm)
-    mock_model.return_value = mock_llm
-
-    mock_db = MagicMock()
-    mock_db.insert_one = AsyncMock()
-    mock_collection.return_value = mock_db
-
-    state = {
-        "analysis_id": "64ee39d09c6292376e191983",
-        "query": "original",
-        "current_query": "original",
-        "answer": "There is insufficient evidence to answer this.",
-        "claims": [],
-        "chunks": [{"text": "same evidence"}],
-        "attempts": 0,
-        "recovery_strategy": None,
-    }
-
-    res = await recovery_node(state)
-    assert res["current_query"] == "original"
-    assert res["recovery_strategy"] == "regenerate"
+    assert res["recovery_next"] == "end"
+    assert res["recovery_strategy"] is None
+    assert res["answer"] == answer
+    assert res["diagnosis_type"] == "RETRIEVAL_FAILURE"
+    mock_llm.ainvoke.assert_awaited_once()
 
 
 @patch("app.rag.agent.graph.add_trace_event", AsyncMock())
@@ -493,6 +488,35 @@ async def test_verification_error_at_recovery_limit_remains_failed():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("attempts, route", [(0, "recover"), (1, "end")])
+async def test_retry_with_no_relevant_fact_cannot_be_trusted(attempts, route):
+    from app.rag.verification.verdict import ReliabilityStatus, Thresholds, verdict_from_state
+
+    state = {
+        "analysis_id": "64ee39d09c6292376e191983",
+        "query": "What is the postal code of the project headquarters?",
+        "answer": "The license mentions MIT. Not applicable - no relevant fact found "
+        "about a postal code.",
+        "chunks": [{"text": "MIT license."}],
+        "evidence_ids": [],
+        "claims": [{"state": "SUPPORTED"}],
+        "attempts": attempts,
+    }
+    with (
+        patch("app.rag.agent.graph.add_trace_event", AsyncMock()),
+        patch(
+            "app.rag.agent.graph.execute_claim_verification", AsyncMock(return_value=[])
+        ) as execute,
+    ):
+        result = await verification_node(state)
+    execute.assert_not_awaited()
+    assert should_recover(result) == route
+    verdict = verdict_from_state(result, Thresholds(0.8, 0.1, 0.3))
+    assert verdict.reliability_status == ReliabilityStatus.ABSTAINED
+    assert verdict.reliability_score == 0
+
+
+@pytest.mark.asyncio
 async def test_verification_node_abstain_triggers_recovery():
     state = {
         "analysis_id": "64ee39d09c6292376e191983",
@@ -512,6 +536,8 @@ async def test_verification_node_abstain_triggers_recovery():
 
 @pytest.mark.asyncio
 async def test_verification_node_abstain_max_attempts_passes():
+    from app.config import get_model_config
+
     state = {
         "analysis_id": "64ee39d09c6292376e191983",
         "answer": "ABSTAIN",
@@ -519,7 +545,7 @@ async def test_verification_node_abstain_max_attempts_passes():
         "evidence_ids": [],
         "verdict_status": "FAIL",
         "claims": [],
-        "attempts": 2,  # Reached max_recovery_attempts (2)
+        "attempts": get_model_config().max_recovery_attempts,
     }
 
     res = await verification_node(state)
@@ -957,6 +983,10 @@ def test_select_recovery_strategy_diagnosis_mapping():
     state = {"attempts": 1, "diagnosis_type": "VERIFICATION_ERROR"}
     assert _select_recovery_strategy(state, cfg) == "regenerate"
 
+    # VERIFICATION_FAILURE (evidence present, zero claims) → regenerate
+    state = {"attempts": 1, "diagnosis_type": "VERIFICATION_FAILURE"}
+    assert _select_recovery_strategy(state, cfg) == "regenerate"
+
     # GENERATION_ERROR → regenerate
     state = {"attempts": 1, "diagnosis_type": "GENERATION_ERROR"}
     assert _select_recovery_strategy(state, cfg) == "regenerate"
@@ -1167,3 +1197,286 @@ def test_build_agent_graph_is_cached_singleton():
     second = graph_mod.build_agent_graph()
     assert first is second
     graph_mod._compiled_graph = None
+
+
+@pytest.mark.asyncio
+async def test_retrieval_node_aligns_evidence_ids_and_runs_web_search():
+    """Corrupted chunks must not shift evidence_ids, and web_search_enabled must invoke MCP."""
+    from types import SimpleNamespace
+
+    from bson import ObjectId
+
+    from app.rag.agent.graph.nodes.retrieval import retrieval_node
+
+    corrupted = {
+        "chunk_id": "c0",
+        "document_id": "64ee39d09c6292376e191990",
+        "chunk_index": 0,
+        "text": "tampered",
+        "integrity_status": "CORRUPTED",
+    }
+    verified = {
+        "chunk_id": "c1",
+        "document_id": "64ee39d09c6292376e191991",
+        "chunk_index": 1,
+        "text": "valid evidence",
+        "integrity_status": "VERIFIED",
+    }
+    id_corrupt, id_valid, id_web = ObjectId(), ObjectId(), ObjectId()
+
+    coll = MagicMock()
+    coll.insert_many = AsyncMock(
+        return_value=SimpleNamespace(inserted_ids=[id_corrupt, id_valid, id_web])
+    )
+    mcp_mock = AsyncMock(
+        return_value=[
+            {
+                "title": "Web",
+                "url": "https://example.org",
+                "content": "live fact",
+                "score": 0.9,
+            }
+        ]
+    )
+
+    state = {
+        "analysis_id": "64ee39d09c6292376e191983",
+        "kb_id": "64ee39d09c6292376e191982",
+        "user_id": "64ee39d09c6292376e191981",
+        "query": "What is the rule?",
+        "current_query": "What is the rule?",
+        "answer": None,
+        "chunks": [],
+        "evidence_ids": [],
+        "claims": [],
+        "attempts": 0,
+        "verdict_status": "FAIL",
+        "recovery_strategy": None,
+        "reliability_score": None,
+        "diagnosis_type": None,
+        "diagnosis_failures": [],
+        "web_search_enabled": True,
+        "web_search_provider": "both",
+        "llm_provider": "ollama",
+        "llm_model": "gemma3:1b",
+        "node_errors": [],
+        "recovery_tokens_used": 0,
+        "recovery_latency_ms": 0,
+    }
+
+    with (
+        patch(
+            "app.rag.agent.graph.retrieve_hybrid_chunks",
+            AsyncMock(return_value=[corrupted, verified]),
+        ),
+        patch(
+            "app.rag.agent.graph.rerank_candidate_chunks",
+            AsyncMock(return_value=[corrupted, verified]),
+        ),
+        patch(
+            "app.rag.agent.graph.audit_evidence_integrity",
+            AsyncMock(return_value=[corrupted, verified]),
+        ),
+        patch("app.rag.agent.graph.execute_mcp_tool", mcp_mock),
+        patch("app.rag.agent.graph.get_collection", return_value=coll),
+        patch("app.rag.agent.graph.add_trace_event", AsyncMock()),
+    ):
+        res = await retrieval_node(state)
+
+    mcp_mock.assert_awaited_once()
+    assert [c["chunk_id"] for c in res["chunks"]] == ["c1", "web_0"]
+    assert res["evidence_ids"] == [id_valid, id_web]
+
+
+@pytest.mark.asyncio
+async def test_concurrent_self_heal_runs_once_per_kb():
+    """Concurrent empty-Qdrant queries for one KB serialize and only self-heal once."""
+    import asyncio
+
+    from bson import ObjectId
+
+    from app.rag.agent.graph.nodes.retrieval import retrieval_node
+
+    kb_id = str(ObjectId())
+    doc_id = ObjectId()
+    healed_points = 0
+    upsert_calls = 0
+
+    class _Cursor:
+        def __init__(self, docs):
+            self._docs = list(docs)
+
+        def sort(self, *_a, **_k):
+            return self
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            if not self._docs:
+                raise StopAsyncIteration
+            return self._docs.pop(0)
+
+    chunk_doc = {
+        "_id": ObjectId(),
+        "document_id": doc_id,
+        "knowledge_base_id": ObjectId(kb_id),
+        "chunk_index": 0,
+        "page": 1,
+        "text": "healed evidence text",
+        "zone": "body",
+    }
+
+    chunks_coll = MagicMock()
+    chunks_coll.count_documents = AsyncMock(return_value=1)
+    chunks_coll.find = MagicMock(side_effect=lambda *_a, **_k: _Cursor([chunk_doc]))
+
+    docs_coll = MagicMock()
+    docs_coll.find = MagicMock(
+        side_effect=lambda *_a, **_k: _Cursor([{"_id": doc_id, "filename": "a.txt"}])
+    )
+
+    kb_coll = MagicMock()
+    kb_coll.find_one = AsyncMock(return_value={"_id": ObjectId(kb_id)})
+    kb_coll.update_one = AsyncMock()
+
+    evidence_coll = MagicMock()
+    evidence_coll.insert_many = AsyncMock(
+        side_effect=lambda docs: MagicMock(inserted_ids=[ObjectId() for _ in docs])
+    )
+
+    def fake_get_coll(name):
+        if name.endswith("document_chunks"):
+            return chunks_coll
+        if name.endswith("documents"):
+            return docs_coll
+        if name.endswith("knowledge_bases"):
+            return kb_coll
+        return evidence_coll
+
+    q_client = MagicMock()
+    q_client.collection_exists = AsyncMock(return_value=True)
+
+    async def fake_get_collection(_name):
+        return MagicMock(points_count=healed_points)
+
+    async def fake_upsert(**kwargs):
+        nonlocal healed_points, upsert_calls
+        await asyncio.sleep(0.03)
+        upsert_calls += 1
+        healed_points += len(kwargs.get("points", []))
+
+    q_client.get_collection = AsyncMock(side_effect=fake_get_collection)
+    q_client.upsert = AsyncMock(side_effect=fake_upsert)
+
+    healed_chunk = {
+        "chunk_id": "c_healed",
+        "text": "healed evidence text",
+        "score": 0.9,
+        "filename": "a.txt",
+        "page": 1,
+        "document_id": str(doc_id),
+        "integrity_status": "VERIFIED",
+    }
+
+    async def fake_retrieve(**_kwargs):
+        return [dict(healed_chunk)] if healed_points > 0 else []
+
+    emb_mock = MagicMock()
+    emb_mock.embed_documents = MagicMock(side_effect=lambda texts: [[0.1] * 4 for _ in texts])
+
+    def _state(aid: str):
+        return {
+            "analysis_id": aid,
+            "kb_id": kb_id,
+            "user_id": str(ObjectId()),
+            "query": "what is healed?",
+            "current_query": "what is healed?",
+            "answer": "",
+            "chunks": [],
+            "evidence_ids": [],
+            "claims": [],
+            "attempts": 0,
+            "verdict_status": "FAIL",
+            "recovery_strategy": None,
+            "reliability_score": None,
+            "diagnosis_type": None,
+            "diagnosis_failures": [],
+            "web_search_enabled": False,
+            "web_search_provider": "none",
+            "llm_provider": "ollama",
+            "llm_model": "gemma3:1b",
+            "node_errors": [],
+            "recovery_tokens_used": 0,
+            "recovery_latency_ms": 0,
+        }
+
+    with (
+        patch("app.rag.agent.graph.retrieve_hybrid_chunks", side_effect=fake_retrieve),
+        patch(
+            "app.rag.agent.graph.rerank_candidate_chunks",
+            AsyncMock(side_effect=lambda _q, c, **_kw: c),
+        ),
+        patch(
+            "app.rag.agent.graph.audit_evidence_integrity",
+            AsyncMock(side_effect=lambda c, **_kw: c),
+        ),
+        patch("app.rag.agent.graph.get_collection", side_effect=fake_get_coll),
+        patch("app.rag.agent.graph.add_trace_event", AsyncMock()),
+        patch("app.persistence.qdrant.get_qdrant_client", AsyncMock(return_value=q_client)),
+        patch("app.persistence.qdrant.init_kb_collection", AsyncMock()),
+        patch("app.llm.model_registry.get_embedding_model", return_value=emb_mock),
+    ):
+        res1, res2 = await asyncio.gather(
+            retrieval_node(_state(str(ObjectId()))),
+            retrieval_node(_state(str(ObjectId()))),
+        )
+
+    assert upsert_calls == 1
+    assert len(res1["chunks"]) == 1
+    assert len(res2["chunks"]) == 1
+
+
+@patch("app.rag.agent.graph.add_trace_event", AsyncMock())
+@patch("app.rag.agent.graph.execute_claim_verification", AsyncMock(return_value=[]))
+@pytest.mark.asyncio
+async def test_verification_node_empty_claims_with_chunks_distinguishes_message():
+    state = {
+        "analysis_id": "64ee39d09c6292376e191983",
+        "answer": "Some non-refusal answer.",
+        "chunks": [{"text": "Evidence chunk"}],
+        "evidence_ids": [],
+        "verdict_status": "FAIL",
+        "claims": [],
+        "attempts": 0,
+    }
+
+    res = await verification_node(state)
+    assert res["verdict_status"] == "FAIL"
+    assert res["diagnosis_type"] == "VERIFICATION_FAILURE"
+    assert "retrieved evidence was non-empty" in res["diagnosis_failures"][0]
+
+
+@pytest.mark.asyncio
+async def test_abstention_traces_selected_segment_ids_without_passage_text():
+    state = {
+        "analysis_id": "64ee39d09c6292376e191983",
+        "current_query": "Where is the museum?",
+        "attempts": 1,
+        "chunks": [{"text": "Private museum notes", "chunk_id": "abc", "version_id": "v2"}],
+        "evidence_ids": ["ev1"],
+    }
+    with (
+        patch("app.rag.agent.graph.add_trace_event", new_callable=AsyncMock) as trace,
+        patch("app.rag.agent.graph.generate_grounded_answer", return_value="ABSTAIN"),
+    ):
+        result = await generation_node(state)
+    event = next(
+        call.args[2] for call in trace.await_args_list if call.args[1] == "generation.reasoning"
+    )
+    assert event["attempt"] == 1
+    assert event["selected_segments"] == [
+        {"segment": 1, "chunk_id": "abc", "version_id": "v2", "evidence_id": "ev1"}
+    ]
+    assert "Private museum notes" not in str(event)
+    assert result["segment_provenance"] == []

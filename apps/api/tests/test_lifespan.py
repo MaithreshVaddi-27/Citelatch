@@ -299,3 +299,67 @@ async def test_offline_mode_when_weights_and_tokenizer_are_cached(tmp_path, monk
 
     assert os.environ.get("HF_HUB_OFFLINE") == "1"
     assert os.environ.get("TRANSFORMERS_OFFLINE") == "1"
+
+
+@pytest.mark.asyncio
+async def test_startup_reaper_marks_pending_and_processing_orphans_failed():
+    """Startup reaper must fail both 'pending' and 'processing' orphaned analyses."""
+    analyses_coll = MagicMock()
+    analyses_coll.update_many = AsyncMock(return_value=MagicMock(modified_count=2))
+
+    with ExitStack() as stack:
+        for p in _patches():
+            stack.enter_context(p)
+        stack.enter_context(
+            patch("app.persistence.mongodb.get_collection", return_value=analyses_coll)
+        )
+        await _run_lifespan([])
+
+    analyses_coll.update_many.assert_awaited_once()
+    filter_doc, update_doc = analyses_coll.update_many.call_args.args
+    assert filter_doc == {"status": {"$in": ["pending", "processing"]}}
+    assert update_doc["$set"]["status"] == "failed"
+
+
+@pytest.mark.asyncio
+async def test_startup_reaper_skipped_for_multiworker_and_opt_out(monkeypatch):
+    """Startup reaper must not run when WEB_CONCURRENCY > 1 or DISABLE_STARTUP_REAPER=1."""
+    for env_key, env_val in (("WEB_CONCURRENCY", "2"), ("DISABLE_STARTUP_REAPER", "1")):
+        analyses_coll = MagicMock()
+        analyses_coll.update_many = AsyncMock(return_value=MagicMock(modified_count=0))
+        monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
+        monkeypatch.delenv("DISABLE_STARTUP_REAPER", raising=False)
+        monkeypatch.setenv(env_key, env_val)
+
+        with ExitStack() as stack:
+            for p in _patches():
+                stack.enter_context(p)
+            stack.enter_context(
+                patch("app.persistence.mongodb.get_collection", return_value=analyses_coll)
+            )
+            await _run_lifespan([])
+
+        analyses_coll.update_many.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_llama_app_discovered_before_first_request(monkeypatch, tmp_path):
+    from app.llm import local_llm
+    from app.llm.providers import health
+
+    url = "http://127.0.0.1:9931/v1"
+    monkeypatch.setattr(local_llm, "_DISCOVERY_SNAPSHOT_PATH", tmp_path / "snapshot.json")
+    monkeypatch.setattr(local_llm, "_DISCOVERED_LLMS", {})
+    client = AsyncMock()
+    client.get.return_value = MagicMock(status_code=200)
+    client.get.return_value.json.return_value = {"data": [{"id": "app-model"}]}
+    monkeypatch.setattr(health, "_shared_http_client", lambda *_: client)
+    with ExitStack() as stack:
+        for ctx in _patches(
+            settings=_settings(llamacpp_base_url=url), cfg=_cfg(llm_provider="llama_cpp")
+        ):
+            stack.enter_context(ctx)
+        async with lifespan(_app()):
+            discovered = local_llm.get_discovered_llms("llama_cpp")
+        client.get.assert_awaited_once_with(url + "/models")
+        assert discovered == {"app-model"}

@@ -1,9 +1,9 @@
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Clock, Cpu, Database } from 'lucide-react'
+import { ArrowLeft, Clock, Cpu, Database, RotateCcw, ServerOff } from 'lucide-react'
 import AppLayout from '@/layouts/AppLayout'
-import PageHeader from '@/components/common/PageHeader'
-import AsyncState from '@/components/app/AsyncState'
+import PageHeader from '@/components/shared/PageHeader'
+import AsyncState from '@/components/shared/AsyncState'
 import { ExecutionTrace } from '@/components/workbench/ExecutionTrace'
 import { ReliabilityBadge } from '@/components/workbench/ReliabilityBadge'
 import { SkeletonRows } from '@/components/workbench/Skeleton'
@@ -37,6 +37,8 @@ export default function TracePage() {
 
   const {
     data: analysis,
+    isError: analysisError,
+    refetch: refetchAnalysis,
   } = useQuery({
     queryKey: ['analysis', id],
     queryFn: () => analysisService.get(id),
@@ -99,6 +101,28 @@ export default function TracePage() {
 
         {status === 'ready' && (
           <>
+            {/* The trace loaded but the run summary did not: say so instead
+                of letting empty figures imply an empty run. */}
+            {analysisError && (
+              <div className="lx-message lx-message--alarm" role="alert">
+                <ServerOff size={14} strokeWidth={1.75} className="lx-message__icon" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <span className="lx-message__title">Analysis details unavailable</span>
+                  <span className="lx-message__body">
+                    The trace below is complete, but the run summary could not be loaded.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => refetchAnalysis()}
+                  className="lx-btn lx-btn--secondary shrink-0"
+                >
+                  <RotateCcw size={12} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Retry</span>
+                </button>
+              </div>
+            )}
+
             {/* ── The run ─────────────────────────────────────────────── */}
             <section className="lx-panel-block">
               <div className="lx-panel-block__head">

@@ -1,5 +1,5 @@
 """
-TRUSTRAG — Local LLM provider: llama.cpp client.
+CiteLatch — Local LLM provider: llama.cpp client.
 
 LangChain BaseChatModel interface for llama.cpp HTTP server (llama-server)
 via its OpenAI-compatible /v1/chat/completions API. Also serves Apple MLX
@@ -41,7 +41,8 @@ class ChatLlamaCppClient(BaseChatModel):
 
     base_url: str = Field(default=_DEFAULT_LLAMACPP_BASE_URL)
     model: str = Field(default="LiquidAI/LFM2.5-1.2B-Instruct-GGUF:Q4_K_M")
-    temperature: float = Field(default=0.2)
+    provider_label: str = Field(default="llama.cpp")
+    temperature: float = Field(default=0.0)  # matches models.yaml llm.temperature
     top_p: float = Field(default=0.9)
     max_tokens: int = Field(default=1024)
     max_completion_tokens: int | None = Field(default=None)
@@ -108,7 +109,7 @@ class ChatLlamaCppClient(BaseChatModel):
             _llama_stops.extend(["<|endoftext|>", "<|eot_id|>", "<|eot|>"])
         if stop:
             _llama_stops.extend(stop)
-        _llama_stops = list(dict.fromkeys(_llama_stops)) or None
+        _final_stops: list[str] | None = list(dict.fromkeys(_llama_stops)) or None
 
         payload: dict[str, Any] = {
             "model": kwargs.get("model", self.model),
@@ -125,9 +126,17 @@ class ChatLlamaCppClient(BaseChatModel):
             "flash_attention": use_flash_attn,
             "min_p": min_p if min_p > 0.0 else None,
             "top_k": top_k if top_k > 0 else None,
-            "stop": _llama_stops,
+            "stop": _final_stops,
         }
         payload = {k: v for k, v in payload.items() if v is not None}
+
+        name = payload["model"].lower()
+        if (self.provider_label == "MLX" and "qwen3" in name) or (
+            self.provider_label == "llama.cpp" and "smollm3" in name
+        ):
+            payload["chat_template_kwargs"] = {
+                "enable_thinking": kwargs.get("think", cfg.deep_reasoning_mode)
+            }
 
         if kwargs.get("format") == "json" or kwargs.get("response_format"):
             payload["response_format"] = {"type": "json_object"}
@@ -139,22 +148,32 @@ class ChatLlamaCppClient(BaseChatModel):
             res.raise_for_status()
             data = res.json()
             choices = data.get("choices", [])
-            content = choices[0].get("message", {}).get("content", "") if choices else ""
-            return ChatResult(generations=[ChatGeneration(message=AIMessage(content=content))])
+            choice = choices[0] if choices else {}
+            message = AIMessage(
+                content=choice.get("message", {}).get("content") or "",
+                response_metadata={
+                    "usage": data.get("usage"),
+                    "finish_reason": choice.get("finish_reason"),
+                },
+            )
+            return ChatResult(generations=[ChatGeneration(message=message)])
         except httpx.ConnectError as exc:
             raise ConfigurationError(
-                f"Cannot connect to llama.cpp server at '{self.base_url}'. "
-                f"Ensure 'llama-server' is running on port 9931 or your configured URL.",
+                f"Cannot connect to {self.provider_label} server at '{self.base_url}'. "
+                f"Ensure the inference server is running on your configured URL.",
                 detail=str(exc),
             ) from exc
         except Exception as exc:
             if isinstance(exc, ConfigurationError):
                 raise
             raise ConfigurationError(
-                f"llama.cpp generation failed for model '{self.model}'", detail=str(exc)
+                f"{self.provider_label} generation failed for model '{self.model}'",
+                detail=str(exc),
             ) from exc
 
-    def with_structured_output(self, schema: type[T], **kwargs: Any) -> Runnable[Any, T]:
+    def with_structured_output(  # type: ignore[override]
+        self, schema: type[T], **kwargs: Any
+    ) -> Runnable[Any, T]:
         """Return a Runnable prompting llama.cpp for structured JSON, parsed into Pydantic."""
         from app.llm.llm_utils import build_structured_output_runnable
 
