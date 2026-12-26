@@ -38,6 +38,8 @@ bibliography: paper.bib
 
 # Summary
 
+<!-- PARKED 2026-12-26: Q1 selected TMLR (Paper B) and JORS (Paper A). JOSS is NOT Scopus-indexed and is ineligible until ~2027-02-27 (6-month rule). Preserved for reference only. -->
+
 CiteLatch is an open-source, local-first retrieval-augmented generation (RAG) workbench that makes evidence retrieval, claim-level verification, bounded retries, and selective abstention transparent and reproducible. It combines a FastAPI and LangGraph backend, torch-free ONNX Runtime embeddings (`BAAI/bge-small-en-v1.5`), embedded or remote Qdrant vector storage, MongoDB 7+ persistence, a React 18 web interface, and a standard-I/O Model Context Protocol (MCP) server. CiteLatch runs end-to-end on local quantized language models via MLX (Apple Silicon), Ollama, or `llama.cpp` / Llama App without cloud API keys, and offers optional opt-in Gemini support.
 
 # Statement of need

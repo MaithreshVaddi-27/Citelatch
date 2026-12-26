@@ -1,7 +1,7 @@
 # CiteLatch — Full Product & Research Publication Readiness Audit
 
-**Date:** 2026-12-25 (updated 2026-12-26 @ `4de1553`) · **Branch:** `feature/citelatch-rebrand` · **HEAD:** `4de1553` (config `1.39`)
-**Mode:** Audit + approved Phase 1 local hardening (uncommitted). Historical experimental data and `P0-1` preserved.
+**Date:** 2026-12-25 (updated 2026-12-26 @ `75f4fd6`) · **Branch:** `feature/citelatch-rebrand` · **HEAD:** `75f4fd6` (config `1.39`)
+**Mode:** Audit + approved Phase 1/2 hardening & `Q1` ratification (`6c4a2fa`..`75f4fd6`). Historical experimental data and `P0-1` preserved.
 
 Prior audit docs under `docs/final-audit/` were treated as claims to verify, not truth.
 All findings below carry file evidence and a label: **VERIFIED** (read in source / executed / fetched live),
@@ -44,8 +44,8 @@ All findings below carry file evidence and a label: **VERIFIED** (read in source
 
 ## Status update (2026-12-26 @ `4de1553` + local Phase 1 fixes)
 
-- **CI & Security @ `4de1553`:** Green (`CI` run `51910904008` **11/11**, `Security` run `51910903978` **4/4**).
-- **Resolved since `68d3413`:** `P0-1` (`f4baf46`), `P0-4` (`cf8aa61`, `8900854`, `e04feae`), `P0-6` (`f6e3aca`, `b7044c7`), Docker `F-01`/`F-02` (`3c01733`, `f880092`), `I-03` locked `uv.lock` CI (`4de1553`), P2 hardening (`9fe0a66`), plus **2026-12-26 local fixes** for `F-12` (self-heal `ingestion_status` + raw BM25 sparse text), `F-14` (`knowledge_base_id` filter + `list_analysis_claims` owner check), `F-20` (unscoped `local_llm_status` denied), `F-13` (`traceEvents.js` +7 events), frontend `F14`/`F15`/`F18`/`F19`/`F5` docstring, and Q7 script edge-case guards.
+- **CI & Security @ `75f4fd6`:** Security run `51913857257` **4/4 `success`**. CI run `51913857297`: **9/10 jobs `success`** (incl. `E2E + Load` running live-store `mongo:7` + embedded Qdrant pytest, `Backend — Tests`, `Frontend — Lint & Tests`, `Frontend — Build`, `Docker — Build API Image`, `Docker — Compose Config + API Boot`, `Cross-Platform Smoke (windows-latest)`, `Backend — Lint`, `Backend — Config Validation`); `Cross-Platform Smoke (macos-latest)` was queued at last check. (Previous commit `4de1553` was 11/11 CI + 4/4 Security green.)
+- **Resolved since `68d3413`:** `P0-1` (`f4baf46`), `P0-4` (`cf8aa61`, `8900854`, `e04feae`), `P0-6` (`f6e3aca`, `b7044c7`), Docker `F-01`/`F-02` (`3c01733`, `f880092`), `I-03` locked `uv.lock` CI (`4de1553`), P2 hardening (`9fe0a66`), `F-12`/`F-14`/`F-20` + Q7 guards (`6c4a2fa`), frontend `F-13`/`F14`/`F15`/`F18`/`F19`/`F5` (`30770e8`), `F-18`/`F-19`/`F17`/`P1-6` (`14feb35`), and `Q1` ratification + `main.tex` clarity & rebuild (`75f4fd6`).
 - **Note on `MANIFEST.json` `citation_cff_version: "1.0.0"`:** Historically accurate at snapshot commit `9fbcb8f` (verified via `git show 9fbcb8f:CITATION.cff`); `CITATION.cff` was later synced to `"0.1.0"` in `c2fe987`. `MANIFEST.json` was intentionally left immutable so `SHA256SUMS` (25/25 `OK`) remains intact.
 - **Still open / gated:** `P0-5` Zenodo DOI + TimeQA hash churn (`24 OK / 5 MISMATCH / 6 MISSING`), `P1-2` counterbalanced rerun (`verifier ≠ generator`), `P1-1` `Q7` human evaluation (`0` labels, pending KMIT ethics `D-032+`), `I-01`/`I-02` prod web image & image digests, and rebuilding the chosen official venue template PDFs (`Q1` ratified 2026-12-26: **TMLR** Paper B primary / **JORS** Paper A fallback; **JOSS is NOT Scopus**). `P1-6` (`test_live_stores_integration.py`) wired into CI `e2e` job alongside `mongo:7`.
 

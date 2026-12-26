@@ -42,12 +42,12 @@ partial-failure banners; settings composes health/cluster/hardware/LLM/embedding
 | F11 | Low | **FIXED** | Undefined CSS var `--icon-stroke` replaced with `gap: 0.35em` (`loaders.css:15`). |
 | F12 | Low | **FIXED** | Added `lx-skip-link` skip links to `AuthLayout.jsx` and `NotFoundPage.jsx` (`id="main-content"`). |
 | F13 | Low | **FIXED** | Added UTF-8 `maxBytes` (`<= 72 bytes`) rule to `lib/passwordRules.js`; `AuthPages.test.jsx` updated (6 rules total). |
-| F14 | Low | **FIXED** | `AccountMenu.jsx:26-57` now focuses the first `menuitem` on open and implements `ArrowDown`/`ArrowUp`/`Home`/`End` roving keyboard focus alongside `Escape` close-to-trigger (uncommitted 2026-12-26). Sign-out remains immediate. |
-| F15 | Low | **FIXED** | Replaced `<p>` inside `<button>` with `<span className="block ...">` in `ClaimRow.jsx:49-51`; removed redundant unconditional `focus:outline-none` in `CollectionLedger.jsx:140` (uncommitted 2026-12-26). |
+| F14 | Low | **FIXED** | `AccountMenu.jsx:26-57` now focuses the first `menuitem` on open and implements `ArrowDown`/`ArrowUp`/`Home`/`End` roving keyboard focus alongside `Escape` close-to-trigger (`30770e8`). Sign-out remains immediate. |
+| F15 | Low | **FIXED** | Replaced `<p>` inside `<button>` with `<span className="block ...">` in `ClaimRow.jsx:49-51`; removed redundant unconditional `focus:outline-none` in `CollectionLedger.jsx:140` (`30770e8`). |
 | F16 | Low | PARTIAL | Duplicated/dead logic: telemetry markup ×2 (`Navbar.jsx:58-140` vs `EngineTelemetry.jsx:26-102`); 422 normalization ×2 (`httpClient.js:88-105` vs `apiResponse.js:81-172`); dead exports (`withRetry`, `normalizeError`, `ERROR_CODES`); bespoke KB fetch vs React Query elsewhere; localStorage engine override never expiry/user-checked (stale across logout on shared browser). |
 | F17 | Low | PARTIAL | Added `Strict-Transport-Security` to `apps/web/public/_headers` (2026-12-26). Manifest still declares `display: standalone` with no service-worker registration; `connect-src` requires `VITE_API_URL` at build time. |
-| F18 | Low | **FIXED** | `footer.js:51-57` pinned from `feature/citelatch-rebrand` to permanent commit `e7f902d`, matching `benchmarks.js` and `hero.js` (uncommitted 2026-12-26). |
-| F19 | Low | **FIXED** | `PipelineArchitecture.jsx:75-79` overclaim replaced with honest statement ("checks each claim against retrieved passages and withholds answers that fail policy, reducing—not eliminating—unsupported output"; uncommitted 2026-12-26). |
+| F18 | Low | **FIXED** | `footer.js:51-57` pinned from `feature/citelatch-rebrand` to permanent commit `e7f902d`, matching `benchmarks.js` and `hero.js` (`30770e8`). |
+| F19 | Low | **FIXED** | `PipelineArchitecture.jsx:75-79` overclaim replaced with honest statement ("checks each claim against retrieved passages and withholds answers that fail policy, reducing—not eliminating—unsupported output"; `30770e8`). |
 
 ## 3. Verified strengths (VERIFIED)
 

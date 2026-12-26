@@ -6,14 +6,14 @@ Separate, venue-tailored drafts synced to **`config_version: "1.39"`** (`app 0.1
 
 All quantitative results match retained artifacts verbatim. Nothing has been fabricated: items needing owner confirmation are marked `[AUTHOR TO CONFIRM]` or `[PENDING]`.
 
-| Track | Venue | Source | Rendered PDF | Cost / Model | Extra Work Before Upload |
-|---|---|---|---|---|---|
-| **A (Software)** | **JOSS** *(Open Journals)* | [joss/paper.md](joss/paper.md) · [paper.bib](joss/paper.bib) | [CiteLatch_JOSS_Draft.pdf](joss/CiteLatch_JOSS_Draft.pdf) *(stale)* | **$0 APC** | Eligible **~2027-02-27** (6-mo rule), ORCIDs, AI disclosure, Zenodo DOI, impact evidence |
-| **A (Software)** | **JORS** *(Ubiquity Press)* | [jors/jors_draft.md](jors/jors_draft.md) | *(pending official template)* | ~$330–$490 *(verify)* | Zenodo DOI, declarations, Ubiquity LaTeX/DOCX formatting |
-| **A (Software)** | **SoftwareX** *(Elsevier)* | [softwarex/softwarex_draft.tex](softwarex/softwarex_draft.tex) | [CiteLatch_SoftwareX_Draft.pdf](softwarex/CiteLatch_SoftwareX_Draft.pdf) *(stale)* | ~$1,920 *(verify; waivers)* | Official `elsarticle`/`cas-sc` class, Zenodo DOI, CRediT/funding/AI statements |
-| **B (Empirical)** | **TMLR** *(OpenReview)* | [tmlr/tmlr_outline.md](tmlr/tmlr_outline.md) | *(outline only)* | **$0 APC** | Counterbalanced rerun, independent verifier, `Q7` human eval (κ), `tmlr.sty` |
-| **B (Empirical)** | **PeerJ Computer Science** | [peerj-cs/peerj_cs_guide_and_declarations.md](peerj-cs/peerj_cs_guide_and_declarations.md) | [CiteLatch_PeerJ_CS_Guide.pdf](peerj-cs/CiteLatch_PeerJ_CS_Guide.pdf) *(stale)* | ~$2,370 *(verify; AIM/waivers)* | `Q7` human eval, counterbalanced `v1.39` rerun, declarations |
-| **B (Empirical)** | **IEEE Access** | [ieee-access/ieee_access_draft.tex](ieee-access/ieee_access_draft.tex) | [CiteLatch_IEEE_Access_Draft.pdf](ieee-access/CiteLatch_IEEE_Access_Draft.pdf) *(stale)* | **$2,160 + tax** | `Q7` + scaled eval, `ieeeaccess.cls`, author photos/bios, funding |
+| Track | Venue | Status (`Q1` 2026-12-26) | Source | Rendered PDF | Cost / Model | Extra Work Before Upload |
+|---|---|---|---|---|---|---|
+| **B (Empirical)** | **TMLR** *(OpenReview)* | **ACTIVE PRIMARY** | [tmlr/tmlr_outline.md](tmlr/tmlr_outline.md) | *(outline only)* | **$0 APC** | Counterbalanced rerun, independent verifier, `Q7` human eval (κ), `tmlr.sty`, anonymized ZIP |
+| **A (Software)** | **JORS** *(Ubiquity Press)* | **ACTIVE CANDIDATE** | [jors/jors_draft.md](jors/jors_draft.md) | *(pending official template)* | ~£350–400 / ~$490 *(verify)* | Zenodo DOI, declarations, Ubiquity template, confirm Scopus Sources |
+| **A (Software)** | **JOSS** *(Open Journals)* | PARKED *(NOT Scopus)* | [joss/paper.md](joss/paper.md) · [paper.bib](joss/paper.bib) | [CiteLatch_JOSS_Draft.pdf](joss/CiteLatch_JOSS_Draft.pdf) *(stale)* | **$0 APC** | Eligible **~2027-02-27** (6-mo rule), ORCIDs, AI disclosure, Zenodo DOI, impact evidence |
+| **A (Software)** | **SoftwareX** *(Elsevier)* | PARKED | [softwarex/softwarex_draft.tex](softwarex/softwarex_draft.tex) | [CiteLatch_SoftwareX_Draft.pdf](softwarex/CiteLatch_SoftwareX_Draft.pdf) *(stale)* | ~$1,920 *(verify; waivers)* | Official `elsarticle`/`cas-sc` class, Zenodo DOI, CRediT/funding/AI statements |
+| **B (Empirical)** | **PeerJ Computer Science** | PARKED | [peerj-cs/peerj_cs_guide_and_declarations.md](peerj-cs/peerj_cs_guide_and_declarations.md) | [CiteLatch_PeerJ_CS_Guide.pdf](peerj-cs/CiteLatch_PeerJ_CS_Guide.pdf) *(stale)* | ~$2,370 *(verify; AIM/waivers)* | `Q7` human eval, counterbalanced `v1.39` rerun, declarations |
+| **B (Empirical)** | **IEEE Access** | PARKED | [ieee-access/ieee_access_draft.tex](ieee-access/ieee_access_draft.tex) | [CiteLatch_IEEE_Access_Draft.pdf](ieee-access/CiteLatch_IEEE_Access_Draft.pdf) *(stale)* | **$2,160 + tax** | `Q7` + scaled eval, `ieeeaccess.cls`, author photos/bios, funding |
 
 ## Authors & Affiliations (from `main.tex`)
 
