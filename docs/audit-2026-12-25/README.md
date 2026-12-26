@@ -1,7 +1,7 @@
 # CiteLatch — Full Product & Research Publication Readiness Audit
 
-**Date:** 2026-12-25 · **Branch:** `feature/citelatch-rebrand` · **HEAD:** `68d3413` (config `1.39`)
-**Mode:** AUDIT ONLY. No source code modified. This folder is the deliverable.
+**Date:** 2026-12-25 (updated 2026-12-26 @ `4de1553`) · **Branch:** `feature/citelatch-rebrand` · **HEAD:** `4de1553` (config `1.39`)
+**Mode:** Audit + approved Phase 1 local hardening (uncommitted). Historical experimental data and `P0-1` preserved.
 
 Prior audit docs under `docs/final-audit/` were treated as claims to verify, not truth.
 All findings below carry file evidence and a label: **VERIFIED** (read in source / executed / fetched live),
@@ -17,6 +17,7 @@ All findings below carry file evidence and a label: **VERIFIED** (read in source
 | [04-roadmap-and-execution-sequence.md](04-roadmap-and-execution-sequence.md) | Prioritized roadmap + exact execution order with verification criteria |
 | [05-frontend-product-audit.md](05-frontend-product-audit.md) | Frontend/UX audit — COMPLETE (landing benchmarks DEFECTIVE: cite missing artifacts) |
 | [06-p0-2-version-freeze-review.md](06-p0-2-version-freeze-review.md) | Independent P0-2 version/evidence freeze review, `v1.30`–`v1.39` mapping, and corrected checklist |
+| [07-q7-human-eval-protocol.md](07-q7-human-eval-protocol.md) | Pre-registered Q7 paired blinded human-evaluation protocol (`q7.v1` JSONL tooling, 0 labels collected) |
 
 ## Repository coverage (951 tracked files)
 
@@ -40,6 +41,13 @@ All findings below carry file evidence and a label: **VERIFIED** (read in source
 | **Research validity** | **PARTIAL — honest pilot, no causal claim survives** | Every core number matches its artifact (verified), stats code is real, nulls retained — but n=27, fixed order, same-weight self-verification, zero human labels |
 | **Publication readiness** | **NOT READY** | One DEFECTIVE mislabel (`main.tex:235`), venue drafts frozen at config 1.36 vs HEAD 1.39, Q1 venue undecided, Q7 human eval = 0 labels, JOSS 6-month rule unmet, no Zenodo/raw-data package |
 | **Repository hygiene** | **GOOD** | `.env`/data/venv untracked, lockfiles committed, 30 MB `.git`, MIT license — better than most student repos; debt is docs/config drift, not chaos |
+
+## Status update (2026-12-26 @ `4de1553` + local Phase 1 fixes)
+
+- **CI & Security @ `4de1553`:** Green (`CI` run `51910904008` **11/11**, `Security` run `51910903978` **4/4**).
+- **Resolved since `68d3413`:** `P0-1` (`f4baf46`), `P0-4` (`cf8aa61`, `8900854`, `e04feae`), `P0-6` (`f6e3aca`, `b7044c7`), Docker `F-01`/`F-02` (`3c01733`, `f880092`), `I-03` locked `uv.lock` CI (`4de1553`), P2 hardening (`9fe0a66`), plus **2026-12-26 local fixes** for `F-12` (self-heal `ingestion_status` + raw BM25 sparse text), `F-14` (`knowledge_base_id` filter + `list_analysis_claims` owner check), `F-20` (unscoped `local_llm_status` denied), `F-13` (`traceEvents.js` +7 events), frontend `F14`/`F15`/`F18`/`F19`/`F5` docstring, and Q7 script edge-case guards.
+- **Note on `MANIFEST.json` `citation_cff_version: "1.0.0"`:** Historically accurate at snapshot commit `9fbcb8f` (verified via `git show 9fbcb8f:CITATION.cff`); `CITATION.cff` was later synced to `"0.1.0"` in `c2fe987`. `MANIFEST.json` was intentionally left immutable so `SHA256SUMS` (25/25 `OK`) remains intact.
+- **Still open / gated:** `Q1` formal venue ratification (**TMLR** recommended for Paper B; **JORS**/**SoftwareX** for Paper A; **JOSS is NOT Scopus**), `P0-5` Zenodo DOI + TimeQA hash churn (`24 OK / 5 MISMATCH / 6 MISSING`), `P1-2` counterbalanced rerun (`verifier ≠ generator`), `P1-1` `Q7` human evaluation (`0` labels, pending KMIT ethics `D-032+`), `I-01`/`I-02` prod web image & image digests, `P1-6` live-store pytest test, and rebuilding the 4 stale venue PDFs after `Q1`.
 
 ## Headline findings (detail in files 02–03)
 

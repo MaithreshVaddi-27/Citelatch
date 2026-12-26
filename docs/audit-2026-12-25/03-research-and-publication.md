@@ -28,7 +28,7 @@ claim-retrievals 0, recovery 0 · **T-Full** B3+claim-retrievals 3, recovery 2.
 | 1 | Retry 20/27 delivered, 23/27 matched all caps; drafts 27/34/41; p50 6.08/6.25/16.21s; p95 12.10/22.28/93.59s (`:166-178`) | `e6-fixture-v131-20261214/summary.json:8-46` exact | **VERIFIED** |
 | 2 | 0 discordant; exact+Holm $p=1.0$; $h=0$; bootstrap $[0,0]$ (`:187`) | `summary.json:49-108` + `summary.holm.json`; stats code real (`statistics.py:113-157,206-231`) | **VERIFIED** |
 | 3 | Mean time Δ +1.78s [0.77–2.96], +17.43s [9.63–26.63], +19.21s [10.59–29.38] (`:189`) | `summary.json:63-107` | **VERIFIED** |
-| 4 | Non-retried median drift 6.08→6.21→14.55s (`:189`) | Not in summary; needs per-trace recompute | PARTIAL |
+| 4 | Non-retried median drift 6.08→6.21→14.55s (`:189`) | Recomputed directly from `e6-fixture-v131-20261214/` raw `observed_terminal_ms` across the 20 delivered queries (2026-12-26): **6.08 s → 6.21 s → 14.55 s** exact (cap2 non-retried max 53.79 s). | **VERIFIED** |
 | 5 | Wilson 85.2% [67.5–94.1%], 74.1% [55.3–86.8%] (`:166`) | Recomputed ✓ | **VERIFIED** |
 | 6 | ASQA B1 112 / B2 117 / B3 51 / Full 83; Both 83, B2-only 34, Full-only 0, Neither 3; criteria failed (`:193-204`) | `e2-local-p04-ec7311a/coverage.json` exact | **VERIFIED** |
 | 7 | ASQA withheld diagnoses 24 low-cov (22+2) / 5 conflict / 4 unavailable / 1 failure (`:209`) | Archived diagnostics table; withheld drafts not archived | PARTIAL |
@@ -117,10 +117,10 @@ Scopus Sources at submission — do not rely on this audit). JOSS is DOAJ-indexe
 *not* Scopus — do not claim Scopus for JOSS. SoftwareX/PeerJ CS Scopus status must be confirmed on
 Scopus Sources + publisher pages at decision time. Indexing ≠ quality; neither guarantees acceptance.
 
-**Recommendation:** pick ONE primary target (Q1) — JOSS (after Feb 2027 + impact evidence) or
-PeerJ CS (measurement framing + Q7) — and stop maintaining four stale drafts. SoftwareX stub and
-IEEE draft should be parked until Q1 is ratified. Submitting the same text to multiple venues is
-prohibited everywhere; each draft must diverge genuinely (scope, length, declarations).
+**Recommendation (updated 2026-12-26, live-checked `jmlr.org` & `joss.theoj.org`):**
+- **Paper B (Empirical / Measurement / Negative Result) — Primary recommendation: TMLR** (OpenReview, **$0 APC verified live**, double-blind, CC BY 4.0; explicitly accepts negative/reproducibility studies and prohibits rejecting for "low novelty"; Scopus acceptance reported Jan 2025 — confirm live in Scopus Sources). Requires counterbalanced rerun (`verifier ≠ generator`), `Q7` human eval, and anonymized supplementary bundle.
+- **Paper A (Software, distinct text/scope) — Fastest Scopus-reported option: JORS** (~£350–400 / ~$490 USD, confirm live) or **SoftwareX** (if Elsevier waiver/funding available). **JOSS is NOT Scopus-indexed** (DOAJ/DBLP/Crossref only), ineligible until **~2027-02-27**, and requires external research-impact evidence.
+- Stop maintaining four stale PDF drafts (`CiteLatch_{IEEE_Access,JOSS,PeerJ_CS,SoftwareX}_Draft.pdf` are all stale: `has_1.39=False`, `has_1.36=True`). Park non-target drafts until `Q1` is formally ratified.
 
 ## 6. Bottom line
 
