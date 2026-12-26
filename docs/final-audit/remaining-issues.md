@@ -1,5 +1,7 @@
 # Remaining Issues & Owner Decisions
 
+> **Updated status (2026-12-26):** This file is the Dec 24 snapshot. For current open/closed status see [docs/audit-2026-12-25/04-roadmap-and-execution-sequence.md](../audit-2026-12-25/04-roadmap-and-execution-sequence.md) (`Q1` ratified **TMLR** Paper B / **JORS** Paper A; `main.tex` snapshot moved from `490021a` to `e7f902d`; `experiments/scripts/` Ruff debt intentionally held because `e6-fixture-v131-20261214/preflight.json` hashes those historical scripts; `Q7` `q7.v1` tooling complete with `0` human labels collected).
+
 ## P0: Research & Submission Blockers (Owner / Study Required)
 
 - **Q1 (Target journal undecided):** Confirm exact venue, publisher, ISSN, Scopus status, article type, page limit, template, and anonymization requirements before adapting `main.tex`.

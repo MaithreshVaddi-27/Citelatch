@@ -1,5 +1,7 @@
 # CiteLatch Final Audit
 
+> **Superseded snapshot (2026-12-24, `config 1.36`):** Preserved for history. See [docs/audit-2026-12-25/README.md](../audit-2026-12-25/README.md) for the current `config 1.39` status (`Q1` ratified **TMLR** / **JORS**, `F-01`–`F-21` hardening, `P1-6` live-store CI, and `CI 11/11` green on `75f4fd6`).
+
 **Date:** 2026-12-24  
 **Branch:** `feature/citelatch-rebrand`  
 **Config version:** `1.36` (`apps/api/config/models.yaml`)

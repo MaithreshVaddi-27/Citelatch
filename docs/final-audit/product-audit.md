@@ -1,5 +1,7 @@
 # Product Audit
 
+> **Superseded snapshot (2026-12-24/25):** See [docs/audit-2026-12-25/02-technical-findings.md](../audit-2026-12-25/02-technical-findings.md) for the current `2026-12-26` technical audit (`F-01`–`F-21` fixes, `P1-6` live-store CI, and `CI 11/11` green).
+
 **Verdict:** **CONDITIONALLY READY**
 
 ## Architecture & Quality Gates

@@ -1,5 +1,7 @@
 # Journal Submission Readiness
 
+> **Superseded snapshot (2026-12-23/24):** See [docs/audit-2026-12-25/03-research-and-publication.md](../audit-2026-12-25/03-research-and-publication.md) and [VENUE_STRATEGY.md](../research-paper/submissions/VENUE_STRATEGY.md) for current `2026-12-26` status (`Q1` ratified **TMLR** Paper B / **JORS** Paper A; `Q7` protocol & `q7.v1` tooling complete with `0` human labels; `main.tex` snapshot at `e7f902d`).
+
 **Verdict: NOT READY**
 
 This draft is transparent, statistically careful with the data it has, and free of unsupported superiority claims. It is **not** ready for journal submission because key empirical evidence and owner decisions are still missing.

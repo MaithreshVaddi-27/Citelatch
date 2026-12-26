@@ -24,7 +24,10 @@ Follow the [setup for your shell](../../README.md#1-prepare-the-project) to crea
 | `MODEL_CACHE_DIR` | No | Where the ONNX weights live, default `apps/api/.model_cache` |
 | `LOCAL_LLM_MAX_CONCURRENCY` | No | Concurrent local generations. Defaults depend on RAM. Use 1 for serial servers. |
 | `AI_PROVIDER`, `*_MODEL`, `*_BASE_URL` | No | Per-deploy overrides; env wins over models.yaml/ports.yaml (see `.env.example`) |
-| `FUSED_DECOMPOSE_VERIFY` | No | `1`/`0` kill-switch for the fused decompose+verify fast path |
+| `FUSED_DECOMPOSE_VERIFY` | No | `1`/`0` kill-switch for fused decompose+verify (eligible non-small, non-reasoning models only; local ≤3B defaults use separate steps) |
+| `TRUSTED_PROXIES` | Behind proxy | Comma-separated proxy IPs/CIDRs trusted for `X-Forwarded-For` |
+| `DOCKER_MONGODB_URI`, `DOCKER_QDRANT_URL`, `QDRANT_DATA_DIR` | No | Container-only overrides for MongoDB, Qdrant URL, and embedded Qdrant storage path |
+| `CITELATCH_TRACING` | No | Set `1` to opt into external tracing (off by default) |
 | `MAX_ANALYSIS_SECONDS` | No | Deadline between pipeline stages, default 600 (`0` disables) |
 | `MALLOC_ARENA_MAX`, `TOKENIZERS_PARALLELISM` | No | Allocator tuning (`1`, `false`) to cut glibc/tokenizer RAM overhead |
 | `OLLAMA_KV_CACHE_TYPE`, `OLLAMA_FLASH_ATTENTION`, `OLLAMA_MAX_LOADED_MODELS`, `OLLAMA_NUM_PARALLEL` | No | Ollama **server** memory tuning — set in the shell before `ollama serve`, not read by the backend |
@@ -39,7 +42,7 @@ The [Compose file](../../docker-compose.yml) starts the API on port 8000 and Vit
 |---|---|
 | MongoDB | Remote/Atlas `MONGODB_URI` values in `.env` are respected directly; single-host loopback (`localhost`/`127.0.0.1`) maps to `host.docker.internal` inside Docker; `DOCKER_MONGODB_URI` overrides explicitly. The project does not define a MongoDB container. |
 | Qdrant | Embedded by default with a named data volume (lowest Docker load — recommended on 8 GB hosts). For the optional `qdrant` profile, set `DOCKER_QDRANT_URL=http://qdrant:6333` and enable the profile. The host HTTP mapping is 6335. |
-| Inference | The API runs on Linux, so `auto` selects llama.cpp. For host MLX set `AI_PROVIDER=mlx`. The default container URLs use `host.docker.internal`. An explicit loopback override in `.env` would direct requests back into the API container. |
+| Inference | The API runs on Linux, so `auto` selects Ollama (`granite4.2:3b`). For host MLX set `AI_PROVIDER=mlx`; for Llama App / `llama-server` set `AI_PROVIDER=llama_cpp`. The default container URLs use `host.docker.internal`. An explicit loopback override in `.env` would direct requests back into the API container. |
 
 Check that host services accept connections from the container network without opening them to the public. Keep a single API process when using embedded Qdrant. Follow the [Compose commands](../../README.md#docker-compose) and check [readiness](http://localhost:8000/api/v1/health/ready) before uploading data.
 

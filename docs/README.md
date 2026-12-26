@@ -27,8 +27,8 @@ Use the [application baseline](evaluation/methodology.md) for the 27-question fi
 
 ## Research and archive
 
-Start with the [final audit](final-audit/README.md) for current verification results, live provider checks, and open decisions. Historical multi-revision reports, logs, and pilot notes live in the [archive](archive/README.md): [agent handoff](archive/agent-handoff/README.md), [research readiness](archive/research-readiness/), and [initial research audits](archive/research/README.md). For active research protocols, read the [experiment matrix](archive/agent-handoff/r04-experiment-matrix.md) and [experiment guide](../experiments/README.md).
+Start with the [2026-12-25/26 product & publication audit](audit-2026-12-25/README.md) (`config 1.39`, `Q1` ratified **TMLR** / **JORS**, `Q7` protocol) and the earlier [final audit](final-audit/README.md) snapshot (`2026-12-24`). Historical multi-revision reports, logs, and pilot notes live in the [archive](archive/README.md): [agent handoff](archive/agent-handoff/README.md), [research readiness](archive/research-readiness/), and [initial research audits](archive/research/README.md). For active research protocols, read the [experiment matrix](archive/agent-handoff/r04-experiment-matrix.md) and [experiment guide](../experiments/README.md).
 
-The [journal manuscript draft](research-paper/CiteLatch_Research_Paper.pdf) studies retry budgets and abstention. See the [source](research-paper/main.tex) and [evidence and submission checklist](research-paper/REMAINING_WORK.md).
+The [journal manuscript draft](research-paper/CiteLatch_Research_Paper.pdf) (8 pp.) studies retry budgets and abstention. See the [source](research-paper/main.tex), [evidence and submission checklist](research-paper/REMAINING_WORK.md), [Zenodo data checklist](research-paper/ZENODO_CHECKLIST.md), and [venue strategy](research-paper/submissions/VENUE_STRATEGY.md).
 
 Some source datasets and pilot records remain private or local-only. Keep archived records intact and cite their revision when quoting older numbers.
