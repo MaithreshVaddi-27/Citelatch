@@ -1,4 +1,6 @@
-# PeerJ Computer Science — Submission Package & Declarations
+# PeerJ Computer Science — Submission Package & Declarations *(PARKED — 2026-12-26)*
+
+> **Status:** **PARKED** after `Q1` ratified **TMLR** for Paper B (2026-12-26). Preserved for reference only; do not upload or maintain separately unless `Q1` changes.
 
 **Base manuscript:** [../../main.tex](../../main.tex) (`CiteLatch_Research_Paper.pdf`, 8 pages post-P0-1)  
 **Reference repository snapshot:** `https://github.com/MaithreshVaddi-27/Citelatch/tree/e7f902d` (`config_version: 1.39` baseline freeze; no GitHub release/tag)  
@@ -8,7 +10,7 @@
 
 - [x] Core manuscript quantitative values match retained JSON artifacts verbatim.
 - [x] All 15/15 URLs in `main.tex` returned `HTTP 200 OK` (2026-12-23).
-- [x] Product & code reproducible (`CI 11/11`, `Security` green, `1,176` backend tests).
+- [x] Product & code reproducible (`CI 11/11`, `Security 4/4` green @ `4de1553`, `pytest` 78% coverage floor).
 - [ ] **`Q7` Paired blinded human evaluation** *(recommended before empirical submission)* — use [../../../final-audit/human-eval-protocol.md](../../../final-audit/human-eval-protocol.md) with 2+ independent annotators and report Cohen's/Fleiss's $\kappa$.
 - [ ] **Counterbalanced `v1.39` evaluation** (`n=30+` WikiContradict + ASQA across Ollama `granite4.2:3b`, MLX `Llama-3.2-3B-Instruct-4bit`, and Gemini `gemini-3.5-flash-lite` with an independent verifier).
 - [x] Snapshot URL updated to permanent commit `e7f902d` (`feature/citelatch-rebrand`, zero bot co-author trailers).

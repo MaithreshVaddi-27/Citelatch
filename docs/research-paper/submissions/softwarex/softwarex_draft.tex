@@ -37,7 +37,7 @@ Sriramula Srishanth$^{1}$, Challa Sundeep Babu$^{1,*}$, and P.~Kirankumar$^{1,*}
 \midrule
 C1 & Current code version: \texttt{0.1.0} (\texttt{pyproject.toml}/\texttt{package.json}/\texttt{CITATION.cff}; \texttt{config\_version: 1.39}) \\
 C2 & Permanent link to code/repository: \url{https://github.com/MaithreshVaddi-27/Citelatch/tree/e7f902d} \\
-C3 & Permanent link to reproducible capsule: \textit{[Add Zenodo DOI upon tagging v1.0.0]} \\
+C3 & Permanent link to reproducible capsule: \textit{[PENDING: Zenodo DOI]} \\
 C4 & Legal Code License: MIT License \\
 C5 & Code versioning system used: Git (GitHub) \\
 C6 & Languages, tools, and services: Python 3.11--3.12 (FastAPI, LangGraph, ONNX Runtime), React 18 (Vite 6, Tailwind CSS 3), MongoDB 7+, Qdrant (embedded/server) \\
@@ -50,7 +50,7 @@ C9 & Support email for questions: \texttt{sundeepchallakmit@gmail.com} \\
 \end{table}
 
 \begin{abstract}
-CiteLatch is an open-source, local-first retrieval-augmented generation (RAG) workbench that decomposes generated answers into individual claims, verifies each claim against SHA-256-tracked evidence passages, and can retry or selectively abstain when support is weak. Unlike cloud-only RAG pipelines, CiteLatch runs embeddings (\texttt{BAAI/bge-small-en-v1.5} via torch-free ONNX Runtime), vector storage (embedded Qdrant), and quantized 3B language models locally via MLX, Ollama, or \texttt{llama.cpp}, with opt-in Gemini support. The software includes a FastAPI/LangGraph API, a React 18 workbench, a standard-I/O MCP server, 1,176 backend tests (84.12\% coverage), 134 frontend tests, CI across Linux/macOS/Windows (11/11 jobs passing), and evaluation harnesses that distinguish delivery coverage from factual accuracy.
+CiteLatch is an open-source, local-first retrieval-augmented generation (RAG) workbench that decomposes generated answers into individual claims, verifies each claim against SHA-256-tracked evidence passages, and can retry or selectively abstain when support is weak. Unlike cloud-only RAG pipelines, CiteLatch runs embeddings (\texttt{BAAI/bge-small-en-v1.5} via torch-free ONNX Runtime), vector storage (embedded Qdrant), and quantized 3B language models locally via MLX, Ollama, or \texttt{llama.cpp}, with opt-in Gemini support. The software includes a FastAPI/LangGraph API, a React 18 workbench, a standard-I/O MCP server, automated backend (pytest, 78\% coverage floor) and frontend (Vitest) suites, CI across Linux/macOS/Windows (11/11 jobs passing at \texttt{4de1553}), and evaluation harnesses that distinguish delivery coverage from factual accuracy.
 \end{abstract}
 
 \noindent\textbf{Keywords:} retrieval-augmented generation, selective abstention, claim verification, local LLM, provenance, reproducible evaluation
@@ -90,7 +90,7 @@ For a nonempty claim set, delivery requires at least 80\% supported claims and a
   \item \textbf{Local-first provider defaults (\texttt{config 1.39}):} Leaving \texttt{AI\_PROVIDER} unset selects MLX (\texttt{mlx-community/Llama-3.2-3B-Instruct-4bit}) on native Apple Silicon macOS and Ollama (\texttt{granite4.2:3b}) elsewhere, with explicit support for Llama App / \texttt{llama.cpp} (\texttt{ggml-org/SmolLM3-3B-GGUF:Q4\_K\_M}) and opt-in Gemini (\texttt{gemini-3.5-flash-lite}).
   \item \textbf{Low-RAM server launcher:} \texttt{scripts/serve.py llm \{status,start,stop\}} manages one local inference server at a time on 8\,GB hosts.
   \item \textbf{Provider-calibrated small-model prompting:} MLX small models use a plain-text system prompt with an explicit end-of-sentence \texttt{[Segment 1]} rule and preserved \texttt{<premise>}/\texttt{<query>} user fences to suppress XML template echoing; \texttt{llama.cpp} (reverted in \texttt{1.37}) and Ollama keep compact XML, and Gemini uses full XML. Default recovery allows one retry (\texttt{max\_recovery\_attempts: 1}, \texttt{1.38}).
-  \item \textbf{Security and observability:} HTTP-only cookie JWT authentication with CSRF protection on cookie-authenticated writes, tenant-scoped queries, strict CSP/security headers, Prometheus metrics, and structured run traces. Live loopback latency measured \texttt{p50 = 1.3\,ms} (\texttt{/api/v1/health}) and \texttt{1.2\,ms} (\texttt{/api/v1/health/ready}).
+  \item \textbf{Security and observability:} HTTP-only cookie JWT authentication with CSRF protection on cookie-authenticated writes, tenant-scoped queries, strict CSP/security headers, Prometheus metrics, and structured run traces.
 \end{itemize}
 
 \section{Illustrative examples and validation}

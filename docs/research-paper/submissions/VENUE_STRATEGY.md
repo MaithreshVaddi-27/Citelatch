@@ -1,4 +1,9 @@
-# CiteLatch — Multi-Journal Venue Strategy (2026-12-25)
+# CiteLatch — Multi-Journal Venue Strategy (Updated 2026-12-26)
+
+**Decision (`Q1` ratified 2026-12-26, owner-approved):**
+- **Paper B (Empirical / Negative-Result Paper — Primary Target): `TMLR`** ($0 APC, OpenReview, double-blind, CC BY 4.0; Scopus acceptance reported Jan 2025 — confirm live in Scopus Sources at submission). Gated on `P1-2` counterbalanced rerun (`verifier ≠ generator`), `Q7` human evaluation, and anonymized supplementary bundle.
+- **Paper A (Software / Artifact Paper — Distinct Scope/Text): `JORS`** (low-APC Scopus-reported fallback; awaiting Zenodo DOI + Ubiquity template + declarations). **`JOSS`** deferred (not Scopus-indexed; ineligible until `~2027-02-27`; lacks external impact evidence).
+- **Parked (preserved, not deleted):** `PeerJ CS`, `IEEE Access`, `SoftwareX`, `JOSS` — do not maintain stale PDFs until/unless `Q1` changes.
 
 **Current repository state:** `feature/citelatch-rebrand`, `config_version: "1.39"`, `app 0.1.0`, clean 3-provider `v1.39` baseline recorded in `experiments/results/baseline-freeze-20261225/` (commits `f4baf46` P0-1, `cf8aa61` P0-4, `9fbcb8f` / `af97067` P0-2, `f6e3aca` P0-6).
 

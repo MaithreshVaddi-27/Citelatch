@@ -1,7 +1,7 @@
 # Transactions on Machine Learning Research (TMLR) — Reproducibility & Negative-Result Paper Blueprint
 
 **Why TMLR is a strong fit for Paper B:** TMLR ($0 APC, OpenReview, diamond OA) explicitly evaluates submissions on **technical correctness and evidence**, not subjective hype — and welcomes **negative, corrective, and reproducibility studies**.  
-**Status:** **NOT READY TO SUBMIT** — outline + pre-submission gate checklist only. Do **not** submit the current `n=27` pilot alone; TMLR reviewers expect statistically defensible, properly controlled empirical evidence.
+**Status:** **ACTIVE PRIMARY TARGET (`Q1` ratified 2026-12-26 for Paper B) — NOT YET READY TO SUBMIT.** Outline + pre-submission gate checklist only. Do **not** submit the current `n=27` pilot alone; TMLR reviewers expect statistically defensible, properly controlled empirical evidence.
 
 ---
 

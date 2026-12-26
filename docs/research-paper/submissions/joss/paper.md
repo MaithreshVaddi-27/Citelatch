@@ -48,7 +48,7 @@ Existing frameworks focus on pipeline orchestration rather than claim-level audi
 
 - **One-server-at-a-time local execution** (`scripts/serve.py llm`) suited to 8 GB laptops, defaulting to MLX (`mlx-community/Llama-3.2-3B-Instruct-4bit`) on Apple Silicon and Ollama (`granite4.2:3b`) elsewhere.
 - **Explicit claim verification and abstention traces**, separating retrieval failures, low claim coverage, evidence conflicts, truncation, and prompt-scaffolding echoes.
-- **Reproducible evaluation harnesses** and automated quality gates (1,176 backend tests with 84.12% coverage, 134 frontend tests, mypy ratchet, Ruff, and CI checks across Linux, macOS, and Windows).
+- **Reproducible evaluation harnesses** and automated quality gates (`pytest` with 78% coverage floor, 134 frontend Vitest tests, mypy ratchet, Ruff, and CI checks across Linux, macOS, and Windows).
 
 CiteLatch is distinct from Ge et al.'s metadata-governed *TrustRAG* [@ge2026trustrag]; older internal archives used the temporary name TrustRAG before rebranding to CiteLatch.
 

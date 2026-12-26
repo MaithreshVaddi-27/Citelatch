@@ -1,7 +1,7 @@
 # CiteLatch: Claim-Level Verification and Selective Abstention in Local Retrieval-Augmented Generation
 
 **Target venue:** *Journal of Open Research Software* (JORS, Ubiquity Press — software meta-paper track)  
-**Status:** DRAFT TEMPLATE — replace all `[AUTHOR TO CONFIRM]` / `[PENDING]` fields and verify current Ubiquity Press template, APC (~$330–$490 USD / waiver policy), and license rules before submission.  
+**Status:** **ACTIVE PAPER A CANDIDATE (`Q1` ratified 2026-12-26) — DRAFT TEMPLATE.** Replace all `[AUTHOR TO CONFIRM]` / `[PENDING]` fields, stage Zenodo archive via [../../ZENODO_CHECKLIST.md](../../ZENODO_CHECKLIST.md), and verify current Ubiquity Press template, APC (~£350–400 / ~$490 USD / waiver policy), Scopus Sources status, and license rules before submission.  
 **Config version:** `1.39` (`app 0.1.0`) · **Reference snapshot:** commit `e7f902d` (`feature/citelatch-rebrand`; no GitHub release/tag; Zenodo DOI `[PENDING]`)
 
 ---
