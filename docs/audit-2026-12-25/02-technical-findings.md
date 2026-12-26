@@ -63,7 +63,7 @@ Labels: VERIFIED / PARTIAL / DEFECTIVE as defined in README.
 - **Withheld raw answers persisted at rest** (`answer_withheld`, `pipeline.py:1056`) — audit value vs retention risk; product decision. (F-33)
 - **SSRF surface is tiny** (Tavily only, no user URL-fetch endpoint) but `sanitize_url` does no DNS resolution — public name → `169.254.169.254` passes; impact limited since URLs are cited, not fetched. (`search_service.py:38-80`, VERIFIED)
 - **Legacy >72-byte passwords truncated on verify** (explicit, documented). (`security.py:55-66`, VERIFIED)
-- **Two divergent setup flows:** `setup.sh` (pip+uvicorn --reload) vs README (`uv sync --frozen` + `serve.py`). (`setup.sh:58,69,140`, VERIFIED)
+- **Two divergent setup flows:** **FIXED 2026-12-26** — `scripts/setup/setup.sh` now recommends `uv sync --project apps/api --frozen --python 3.12 --extra dev --extra local-models`, `npm --prefix apps/web ci`, and `python3 scripts/serve.py` (no `pip install` / `--reload`), matching `README.md`. `.env.example` rewritten with 100% key parity across `settings.py`, `model_config.py`, `retriever.py`, `docker-compose.yml`, and `apps/web/src/lib/httpClient.js`.
 - **`experiments/scripts/` Ruff debt:** 99 errors outside CI lint scope (intentionally held because `e6-fixture-v131-20261214/preflight.json` pins SHA-256 hashes of those historical scripts — lint-cleanup edits would invalidate hash verification against the frozen E6 pilot).
 
 ## What is genuinely strong (VERIFIED — keep)
