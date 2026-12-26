@@ -284,25 +284,48 @@ async def retrieval_node(state: AgentState) -> AgentState:
                                 return
                             doc_ids = list({c["document_id"] for c in batch})
                             doc_map: dict[str, str] = {}
+                            skip_doc_ids: set[str] = set()
                             if doc_ids:
                                 async for d_obj in doc_coll.find(
-                                    {"_id": {"$in": doc_ids}}, {"filename": 1}
+                                    {"_id": {"$in": doc_ids}},
+                                    {"filename": 1, "ingestion_status": 1},
                                 ):
-                                    doc_map[str(d_obj["_id"])] = d_obj.get("filename", "document")
+                                    did = str(d_obj["_id"])
+                                    if d_obj.get("ingestion_status") in (
+                                        "failed",
+                                        "processing",
+                                        "pending",
+                                    ):
+                                        skip_doc_ids.add(did)
+                                        continue
+                                    doc_map[did] = d_obj.get("filename", "document")
+
+                            eligible = [
+                                c for c in batch if str(c["document_id"]) not in skip_doc_ids
+                            ]
+                            if not eligible:
+                                logger.info(
+                                    "Self-heal skipped batch: parent documents incomplete/failed",
+                                    kb_id=state["kb_id"],
+                                    skipped=len(batch),
+                                )
+                                return
 
                             batch_texts = [
                                 f"[{doc_map.get(str(c['document_id']), 'document')} | "
                                 f"{c.get('zone', 'body').upper()}] {c['text']}"
-                                for c in batch
+                                for c in eligible
                             ]
                             batch_vectors = await asyncio.to_thread(
                                 embed_model.embed_documents, batch_texts
                             )
                             sync_points = []
-                            for i, c in enumerate(batch):
+                            for i, c in enumerate(eligible):
                                 doc_id_str = str(c["document_id"])
                                 chunk_zone = c.get("zone", "body")
-                                sparse_vec = generate_sparse_vector(batch_texts[i], zone=chunk_zone)
+                                # Sparse TF over raw text only (matching pipeline.py) so
+                                # filename/zone prefix terms do not dominate BM25.
+                                sparse_vec = generate_sparse_vector(c["text"], zone=chunk_zone)
                                 point_id = pipeline_mod.hashlib_qdrant_id(
                                     doc_id_str, c["chunk_index"]
                                 )
@@ -335,7 +358,7 @@ async def retrieval_node(state: AgentState) -> AgentState:
                                     )
                                 )
                             await q_client.upsert(collection_name=col_name, points=sync_points)
-                            healed_count += len(batch)
+                            healed_count += len(eligible)
                             await _graph_mod.add_trace_event(
                                 state["analysis_id"],
                                 "retrieval.self_heal_batch",

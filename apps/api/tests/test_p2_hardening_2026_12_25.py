@@ -242,3 +242,190 @@ def test_f17_pytorch_reranker_is_cached(monkeypatch):
         assert fake_ce_cls.call_count == 1
     finally:
         model_registry._reranker_cache.clear()
+
+
+@pytest.mark.asyncio
+async def test_f12_self_heal_skips_failed_docs_and_uses_raw_sparse_text():
+    """F-12: Self-heal skips failed/incomplete docs and passes raw text to BM25 sparse."""
+    from bson import ObjectId
+
+    from app.rag.agent.graph.nodes.retrieval import retrieval_node
+
+    good_doc = ObjectId("64ee39d09c6292376e191981")
+    bad_doc = ObjectId("64ee39d09c6292376e191982")
+
+    class _FakeCursor:
+        def __init__(self, docs):
+            self._docs = docs
+
+        def __aiter__(self):
+            async def _gen():
+                for d in self._docs:
+                    yield d
+
+            return _gen()
+
+    chunks_coll = MagicMock()
+    chunks_coll.count_documents = AsyncMock(return_value=2)
+    chunks_coll.find.return_value.sort.return_value = _FakeCursor(
+        [
+            {
+                "document_id": good_doc,
+                "chunk_index": 0,
+                "text": "Raw policy text",
+                "zone": "body",
+                "user_id": "u1",
+                "page": 1,
+                "character_offset": 0,
+            },
+            {
+                "document_id": bad_doc,
+                "chunk_index": 0,
+                "text": "Failed partial text",
+                "zone": "body",
+                "user_id": "u1",
+                "page": 1,
+                "character_offset": 0,
+            },
+        ]
+    )
+    docs_coll = MagicMock()
+    docs_coll.find = MagicMock(
+        return_value=_FakeCursor(
+            [
+                {"_id": good_doc, "filename": "policy.md", "ingestion_status": "completed"},
+                {"_id": bad_doc, "filename": "broken.md", "ingestion_status": "failed"},
+            ]
+        )
+    )
+    kb_coll = MagicMock()
+    kb_coll.find_one = AsyncMock(return_value={})
+    kb_coll.update_one = AsyncMock()
+    evidence_coll = MagicMock()
+    evidence_coll.insert_many = AsyncMock(
+        return_value=MagicMock(inserted_ids=[ObjectId("64ee39d09c6292376e191985")])
+    )
+
+    mock_qdrant = MagicMock()
+    mock_qdrant.collection_exists = AsyncMock(return_value=True)
+    mock_qdrant.get_collection = AsyncMock(return_value=MagicMock(points_count=0))
+    mock_qdrant.upsert = AsyncMock()
+    mock_embed = MagicMock()
+    mock_embed.embed_documents = MagicMock(return_value=[[0.1] * 8])
+    sparse_mock = MagicMock(return_value={"indices": [1], "values": [0.5]})
+
+    def fake_coll(name):
+        return {
+            "document_chunks": chunks_coll,
+            "documents": docs_coll,
+            "knowledge_bases": kb_coll,
+            "evidence": evidence_coll,
+        }[str(name).split(".")[-1]]
+
+    with (
+        patch("app.rag.agent.graph.add_trace_event", AsyncMock()),
+        patch(
+            "app.rag.agent.graph.retrieve_hybrid_chunks",
+            AsyncMock(
+                side_effect=[[], [{"text": "Raw policy text", "document_id": str(good_doc)}]]
+            ),
+        ),
+        patch("app.rag.agent.graph.rerank_candidate_chunks", side_effect=lambda _q, c, **kw: c),
+        patch(
+            "app.rag.agent.graph.audit_evidence_integrity",
+            side_effect=lambda c: [{**s, "integrity_status": "VERIFIED"} for s in c],
+        ),
+        patch("app.rag.agent.graph.get_collection", side_effect=fake_coll),
+        patch("app.persistence.qdrant.get_qdrant_client", AsyncMock(return_value=mock_qdrant)),
+        patch("app.persistence.qdrant.init_kb_collection", AsyncMock()),
+        patch("app.llm.model_registry.get_embedding_model", return_value=mock_embed),
+        patch("app.rag.agent.graph.nodes.retrieval.generate_sparse_vector", sparse_mock),
+        patch("app.rag.ingestion.pipeline.hashlib_qdrant_id", return_value="pt-1"),
+    ):
+        await retrieval_node(
+            {
+                "analysis_id": "64ee39d09c6292376e191983",
+                "kb_id": "64ee39d09c6292376e191984",
+                "query": "policy",
+                "current_query": "policy",
+                "answer": None,
+                "chunks": [],
+                "evidence_ids": [],
+                "attempts": 0,
+                "verdict_status": "FAIL",
+                "recovery_strategy": None,
+            }
+        )
+
+    assert len(mock_qdrant.upsert.await_args.kwargs["points"]) == 1
+    assert mock_qdrant.upsert.await_args.kwargs["points"][0].payload["document_id"] == str(good_doc)
+    sparse_mock.assert_called_once_with("Raw policy text", zone="body")
+
+
+@pytest.mark.asyncio
+async def test_f14_retriever_applies_kb_filter_and_claims_checks_owner():
+    """F-14: dense/sparse query_points send knowledge_base_id filter; claims checks user_id."""
+    from bson import ObjectId
+
+    from app.rag.retrieval import retriever
+    from app.services import claims_evidence
+
+    mock_client = SimpleNamespace(query_points=AsyncMock(return_value=SimpleNamespace(points=[])))
+    mock_embed = MagicMock()
+    mock_embed.embed_query = MagicMock(return_value=[0.1, 0.2])
+    with (
+        patch.object(retriever, "get_qdrant_client", AsyncMock(return_value=mock_client)),
+        patch.object(retriever, "_get_collection_dimension", AsyncMock(return_value=2)),
+        patch.object(retriever, "get_embedding_model", return_value=mock_embed),
+        patch.object(
+            retriever,
+            "generate_sparse_vector",
+            return_value={"indices": [1], "values": [1.0]},
+        ),
+    ):
+        await retriever.dense_search("q", "kb-xyz", top_k=5)
+        await retriever.sparse_search("q", "kb-xyz", top_k=5)
+
+    for call in mock_client.query_points.await_args_list:
+        qf = call.kwargs["query_filter"]
+        assert qf.must[0].key == "knowledge_base_id"
+        assert qf.must[0].match.value == "kb-xyz"
+
+    analyses_coll = MagicMock()
+    analyses_coll.find_one = AsyncMock(return_value=None)
+    claims_coll = MagicMock()
+    with patch.object(
+        claims_evidence,
+        "_get_collection",
+        side_effect=lambda name: analyses_coll if str(name).endswith("analyses") else claims_coll,
+    ):
+        res = await claims_evidence.list_analysis_claims(
+            str(ObjectId("64ee39d09c6292376e191983")),
+            user_id_str=str(ObjectId("64ee39d09c6292376e191999")),
+        )
+    assert res == []
+    claims_coll.find.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_f20_unscoped_legacy_token_rejected_for_local_llm_status():
+    """F-20: local_llm_status rejects unscoped legacy tokens (empty permissions)."""
+    from app.mcp import server as mcp_server
+    from app.security.exceptions import AuthenticationError
+    from app.security.security import create_service_token
+
+    token = create_service_token("legacy-worker", permissions=[])
+    revoked_coll = MagicMock()
+
+    async def _never_revoked(_q):
+        return None
+
+    revoked_coll.find_one = _never_revoked
+    with (
+        patch.object(mcp_server.mongodb_mod, "is_connected", return_value=True),
+        patch.object(mcp_server, "get_collection", return_value=revoked_coll),
+        pytest.raises(AuthenticationError, match="llm:chat"),
+    ):
+        await mcp_server.handle_tool_call(
+            "local_llm_status", {"provider": "both", "service_token": token}
+        )

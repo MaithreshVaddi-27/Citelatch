@@ -92,8 +92,18 @@ def build_paired_sample(
     config_version: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Pair two arm JSONLs by question_id, retaining all abstentions."""
-    index_a = {str(r["question_id"]): r for r in arm_a_rows}
-    index_b = {str(r["question_id"]): r for r in arm_b_rows}
+
+    def _index_unique(rows: list[dict[str, Any]], label: str) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            qid = str(row["question_id"])
+            if qid in out:
+                raise ValueError(f"Duplicate question_id '{qid}' in {label}.")
+            out[qid] = row
+        return out
+
+    index_a = _index_unique(arm_a_rows, arm_a_name)
+    index_b = _index_unique(arm_b_rows, arm_b_name)
     shared_ids = sorted(set(index_a) & set(index_b))
     if not shared_ids:
         raise ValueError("No matching question_id values across arm A and arm B.")

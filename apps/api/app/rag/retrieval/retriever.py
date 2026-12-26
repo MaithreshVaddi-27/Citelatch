@@ -153,9 +153,18 @@ async def dense_search(
                 f"Embedding dimension mismatch: query={len(query_vector)}, collection={target_dim}"
             )
 
+        kb_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="knowledge_base_id",
+                    match=models.MatchValue(value=str(kb_id)),
+                )
+            ]
+        )
         response = await client.query_points(
             collection_name=collection_name,
             query=query_vector,
+            query_filter=kb_filter,
             limit=top_k,
             with_payload=True,
         )
@@ -229,10 +238,19 @@ async def sparse_search(query: str, kb_id: str, top_k: int = 20) -> list[Any]:
     sparse_vec = models.SparseVector(indices=sparse_rep["indices"], values=sparse_rep["values"])
 
     try:
+        kb_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="knowledge_base_id",
+                    match=models.MatchValue(value=str(kb_id)),
+                )
+            ]
+        )
         response = await client.query_points(
             collection_name=collection_name,
             query=sparse_vec,
             using="sparse-text",
+            query_filter=kb_filter,
             limit=top_k,
             with_payload=True,
         )

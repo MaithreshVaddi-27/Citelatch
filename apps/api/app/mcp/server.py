@@ -198,6 +198,8 @@ TOOL_PERMISSIONS: dict[str, str | None] = {
     "local_llm_status": "llm:chat",
 }
 _SPEND_TOOLS = {"tavily_search", "citelatch_verify_claim", "local_llm_chat"}
+# Unscoped legacy tokens must not access provider-topology status either.
+_SCOPED_REQUIRED_TOOLS = _SPEND_TOOLS | {"local_llm_status"}
 
 
 def _enforce_tool_permission(
@@ -217,7 +219,7 @@ def _enforce_tool_permission(
             f"Service token lacks required permission: {required}",
             detail=f"tool {tool_name} requires {required}",
         )
-    if tool_name in _SPEND_TOOLS:
+    if tool_name in _SCOPED_REQUIRED_TOOLS:
         raise AuthenticationError(
             f"Service token lacks required permission: {required}",
             detail=f"tool {tool_name} requires an explicitly scoped token",

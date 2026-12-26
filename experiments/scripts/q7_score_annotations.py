@@ -15,7 +15,7 @@ Computes:
      - H2: ordinal `claim_support` delta on jointly delivered subset (+ dropped n)
      - H3: abstention audit (justified refusal vs over-abstention) with Wilson 95% CI
      - H4: `conflict_handling == MENTIONS_BOTH` exact McNemar on CONFLICTING items
-     - H5: automated verifier vs human `claim_support` confusion matrix (when present)
+     - H5: automated verifier vs human `delivery_appropriateness` confusion matrix (when present)
      - Holm-Bonferroni step-down across primary contrasts (H1, H4)
 """
 
@@ -211,9 +211,25 @@ def score_q7(
     n_resamples: int = DEFAULT_RESAMPLES,
 ) -> dict[str, Any]:
     """Compute pre-adjudication IRR and post-adjudication paired endpoints."""
-    r1 = {str(r["item_id"]): r for r in r1_rows}
-    r2 = {str(r["item_id"]): r for r in r2_rows}
-    shared_rater_ids = sorted(set(r1) & set(r2))
+
+    def _index_unique(rows: list[dict[str, Any]], label: str) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            iid = str(row["item_id"])
+            if iid in out:
+                raise ValueError(f"Duplicate item_id '{iid}' in {label}.")
+            out[iid] = row
+        return out
+
+    r1 = _index_unique(r1_rows, "r1")
+    r2 = _index_unique(r2_rows, "r2")
+    if set(r1) != set(r2):
+        missing_r1 = len(set(r2) - set(r1))
+        missing_r2 = len(set(r1) - set(r2))
+        raise ValueError(
+            f"Unpaired rater inputs: {missing_r1} missing from r1, {missing_r2} missing from r2."
+        )
+    shared_rater_ids = sorted(r1)
 
     # 1. Pre-adjudication IRR
     irr: dict[str, Any] = {}
@@ -244,11 +260,12 @@ def score_q7(
     }
 
     # 2. De-blinded adjudicated outcomes (Slot A/B resolved independently!)
-    key = {str(r["item_id"]): r for r in key_rows}
+    key = _index_unique(key_rows, "deblinding_key")
+    _ = _index_unique(adjudicated_rows, "adjudicated")
     both_del = treat_only_del = base_only_del = neither_del = 0
     h1_both = h1_treat_only = h1_base_only = h1_neither = 0
     h2_diffs: list[float] = []
-    h3_justified = h3_over_abst = 0
+    h3_justified = h3_over_abst = h3_direct_justified = 0
     h4_both = h4_treat_only = h4_base_only = h4_neither = 0
     verifier_cm: Counter[tuple[str, str]] = Counter()
     n_scored = 0
@@ -257,7 +274,7 @@ def score_q7(
         item_id = str(adj["item_id"])
         k = key.get(item_id)
         if not k:
-            continue
+            raise ValueError(f"Missing deblinding_key entry for adjudicated item '{item_id}'.")
         n_scored += 1
         if k["slot_a_arm"] == arm_treatment and k["slot_b_arm"] == arm_baseline:
             t_slot, b_slot = adj["final_slot_a"], adj["final_slot_b"]
@@ -268,7 +285,11 @@ def score_q7(
             t_del, b_del = bool(k["slot_b_delivered"]), bool(k["slot_a_delivered"])
             t_verdict = k.get("slot_b_automated_verdict")
         else:
-            continue
+            raise ValueError(
+                f"Arm mismatch in deblinding_key for '{item_id}': "
+                f"got ({k['slot_a_arm']}, {k['slot_b_arm']}), "
+                f"expected ({arm_baseline}, {arm_treatment})."
+            )
 
         # Overlap counts (always reported first)
         if t_del and b_del:
@@ -298,9 +319,11 @@ def score_q7(
         if t_del and b_del and t_cs in CLAIM_SUPPORT_ORDER and b_cs in CLAIM_SUPPORT_ORDER:
             h2_diffs.append(float(CLAIM_SUPPORT_ORDER[t_cs] - CLAIM_SUPPORT_ORDER[b_cs]))
 
-        # H3: abstention audit on baseline-only deliveries
+        # H3: abstention audit on baseline-only deliveries (derived rule + direct label)
         ev_adeq = adj.get("final_evidence_adequacy")
         if not t_del and b_del:
+            if t_ok:
+                h3_direct_justified += 1
             if ev_adeq == "INSUFFICIENT" or b_cs in ("UNSUPPORTED", "CONTRADICTED"):
                 h3_justified += 1
             else:
@@ -371,6 +394,8 @@ def score_q7(
             "over_abstention": h3_over_abst,
             "justified_rate": round(h3_justified / h3_n, 4) if h3_n else None,
             "justified_wilson95": wilson_ci(h3_justified, h3_n),
+            "adjudicator_direct_justified": h3_direct_justified,
+            "adjudicator_direct_rate": round(h3_direct_justified / h3_n, 4) if h3_n else None,
         },
         "H4_conflict_mentions_both": {
             "n_conflicting": h4_both + h4_treat_only + h4_base_only + h4_neither,

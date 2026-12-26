@@ -50,9 +50,18 @@ __all__ = [
 async def list_analysis_claims(
     analysis_id_str: str, user_id_str: str | None = None, limit: int = 200, skip: int = 0
 ) -> list[ClaimResponse]:
-    """Fetch claims for a single analysis."""
+    """Fetch claims for a single analysis (verifying ownership when user_id_str is given)."""
+    analysis_oid = ObjectId(analysis_id_str)
+    if user_id_str is not None:
+        analyses_coll = _get_collection(Collections.ANALYSES)
+        owned = await analyses_coll.find_one(
+            {"_id": analysis_oid, "user_id": ObjectId(user_id_str)},
+            {"_id": 1},
+        )
+        if not owned:
+            return []
     claims_coll = _get_collection(Collections.CLAIMS)
-    query: dict[str, Any] = {"analysis_id": ObjectId(analysis_id_str)}
+    query: dict[str, Any] = {"analysis_id": analysis_oid}
     cursor = claims_coll.find(query).sort("created_at", -1).skip(skip).limit(min(limit, 200))
     results = []
     async for c in cursor:

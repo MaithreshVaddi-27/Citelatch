@@ -217,8 +217,50 @@ def test_score_q7_computes_irr_and_unblinded_endpoints_independently():
     assert res["H2_shared_claim_support_ordinal"]["mean_delta_treatment_minus_baseline"] == 0.5
     assert res["H3_abstention_audit_baseline_only"]["justified_refusal"] == 1
     assert res["H3_abstention_audit_baseline_only"]["over_abstention"] == 0
+    assert res["H3_abstention_audit_baseline_only"]["adjudicator_direct_justified"] == 1
     assert res["H4_conflict_mentions_both"]["treatment_only"] == 1
     assert res["pre_adjudication_irr"]["evidence_adequacy"]["kappa"] == 1.0
     assert res["pre_adjudication_irr"]["claim_support_ordinal"]["n"] == 5
     alpha = res["pre_adjudication_irr"]["claim_support_ordinal"]["krippendorff_alpha_ordinal"]
     assert alpha is not None
+
+
+def test_build_paired_sample_rejects_duplicate_question_id():
+    b2, tfull = _synthetic_arm_rows()
+    with pytest.raises(ValueError, match="Duplicate question_id"):
+        q7b.build_paired_sample("B2", [*b2, b2[0]], "T-Full", [*tfull, tfull[0]], seed=42)
+
+
+def test_score_q7_rejects_unpaired_raters_missing_key_and_arm_mismatch():
+    b2, tfull = _synthetic_arm_rows()
+    _, keys = q7b.build_paired_sample("B2", b2, "T-Full", tfull, seed=42)
+    slot = {
+        "delivery_appropriateness": "APPROPRIATE",
+        "claim_support": "SUPPORTED",
+        "citation_accuracy": "ACCURATE",
+        "conflict_handling": "NA",
+    }
+    r1 = [
+        {
+            "item_id": k["item_id"],
+            "evidence_adequacy": "SUFFICIENT",
+            "slot_a": slot,
+            "slot_b": slot,
+        }
+        for k in keys
+    ]
+    adj = [
+        {
+            "item_id": k["item_id"],
+            "final_evidence_adequacy": "SUFFICIENT",
+            "final_slot_a": slot,
+            "final_slot_b": slot,
+        }
+        for k in keys
+    ]
+    with pytest.raises(ValueError, match="Unpaired rater inputs"):
+        q7s.score_q7(r1, r1[:2], adj, keys, arm_baseline="B2", arm_treatment="T-Full")
+    with pytest.raises(ValueError, match="Missing deblinding_key"):
+        q7s.score_q7(r1, r1, adj, keys[:2], arm_baseline="B2", arm_treatment="T-Full")
+    with pytest.raises(ValueError, match="Arm mismatch"):
+        q7s.score_q7(r1, r1, adj, keys, arm_baseline="B2", arm_treatment="WRONG")
